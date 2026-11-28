@@ -258,6 +258,20 @@ async function encaminharCopia(resendEmailId: string, caixa: Caixa) {
   }
 }
 
+/**
+ * A mensagem chegou na própria caixa que recebe os avisos? Então não se avisa:
+ * quando EMAIL_AVISOS_ADMIN é um endereço do domínio (ex.: a caixa do
+ * Financeiro), o aviso volta como mensagem nova e geraria outro, sem fim.
+ */
+export function chegouNaCaixaDoAviso(destinatario: string | null | undefined, aviso: string | undefined): boolean {
+  const alvo = (aviso || "").trim().toLowerCase();
+  if (!alvo) return false;
+  return (destinatario || "")
+    .split(",")
+    .map((d) => (d.match(/<([^>]*)>/)?.[1] ?? d).trim().toLowerCase())
+    .includes(alvo);
+}
+
 /** Avisa a equipe que chegou mensagem nova (se EMAIL_AVISOS_ADMIN estiver configurado). */
 export async function avisarNovaMensagem(id: number) {
   try {
@@ -265,7 +279,7 @@ export async function avisarNovaMensagem(id: number) {
     const d = await db.getDb();
     if (!d) return;
     const [m] = await d.select().from(emailRecebidos).where(eq(emailRecebidos.id, id)).limit(1);
-    if (!m) return;
+    if (!m || chegouNaCaixaDoAviso(m.destinatario, process.env.EMAIL_AVISOS_ADMIN)) return;
     const caixa = m.caixaId ? await obterCaixa(m.caixaId) : null;
     const { enviarAvisoInterno } = await import("./_core/email");
     const { siteUrl } = await import("./_core/emailLayout");

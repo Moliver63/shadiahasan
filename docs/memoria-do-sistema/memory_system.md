@@ -496,7 +496,7 @@ Estado em produção (atualizado em 01/11/2026): `ASAAS_API_KEY` e `ASAAS_WEBHOO
 | Cancelamento pelo aluno | `cancelAsaasSubscription` | `cancelamento:asaas:<assinatura>` |
 | Fim do período / estorno | `endCancelledSubscriptions`, `PAYMENT_REFUNDED`, Stripe `subscription.deleted` | `fim:...` / `estorno:...` |
 
-Chargeback não gera e-mail. Opcional: `EMAIL_AVISOS_ADMIN` recebe "[Painel] Nova assinatura" e "Mensagem nova em contato@" (não pode ser o próprio contato@, senão vira laço).
+Chargeback não gera e-mail. Opcional: `EMAIL_AVISOS_ADMIN` recebe "[Painel] Nova assinatura" e "Mensagem nova em contato@" (não pode ser o próprio contato@, senão vira laço). Pode ser outra caixa do domínio (ex.: a do Financeiro): mensagem que chega nela não gera aviso, o que evita o laço (28/11/2026, `chegouNaCaixaDoAviso`).
 
 **Caixa de e-mail** `/admin/emails` (`server/caixaEmail.ts`, `server/routers/caixaEmail.ts`, `client/src/pages/AdminEmails.tsx`): Entrada, Arquivadas, Enviados, Lixeira; responder (cita original, sai de contato@ com assinatura), encaminhar (passthrough com anexos), escrever novo, anexos por link gerado na hora, "Buscar novas" (lista no Resend o que o webhook não entregou, ex.: Render dormindo). Tabelas `emailRecebidos` / `emailEnviados`, criadas sozinhas na primeira chamada (também no `drizzle/schema.ts`). HTML recebido abre em iframe sandbox sem scripts.
 

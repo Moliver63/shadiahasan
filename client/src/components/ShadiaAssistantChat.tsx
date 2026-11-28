@@ -136,7 +136,9 @@ export function ShadiaAssistantChat() {
 
   // Render full avatar (for non-logged-in users or when expanded)
   return (
-    <div className="chat-flutuante fixed bottom-3 right-3 md:bottom-5 md:right-5 z-[9999] flex flex-col items-end gap-2 md:gap-3">
+    // A caixa não recebe toque: só o avatar e o botão de recolher. Assim as áreas
+    // vazias em volta do balão não engolem o toque no que está atrás.
+    <div className="chat-flutuante pointer-events-none fixed bottom-[calc(var(--barra-compra,0px)+0.75rem)] right-3 md:bottom-[calc(var(--barra-compra,0px)+1.25rem)] md:right-5 z-[9999] flex flex-col items-end gap-2 md:gap-3">
       {/* Chat Bubble with rotating messages - positioned above avatar */}
       {(showBubble || isExpanded) && (
         <div className="chat-bubble animate-fade-up max-w-[200px] md:max-w-xs mb-1 md:mb-2 relative">
@@ -148,7 +150,7 @@ export function ShadiaAssistantChat() {
           {isLoggedIn && isExpanded && (
             <button
               onClick={handleCollapse}
-              className="absolute -top-2 -right-2 w-6 h-6 bg-gray-200 hover:bg-gray-300 rounded-full flex items-center justify-center transition-colors"
+              className="pointer-events-auto absolute -top-2 -right-2 w-6 h-6 bg-gray-200 hover:bg-gray-300 rounded-full flex items-center justify-center transition-colors"
               aria-label="Recolher ajuda"
             >
               <X className="w-4 h-4 text-gray-600" />
@@ -160,7 +162,7 @@ export function ShadiaAssistantChat() {
       {/* Avatar Button */}
       <button
         onClick={handleClick}
-        className={`assistant-avatar group relative ${
+        className={`assistant-avatar pointer-events-auto rounded-full group relative ${
           shouldShake ? "animate-shake-attention" : ""
         }`}
         aria-label="Conversar com Shadia"

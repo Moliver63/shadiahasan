@@ -21,6 +21,7 @@ import { programaSchema, textoLimpo } from "@/lib/jsonld";
 import { JsonLd } from "@/components/JsonLd";
 import PrecoPrograma from "@/components/programa/PrecoPrograma";
 import ProgramaCheckoutDialog from "@/components/programa/ProgramaCheckoutDialog";
+import { BarraDeCompra } from "@/components/programa/BarraDeCompra";
 import { linhas, paragrafos, precoVendavel } from "@shared/comercial";
 import { trackEvent, trackViewContent } from "@/components/Analytics";
 
@@ -155,7 +156,7 @@ export default function CollectionDetail() {
   }
 
   return (
-    <div className="min-h-screen bg-background pb-24 lg:pb-0">
+    <div className="min-h-screen bg-background pb-[calc(var(--barra-compra,6rem)+0.5rem)] lg:pb-0">
       <SEOHead
         title={col.title}
         description={textoLimpo(col.headline || col.description || col.subtitle, 160) || `Programa ${col.title}, de Shadia Hasan.`}
@@ -395,9 +396,9 @@ export default function CollectionDetail() {
       </div>
 
       {/* Barra fixa no celular */}
-      <div className="lg:hidden fixed inset-x-0 bottom-0 z-40 border-t bg-background/95 backdrop-blur px-4 py-3 shadow-[0_-4px_16px_rgba(0,0,0,0.06)]">
+      <BarraDeCompra>
         <Acao compacto />
-      </div>
+      </BarraDeCompra>
 
       {aVenda && (
         <ProgramaCheckoutDialog

@@ -575,3 +575,11 @@
 body[data-scroll-locked] .chat-flutuante {
   display: none;
 }
+
+/* Página de venda no celular: avatar menor, para cobrir menos do conteúdo */
+@media (max-width: 767px) {
+  html[data-barra-compra] .chat-flutuante .assistant-avatar img {
+    width: 4rem;
+    height: 4rem;
+  }
+}

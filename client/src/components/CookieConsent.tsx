@@ -84,17 +84,21 @@ export default function CookieConsent() {
   return (
     <>
       {/* Banner de Cookies */}
-      <div className="fixed bottom-0 left-0 right-0 z-50 bg-white border-t-2 border-purple-200 shadow-2xl animate-in slide-in-from-bottom duration-500">
-        <div className="container mx-auto px-4 py-6">
-          <div className="flex flex-col md:flex-row items-start md:items-center gap-4">
+      {/* Em página de venda no celular o aviso fica acima da barra de compra */}
+      <div
+        data-testid="aviso-cookies"
+        className="fixed bottom-[var(--barra-compra,0px)] left-0 right-0 z-50 max-h-[calc(100vh-var(--barra-compra,0px)-4rem)] overflow-y-auto bg-white border-t-2 border-purple-200 shadow-2xl animate-in fade-in duration-500"
+      >
+        <div className="container mx-auto px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:py-6">
+          <div className="flex flex-col md:flex-row items-start md:items-center gap-3 md:gap-4">
             {/* Ícone e Texto */}
             <div className="flex-1 flex items-start gap-3">
-              <Cookie className="w-6 h-6 text-purple-600 flex-shrink-0 mt-1" />
+              <Cookie className="hidden sm:block w-6 h-6 text-purple-600 flex-shrink-0 mt-1" />
               <div>
-                <h3 className="font-semibold text-gray-900 mb-2">
+                <h3 className="text-sm md:text-base font-semibold text-gray-900 mb-1 md:mb-2">
                   Este site usa cookies
                 </h3>
-                <p className="text-sm text-gray-700 leading-relaxed">
+                <p className="text-xs md:text-sm text-gray-700 leading-snug md:leading-relaxed">
                   Os cookies de análise ajudam a entender o uso do site por meio do Google Analytics 4, Meta Pixel, TikTok Pixel e Microsoft Clarity. Eles só são ativados se você aceitar esta categoria.
                   Cookies essenciais são necessários para o funcionamento básico da plataforma. 
                   Você pode escolher quais categorias aceitar ou{" "}
@@ -107,28 +111,28 @@ export default function CookieConsent() {
             </div>
 
             {/* Botões de Ação */}
-            <div className="flex flex-col sm:flex-row gap-2 w-full md:w-auto">
+            <div className="grid grid-cols-3 sm:flex sm:flex-row gap-2 w-full md:w-auto">
               <Button
                 variant="outline"
                 size="sm"
                 onClick={() => setShowPreferences(true)}
-                className="w-full sm:w-auto"
+                className="w-full sm:w-auto px-1 sm:px-3 text-xs sm:text-sm"
               >
-                <Settings className="w-4 h-4 mr-2" />
+                <Settings className="hidden sm:block w-4 h-4 mr-2" />
                 Preferências
               </Button>
               <Button
                 variant="outline"
                 size="sm"
                 onClick={handleRejectAll}
-                className="w-full sm:w-auto"
+                className="w-full sm:w-auto px-1 sm:px-3 text-xs sm:text-sm"
               >
                 Recusar
               </Button>
               <Button
                 size="sm"
                 onClick={handleAcceptAll}
-                className="w-full sm:w-auto bg-purple-600 hover:bg-purple-700"
+                className="w-full sm:w-auto px-1 sm:px-3 text-xs sm:text-sm bg-purple-600 hover:bg-purple-700"
               >
                 Aceitar Todos
               </Button>

@@ -906,3 +906,13 @@ Pendente: confirmar um envio aceito pelo Resend em produção; `EMAIL_AVISOS_ADM
 **Pendente:** variáveis acima no Render; Stripe, Super Avaliação e cadastro Google sem conversão; confirmar em produção o primeiro envio aceito.
 
 **LGPD (decidido em 28/11):** a compra só vai à Meta com `_fbp`/`_fbc`, que o navegador só envia com os cookies de análise aceitos (`metaAttribution.ts`).
+
+## Botão de compra no celular coberto por chat e aviso de cookies (28/11/2026)
+
+**Falha:** em `/collections/:id` no celular, o aviso de cookies (z-50, rodapé) cobria a barra de compra inteira antes da escolha e, depois dela, o avatar do chat (z-9999) cobria o botão "Quero começar". Em simulação local, antes da correção o formulário não abria depois de responder ao aviso.
+
+**Correção:** `components/programa/BarraDeCompra.tsx` publica `--barra-compra` e `data-barra-compra` no `<html>`; chat e aviso se posicionam acima dela. A caixa do chat é `pointer-events-none` (só avatar e fechar recebem toque); avatar de 64 px na página de venda no celular; aviso compacto no celular; área segura do iPhone.
+
+**Regra:** todo elemento flutuante no rodapé precisa respeitar `var(--barra-compra, 0px)`. Testar o toque no botão com o aviso aberto, aceito e recusado.
+
+**Pendente:** teste em aparelho real (navegador interno do TikTok, iOS e Android). O teste local usou Chromium simulando celular.

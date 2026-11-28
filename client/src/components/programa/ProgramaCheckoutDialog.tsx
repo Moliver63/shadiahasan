@@ -113,7 +113,7 @@ export default function ProgramaCheckoutDialog({ open, onOpenChange, collectionI
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[92vh] overflow-y-auto sm:max-w-md">
+      <DialogContent className="max-h-[92vh] supports-[height:100dvh]:max-h-[92dvh] overflow-y-auto sm:max-w-md">
         <DialogHeader>
           <DialogTitle className="leading-snug">{titulo}</DialogTitle>
           <DialogDescription>

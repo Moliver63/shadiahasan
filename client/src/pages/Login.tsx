@@ -5,6 +5,7 @@ import { Link, useLocation } from "wouter";
 import { trpc } from "@/lib/trpc";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { AlertCircle, Mail, CheckCircle2 } from "lucide-react";
+import { trackGA4 } from "@/components/Analytics";
 
 
 /** Só caminho interno ("/lesson/12"); qualquer outra coisa é ignorada. */
@@ -63,6 +64,7 @@ export default function Login() {
   const loginMutation = trpc.auth.login.useMutation({
     onSuccess: (data) => {
       const role = data?.user?.role;
+      trackGA4("login", { method: "email" });
       if (destino) {
         window.location.href = destino;
       } else if (role === "admin" || role === "superadmin") {

@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { trpc } from "@/lib/trpc";
 import { safeLocalStorageGet } from "@/lib/safeStorage";
 import { MessageCircle, X } from "lucide-react";
+import { trackWhatsApp } from "@/components/Analytics";
 
 // Mensagens rotativas alinhadas ao propósito do site e da Shadia
 const MESSAGES = [
@@ -95,6 +96,7 @@ export function ShadiaAssistantChat() {
       const message = encodeURIComponent(
         "Olá! Gostaria de conversar sobre os programas de desenvolvimento pessoal."
       );
+      trackWhatsApp("chat");
       window.open(`https://wa.me/5547991665536?text=${message}`, "_blank");
     }
   };

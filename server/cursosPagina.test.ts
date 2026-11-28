@@ -31,3 +31,16 @@ test("página /cursos: compra por curso com preço cortado e % off, sem assinatu
   assert.ok(html.includes('/collections/'));
   assert.ok(html.includes('a[href^="/collections/"]'));
 });
+
+test("página /cursos: cookie da Meta só com aceite", () => {
+  assert.ok(html.includes('getItem("cookie-consent")'));
+  assert.ok(html.includes("if (ok && m &&"));
+});
+
+test("página /cursos: IDs de rastreio fora do formato não entram no HTML", async () => {
+  const { comRastreio, configDeRastreio } = await import("./routes/cursosPagina");
+  const env = { VITE_META_PIXEL_ID: "</script><script>x()", META_PIXEL_ID: "1007007372117027", VITE_TIKTOK_PIXEL_ID: "DC44VI3C77UBDHSP5JCG" } as any;
+  assert.deepEqual(configDeRastreio(env), { ga4: "G-DGCPN51SD6", meta: "1007007372117027", tiktok: "DC44VI3C77UBDHSP5JCG", clarity: "z3xy56e2y4" });
+  const saida = comRastreio("<body></body>", env);
+  assert.ok(saida.includes("/rastreio-cursos.js") && !saida.includes("x()"));
+});

@@ -13,6 +13,7 @@ import { SEOHead } from "@/components/SEOHead";
 import { JsonLd } from "@/components/JsonLd";
 import { getSEOMetaTags } from "@/lib/seo-meta-tags";
 import { faqSchema } from "@/lib/jsonld";
+import { trackWhatsApp } from "@/components/Analytics";
 
 export default function FAQ() {
   const faqs = [
@@ -185,7 +186,7 @@ export default function FAQ() {
               <div className="flex flex-col sm:flex-row gap-4 justify-center">
                 <Button
                   size="lg"
-                  onClick={() => window.open("https://wa.me/5547991665536", "_blank")}
+                  onClick={() => { trackWhatsApp("faq"); window.open("https://wa.me/5547991665536", "_blank"); }}
                 >
                   <MessageCircle className="h-5 w-5 mr-2" />
                   WhatsApp

@@ -18,6 +18,7 @@ import { Link, useLocation, useParams } from "wouter";
 import LessonMaterials from "@/components/LessonMaterials";
 import CertificadoPassos from "@/components/CertificadoPassos";
 import TrialPassDialog, { formatBRL } from "@/components/TrialPassDialog";
+import { trackGA4 } from "@/components/Analytics";
 
 // Detecta se a URL é do YouTube
 function isYouTubeUrl(url: string): boolean {
@@ -38,6 +39,9 @@ function parseCompletedLessons(value?: string | null): number[] {
     return [];
   }
 }
+
+/** Evita repetir "aula_concluida": o progresso é gravado mais de uma vez na mesma aula. */
+const aulasConcluidasMedidas = new Set<number>();
 
 export default function LessonView() {
   const params = useParams();
@@ -139,6 +143,10 @@ export default function LessonView() {
 
   const updateProgressMutation = trpc.enrollments.updateProgress.useMutation({
     onSuccess: async (resultado) => {
+      if (!aulasConcluidasMedidas.has(lessonId)) {
+        aulasConcluidasMedidas.add(lessonId);
+        trackGA4("aula_concluida", { lesson_id: lessonId, course_id: lesson?.courseId });
+      }
       // Certificado ganho nesta aula (e o geral do Programa, se fechou)
       avisarCertificados(resultado?.certificadosNovos ?? []);
       await Promise.all([
@@ -151,6 +159,11 @@ export default function LessonView() {
   });
 
   const hasAccess = accessData?.hasAccess ?? false;
+
+  // Medição de uso (GA4): aula aberta por quem tem acesso, uma vez por aula
+  useEffect(() => {
+    if (hasAccess && lessonId > 0) trackGA4("aula_aberta", { lesson_id: lessonId });
+  }, [hasAccess, lessonId]);
 
   // Tempo realmente assistido, medido e conferido no servidor: é o que libera o certificado
   const assistido = useAssistido(lessonId > 0 ? lessonId : undefined, hasAccess && isAuthenticated, avisarCertificados);

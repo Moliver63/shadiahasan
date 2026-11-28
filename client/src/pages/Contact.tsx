@@ -10,6 +10,7 @@ import { toast } from "sonner";
 import { Link } from "wouter";
 import { SEOHead } from "@/components/SEOHead";
 import { getSEOMetaTags } from "@/lib/seo-meta-tags";
+import { trackGA4, trackWhatsApp } from "@/components/Analytics";
 
 export default function Contact() {
   const [formData, setFormData] = useState({
@@ -29,6 +30,7 @@ export default function Contact() {
     const whatsappMessage = encodeURIComponent(`*Agendamento de Sessão*\n\n*Nome:* ${formData.name}\n*Email:* ${formData.email}\n*Telefone:* ${formData.phone}\n*Data Preferida:* ${formData.preferredDate}\n*Horário Preferido:* ${formData.preferredTime}\n*Mensagem:*\n${formData.message}`);
     const whatsappUrl = `https://wa.me/5547991665536?text=${whatsappMessage}`;
     
+    trackGA4("contato_enviado");
     window.open(whatsappUrl, "_blank");
     toast.success("Redirecionando para WhatsApp...");
     
@@ -166,7 +168,7 @@ export default function Contact() {
               <CardContent>
                 <p className="mb-4 break-all text-xl font-semibold sm:text-2xl">+55 47 99142-6662</p>
                 <Button
-                  onClick={() => window.open("https://wa.me/5547991665536", "_blank")}
+                  onClick={() => { trackWhatsApp("contato"); window.open("https://wa.me/5547991665536", "_blank"); }}
                   className="w-full"
                   size="lg"
                 >

@@ -491,9 +491,16 @@ if ('IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: re
     var q = location.search;
     if (!q) return;
     var m = q.match(/[?&]fbclid=([^&]+)/);
-    if (m && !/(?:^|;\s*)_fbc=/.test(document.cookie)) {
-      document.cookie = "_fbc=fb.1." + Date.now() + "." + m[1] + "; path=/; max-age=7776000; SameSite=Lax";
-    }
+    /* O cookie da Meta so e gravado com o aceite dos cookies de analise. */
+    var gravarFbc = function () {
+      var ok = false;
+      try { ok = JSON.parse(localStorage.getItem("cookie-consent") || "null").analytics === true; } catch (e) {}
+      if (ok && m && !/(?:^|;\s*)_fbc=/.test(document.cookie)) {
+        document.cookie = "_fbc=fb.1." + Date.now() + "." + m[1] + "; path=/; max-age=7776000; SameSite=Lax";
+      }
+    };
+    gravarFbc();
+    if (typeof addEventListener === "function") addEventListener("cookie-consent-updated", gravarFbc);
     var entrada = new URLSearchParams(q);
     window.__atribuir = function () {
       var links = document.querySelectorAll('a[href^="/#"], a[href^="/?"], a[href^="/collections/"]');

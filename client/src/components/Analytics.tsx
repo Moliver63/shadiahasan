@@ -3,6 +3,7 @@ import { useLocation } from "wouter";
 import { capturarAtribuicaoNaEntrada, novoEventId } from "@/lib/metaAttribution";
 import { safeLocalStorageGet } from "@/lib/safeStorage";
 import { useAuth } from "@/_core/hooks/useAuth";
+import { campanhaDaEntrada } from "@/lib/campanhaEntrada";
 import { TIKTOK_PIXEL_ID, iniciarTikTokPixel, tiktokPageView, tiktokTrack } from "@/lib/tiktokPixel";
 
 /**
@@ -39,6 +40,9 @@ const GA4_ID = (import.meta.env.VITE_GA4_ID as string | undefined) || "G-DGCPN51
 const META_PIXEL_ID = import.meta.env.VITE_META_PIXEL_ID as string | undefined;
 const CLARITY_ID = (import.meta.env.VITE_CLARITY_ID as string | undefined) || "z3xy56e2y4";
 
+/** UTMs da URL por onde a pessoa chegou: só na memória da aba. */
+const BUSCA_DA_ENTRADA = typeof window !== "undefined" ? window.location.search : "";
+
 function loadGA4(id: string) {
   window.dataLayer = window.dataLayer || [];
   window.gtag = window.gtag || function gtag(...args: unknown[]) { window.dataLayer!.push(args); };
@@ -49,7 +53,7 @@ function loadGA4(id: string) {
   s.src = `https://www.googletagmanager.com/gtag/js?id=${id}`;
   document.head.appendChild(s);
   window.gtag("js", new Date());
-  window.gtag("config", id);
+  window.gtag("config", id, campanhaDaEntrada(BUSCA_DA_ENTRADA, window.location.search));
 }
 
 function hasAnalyticsConsent(): boolean {
@@ -162,6 +166,7 @@ export default function Analytics() {
       }
       // Quem aceitou e depois recusou: o Pixel já carregado para de gravar cookie e de enviar.
       if (!granted) window.ttq?.disableCookie?.();
+      if (granted) enviarOfertasPendentes();
       if (window.clarity) {
         window.clarity("consentv2", {
           ad_Storage: "denied",
@@ -173,6 +178,15 @@ export default function Analytics() {
     applyAnalyticsConsent();
     window.addEventListener("cookie-consent-updated", applyAnalyticsConsent);
     return () => window.removeEventListener("cookie-consent-updated", applyAnalyticsConsent);
+  }, []);
+
+  // Links de WhatsApp em qualquer tela (os botões que usam window.open chamam trackWhatsApp)
+  useEffect(() => {
+    const aoClicar = (e: MouseEvent) => {
+      if ((e.target as Element | null)?.closest?.('a[href*="wa.me/"]')) trackWhatsApp("link");
+    };
+    document.addEventListener("click", aoClicar, true);
+    return () => document.removeEventListener("click", aoClicar, true);
   }, []);
 
   useEffect(() => {
@@ -216,8 +230,36 @@ export type ProdutoRastreado = {
   currency?: string;
 };
 
+/** Evento que vai só ao GA4: medição de uso, sem alimentar as campanhas. */
+export function trackGA4(name: string, params?: Record<string, unknown>) {
+  sendGA4("event", name, params);
+}
+
+/** Clique que leva ao WhatsApp. Nunca leva o texto da mensagem. */
+export function trackWhatsApp(local: "link" | "chat" | "contato" | "faq") {
+  trackGA4("whatsapp_click", { local, pagina: window.location.pathname });
+}
+
+/**
+ * Ofertas vistas antes do aceite. Ficam na memória e saem se a pessoa aceitar
+ * ainda na mesma tela; se recusar ou sair da tela, nada é enviado.
+ */
+const ofertasPendentes = new Map<string, { produto: ProdutoRastreado; pagina: string }>();
+
+function enviarOfertasPendentes() {
+  for (const { produto, pagina } of Array.from(ofertasPendentes.values())) {
+    if (pagina === window.location.pathname) trackViewContent(produto);
+  }
+  ofertasPendentes.clear();
+}
+
 /** Visualização da oferta. Página de produto, não a home genérica. */
-export function trackViewContent({ contentId, contentName, value, currency = "BRL" }: ProdutoRastreado) {
+export function trackViewContent(produto: ProdutoRastreado) {
+  const { contentId, contentName, value, currency = "BRL" } = produto;
+  if (!hasAnalyticsConsent()) {
+    ofertasPendentes.set(contentId, { produto, pagina: window.location.pathname });
+    return;
+  }
   sendGA4("event", "view_item", {
     currency,
     value,

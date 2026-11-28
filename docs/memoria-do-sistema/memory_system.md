@@ -916,3 +916,11 @@ Pendente: confirmar um envio aceito pelo Resend em produção; `EMAIL_AVISOS_ADM
 **Regra:** todo elemento flutuante no rodapé precisa respeitar `var(--barra-compra, 0px)`. Testar o toque no botão com o aviso aberto, aceito e recusado.
 
 **Pendente:** teste em aparelho real (navegador interno do TikTok, iOS e Android). O teste local usou Chromium simulando celular.
+
+## GA4: falhas de medição corrigidas (28/11/2026)
+
+- **/cursos** não media nada. `client/public/rastreio-cursos.js` mostra o aviso de cookies e só carrega GA4, Meta, TikTok e Clarity após o aceite (mesma chave `cookie-consent` do site). IDs injetados por `server/routes/cursosPagina.ts` (`configDeRastreio`, só aceita formato de ID). O cookie `_fbc` agora também exige aceite. Evento `cursos_clique_comprar` (só GA4). `/cursos` entrou no `navigateFallbackDenylist`.
+- **view_item** de quem aceita depois de a oferta carregar: fica pendente na memória e sai no aceite se a pessoa continua na mesma tela (vale também para Meta e TikTok).
+- **UTMs** de quem navega antes de aceitar: `lib/campanhaEntrada.ts` passa a origem da URL de entrada no `config` do GA4.
+- Eventos novos, só GA4 (`trackGA4`): `whatsapp_click`, `contato_enviado` (sem dados do formulário), `login` (somente e-mail e senha; Google não é medido), `aula_aberta`, `aula_concluida`.
+- Falhas antigas e não relacionadas em `server/comprarDireto.test.ts` (2 testes desatualizados sobre a página /cursos).

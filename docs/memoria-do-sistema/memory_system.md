@@ -927,9 +927,9 @@ Pendente: confirmar um envio aceito pelo Resend em produção; `EMAIL_AVISOS_ADM
 - Eventos novos, só GA4 (`trackGA4`): `whatsapp_click`, `contato_enviado` (sem dados do formulário), `login` (somente e-mail e senha; Google não é medido), `aula_aberta`, `aula_concluida`.
 - Falhas antigas e não relacionadas em `server/comprarDireto.test.ts` (2 testes desatualizados sobre a página /cursos).
 
-## Programa de afiliados (30/11/2026) — branch `feat/afiliados`, sem deploy
+## Programa de afiliados (30/11/2026) — na `main`, programa desligado
 
-**Estado:** implementado e testado localmente. Programa **desligado** por padrão. Não está na `main` nem em produção.
+**Estado:** implementado, testado localmente e juntado à `main` em 30/11 a pedido do Michel (o Render publica a cada commit na `main`). Programa **desligado** por padrão; o teste no sandbox do Asaas continua pendente antes de ligar.
 
 **Por quê:** pedido do Michel (30/11). Regras aprovadas: só os 4 programas avulsos (ids 1, 2, 8, 9); 20% do valor pago; liberação em 15 dias e, no cartão, só com o dinheiro recebido; Pix manual no dia 10, mínimo R$ 50; aprovação manual; sem aceite de cookies a indicação vale só na visita; último clique válido em 30 dias; sem autoindicação e sem comissão por recrutamento.
 
@@ -956,6 +956,6 @@ Pendente: confirmar um envio aceito pelo Resend em produção; `EMAIL_AVISOS_ADM
 1. Parecer do CRP-12 ou advogado (Código de Ética, art. 2º, p, e art. 20), contador e termos revisados.
 2. `AFILIADOS_SEGREDO` (32+ caracteres) no Render. Não trocar depois de haver afiliados.
 3. Conferir no painel do Asaas os eventos de estorno, estorno parcial, chargeback e exclusão no webhook.
-4. Testar no sandbox, fazer o deploy desligado, conferir o checkout, ligar em Admin → Afiliados → Regras para poucos convidados.
+4. Testar no sandbox, conferir o checkout em produção e só então ligar em Admin → Afiliados → Regras para poucos convidados.
 
-**Como reverter:** desligar o programa em Regras (para novas indicações; comissões existentes continuam). Para tirar o código, reverter o commit; as tabelas `afiliado*` podem ficar.
+**Como reverter:** desligar o programa em Regras (para novas indicações; comissões existentes continuam). Para tirar o código, `git revert -m 1 <commit do merge>`; as tabelas `afiliado*` podem ficar.

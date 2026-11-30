@@ -11,6 +11,7 @@ import { linkDoPrograma, proximoPagamento, VERSAO_TERMOS_AFILIADOS, type StatusC
 import { urlCanonica } from "../_core/seo";
 import { AfiliadoError, auditar, cifrar, exigirSchema, hashSeguro, lerConfig, linhas, programaLigado, transacao } from "./base";
 import { programasElegiveis } from "./atribuicao";
+import { situacaoDoAfiliado } from "./documentos";
 import { saldo, solicitarSaque } from "./saques";
 
 export type Afiliado = {
@@ -60,8 +61,8 @@ export async function cadastrar(
   if (outro) throw new AfiliadoError("Este CPF/CNPJ já está cadastrado no programa.", "CONFLICT");
 
   const cfg = await lerConfig();
-  // Aprovação automática só para e-mail confirmado
-  const status = cfg.aprovacao === "automatica" && usuario.emailVerified === 1 ? "ativo" : "pendente";
+  // Aprovação automática só para e-mail confirmado e quando documentos não são exigidos
+  const status = cfg.aprovacao === "automatica" && !cfg.exigirDocumentos && usuario.emailVerified === 1 ? "ativo" : "pendente";
   for (let tentativa = 0; tentativa < 8; tentativa++) {
     const codigo = `AF${randomInt(10_000, 100_000)}`;
     const r = await linhas<{ id: number }>(sql`
@@ -198,8 +199,10 @@ export async function painel(userId: number, dias: number) {
     SELECT m."id", m."collectionId", c."title" AS "curso", m."tipo", m."titulo", m."texto", m."url"
       FROM "afiliadoMateriais" m LEFT JOIN "contentCollections" c ON c."id" = m."collectionId"
      WHERE m."ativo" = 1 ORDER BY m."id" DESC`) : [];
+  const documentos = { ...(await situacaoDoAfiliado(a.id)), obrigatorio: cfg.exigirDocumentos };
   return {
     afiliado: a,
+    documentos,
     programaLigado: cfg.ativo,
     regras: { percentual: cfg.percentual, saqueMinimoCents: cfg.saqueMinimoCents, diasLiberacao: cfg.diasLiberacao, janelaDias: cfg.janelaDias, proximoPagamento: proximoPagamento(cfg.diaPagamento) },
     metricas: {

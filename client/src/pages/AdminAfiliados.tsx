@@ -16,6 +16,8 @@ import { toast } from "sonner";
 import type { inferRouterOutputs } from "@trpc/server";
 import type { AppRouter } from "../../../server/routers";
 import { trpc } from "@/lib/trpc";
+import { ConferirDocumentos } from "@/components/afiliados/ConferirDocumentos";
+import { ROTULO_ANALISE, type SituacaoAnalise } from "@shared/afiliadosDocumentos";
 import { dataBR, Selo } from "@/components/afiliados/marca";
 import { formatarReais, reaisParaCentavos } from "@shared/comercial";
 import { CONFIG_PADRAO, ROTULO_COMISSAO, ROTULO_MATERIAL, type ConfigAfiliados, type StatusComissao, type TipoMaterial } from "@shared/afiliados";
@@ -88,8 +90,9 @@ function Visao() {
       {d && (
         <div className="space-y-5">
           {!d.segredoConfigurado && <p className="rounded-lg bg-amber-100 p-3 text-sm text-amber-900">Falta a variável AFILIADOS_SEGREDO no servidor. Sem ela o programa não pode ser ligado.</p>}
+          {!d.iaConfigurada && <p className="rounded-lg bg-amber-100 p-3 text-sm text-amber-900">Falta a variável GEMINI_API_KEY no servidor. Os documentos são recebidos e a conferência é manual.</p>}
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-            {[["Receita por afiliados", formatarReais(d.receitaCents)], ["Vendas válidas", d.vendas], ["Comissões pendentes", formatarReais(d.pendentesCents)], ["Liberadas a pagar", formatarReais(d.saldoCents)], ["Já pagas", formatarReais(d.pagasCents)], ["Afiliados ativos", d.ativos], ["Aguardando aprovação", d.aguardando], ["Saques em aberto", d.saquesAbertos]].map(([r, v]) => (
+            {[["Receita por afiliados", formatarReais(d.receitaCents)], ["Vendas válidas", d.vendas], ["Comissões pendentes", formatarReais(d.pendentesCents)], ["Liberadas a pagar", formatarReais(d.saldoCents)], ["Já pagas", formatarReais(d.pagasCents)], ["Afiliados ativos", d.ativos], ["Aguardando aprovação", d.aguardando], ["Saques em aberto", d.saquesAbertos], ["Documentos para conferir", d.documentosAbertos]].map(([r, v]) => (
               <Card key={String(r)}><CardContent className="p-4"><p className="text-sm text-muted-foreground">{r}</p><p className="text-2xl font-semibold">{v}</p></CardContent></Card>
             ))}
           </div>
@@ -151,7 +154,7 @@ function Afiliados() {
           <tr key={a.id}>
             <td>{i + 1}</td>
             <td><strong>{a.nome}</strong><br /><span className="text-muted-foreground">{a.codigo} · {a.email}</span></td>
-            <td><Selo status={a.status} /></td><td>{a.cliques30d}</td><td>{a.vendas}</td><td>{formatarReais(a.receitaCents)}</td><td>{formatarReais(a.saldoCents)}</td>
+            <td><Selo status={a.status} />{a.documentos && <><br /><span className="text-xs text-muted-foreground">Documentos: {a.documentos === "aceito" ? "aceitos" : a.documentos === "recusado" ? "novo envio pedido" : (ROTULO_ANALISE[a.documentos as SituacaoAnalise] ?? a.documentos).toLowerCase()}</span></>}</td><td>{a.cliques30d}</td><td>{a.vendas}</td><td>{formatarReais(a.receitaCents)}</td><td>{formatarReais(a.saldoCents)}</td>
             <td><Button size="sm" variant="outline" onClick={() => { setAberto(a); setMotivo(""); setPct(a.percentualProprio?.toString() ?? ""); }}>Abrir</Button></td>
           </tr>
         ))}
@@ -166,6 +169,7 @@ function Afiliados() {
               </DialogHeader>
               <div className="space-y-3">
                 <p className="text-sm">Situação: <Selo status={atual.status} /> {atual.motivoStatus}</p>
+                <ConferirDocumentos key={atual.id} afiliadoId={atual.id} />
                 <div><Label htmlFor="motivo">Motivo (obrigatório para suspender ou bloquear)</Label><Input id="motivo" value={motivo} onChange={(e) => setMotivo(e.target.value)} maxLength={300} /></div>
                 <div className="flex flex-wrap gap-2">
                   {atual.status !== "ativo" && <Button disabled={mudar.isPending} onClick={() => alterar("ativo")}>{atual.status === "pendente" ? "Aprovar" : "Reativar"}</Button>}
@@ -338,6 +342,7 @@ function Regras() {
             <span>Confirmo que recebi o parecer sobre o Código de Ética do Psicólogo (CRP-12 ou advogado) e a orientação do contador sobre os pagamentos, e que os termos do programa foram revisados.</span>
           </label>
         )}
+        <label className="flex items-start gap-3 text-sm"><input type="checkbox" className="mt-0.5 h-5 w-5" checked={f.exigirDocumentos} onChange={(e) => setF({ ...f, exigirDocumentos: e.target.checked })} /><span>Exigir documentos aceitos para aprovar cadastro novo<br /><span className="text-muted-foreground">Com a exigência ligada, não há aprovação automática.</span></span></label>
         <div className="grid gap-4 sm:grid-cols-2 [&>div]:space-y-1.5">
           {numero("Comissão (%)", "percentual")}
           {numero("Janela de atribuição (dias)", "janelaDias")}

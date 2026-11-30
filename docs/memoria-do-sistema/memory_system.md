@@ -340,6 +340,9 @@ TRIAL_GUEST_CHECKOUT=on
 GA4_API_SECRET=<chave secreta do Measurement Protocol>  GA4_MEASUREMENT_ID=G-DGCPN51SD6
 # Programa de afiliados (32+ caracteres; sem ela não liga; não trocar depois)
 AFILIADOS_SEGREDO=<aleatório>
+# Análise dos documentos de afiliado (chave com faturamento ativo; sem ela a conferência é manual)
+GEMINI_API_KEY=<chave>
+# AFILIADOS_IA_MODELO=gemini-3.8-flash
 ```
 
 `drizzle.config.ts` lê o `.env` local; `pnpm db:push` precisa de `DATABASE_URL`.
@@ -927,9 +930,9 @@ Pendente: confirmar um envio aceito pelo Resend em produção; `EMAIL_AVISOS_ADM
 - Eventos novos, só GA4 (`trackGA4`): `whatsapp_click`, `contato_enviado` (sem dados do formulário), `login` (somente e-mail e senha; Google não é medido), `aula_aberta`, `aula_concluida`.
 - Falhas antigas e não relacionadas em `server/comprarDireto.test.ts` (2 testes desatualizados sobre a página /cursos).
 
-## Programa de afiliados (30/11/2026) — na `main`, programa desligado
+## Programa de afiliados (30/11/2026) — na `main`, ligado em produção
 
-**Estado:** implementado, testado localmente e juntado à `main` em 30/11 a pedido do Michel (o Render publica a cada commit na `main`). Programa **desligado** por padrão; o teste no sandbox do Asaas continua pendente antes de ligar.
+**Estado:** implementado, testado localmente e juntado à `main` em 30/11 a pedido do Michel. O commit na `main` **não disparou deploy** no Render: a publicação foi por Manual Deploy (30/11). O código nasce com o programa desligado; em produção ele foi **ligado em 30/11** (com `AFILIADOS_SEGREDO` criado pelo Michel). O teste no sandbox do Asaas não foi feito.
 
 **Por quê:** pedido do Michel (30/11). Regras aprovadas: só os 4 programas avulsos (ids 1, 2, 8, 9); 20% do valor pago; liberação em 15 dias e, no cartão, só com o dinheiro recebido; Pix manual no dia 10, mínimo R$ 50; aprovação manual; sem aceite de cookies a indicação vale só na visita; último clique válido em 30 dias; sem autoindicação e sem comissão por recrutamento.
 
@@ -952,10 +955,33 @@ Pendente: confirmar um envio aceito pelo Resend em produção; `EMAIL_AVISOS_ADM
 
 **Limitações conhecidas:** cobrança pendente mantém a primeira indicação mesmo com clique mais novo; limite de chamadas é em memória e o IP vem de `x-forwarded-for` (forjável; serve só para limite e alerta).
 
-**Para ligar:**
+**Para ligar (feito em 30/11, menos o sandbox; itens 3 e 4 seguem sem confirmação):**
 1. Parecer do CRP-12 ou advogado (Código de Ética, art. 2º, p, e art. 20), contador e termos revisados.
 2. `AFILIADOS_SEGREDO` (32+ caracteres) no Render. Não trocar depois de haver afiliados.
 3. Conferir no painel do Asaas os eventos de estorno, estorno parcial, chargeback e exclusão no webhook.
 4. Testar no sandbox, conferir o checkout em produção e só então ligar em Admin → Afiliados → Regras para poucos convidados.
 
 **Como reverter:** desligar o programa em Regras (para novas indicações; comissões existentes continuam). Para tirar o código, `git revert -m 1 <commit do merge>`; as tabelas `afiliado*` podem ficar.
+
+## Documentos de afiliados (30/11/2026) — branch `feat/afiliados-documentos`, aguardando autorização de deploy
+
+**Por quê:** pedido do Michel (30/11): afiliado envia CNH ou RG, CPF e comprovante de endereço e uma IA faz a primeira análise. Aprovado: documentos obrigatórios para aprovar cadastro novo; quem já se cadastrou envia pelo painel; se a IA falhar ou faltar a chave, o envio é aceito e a conferência é manual.
+
+**Onde está:** regras puras em `shared/afiliadosDocumentos.ts`; servidor em `server/afiliados/documentos.ts` (envio, análise, decisão, descarte) e `documentosIA.ts` (API do Gemini); tabelas `afiliadoVerificacoes` e `afiliadoDocumentos` em `base.ts`; telas em `client/src/components/afiliados/` (`DocumentosAfiliado`, `ConferirDocumentos`); rotina própria a cada 10 min em `server/_core/index.ts` (não depende do Asaas).
+
+**Regras que não podem quebrar:**
+- A IA só transcreve. A comparação é do código e a decisão é da equipe. Ela nunca aprova nem recusa, não faz reconhecimento facial e não comprova autenticidade.
+- Arquivos, data de nascimento e apontamentos ficam cifrados (`AFILIADOS_SEGREDO`). Abrir arquivo registra `documento_aberto` na auditoria antes de entregar.
+- O afiliado não vê os apontamentos da IA, só a situação e o motivo escrito pela equipe.
+- Arquivos apagados 90 dias após a decisão ou 180 sem decisão; fica o resultado. Backups do banco expiram no prazo do provedor.
+- Nada do conteúdo dos documentos ou da resposta da IA vai para o log. Telas com documento usam `data-clarity-mask` e prévia por `blob:`.
+- Configuração `exigirDocumentos` (padrão ligado, inclusive para configuração já gravada) impede aprovação automática e a primeira aprovação sem documentos aceitos.
+
+**Variáveis (Render):** `GEMINI_API_KEY` de projeto **com faturamento ativo** (no plano gratuito o Google pode usar o conteúdo). Opcional `AFILIADOS_IA_MODELO` (padrão `gemini-3.8-flash`).
+
+**Testes:** banco local novo, 385 passam, 16 pulados e as mesmas falhas antigas (5 testes, 7 arquivos). `tsc` nos 56 erros antigos. Telas conferidas no navegador com a **IA simulada**: nenhuma chamada real ao Gemini foi feita.
+
+**Pendências:** chave do Gemini; teste com documento real depois do deploy; advogado revisar a seção 9 dos termos e o item 9.4 da privacidade.
+
+**Como reverter:** desmarcar "Exigir documentos" em Regras tira a exigência. Para tirar o código, reverter o merge; as tabelas podem ficar (apagar o conteúdo pelo botão "Apagar arquivos agora").
+

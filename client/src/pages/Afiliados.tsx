@@ -220,7 +220,7 @@ function Cadastro({ ligado }: { ligado: boolean }) {
       <div className="flex flex-[1_1_280px] flex-col gap-4">
         <img src="/logo-white.png" alt="" className="w-36" />
         <h2 className={`${SERIF} text-3xl font-semibold leading-tight md:text-[40px]`}>Faça seu cadastro de afiliado</h2>
-        <p className="text-[#DCE6EE]">O cadastro usa a sua conta do site. Os dados para pagamento só são pedidos no primeiro saque.</p>
+        <p className="text-[#DCE6EE]">O cadastro usa a sua conta do site. Depois do cadastro, o painel pede um documento com foto e um comprovante de endereço. Os dados para pagamento só são pedidos no primeiro saque.</p>
       </div>
       {loading || (user && eu.isLoading) ? (
         <div className={caixa}><Carregando /></div>
@@ -238,9 +238,12 @@ function Cadastro({ ligado }: { ligado: boolean }) {
       ) : eu.data ? (
         <div className={`${caixa} flex flex-col justify-center gap-4`} role="status">
           <p className="text-lg font-semibold">
-            {eu.data.status === "pendente" ? "Cadastro recebido. Ele está em análise e você será avisado por e-mail." : eu.data.status === "ativo" ? "Seu cadastro está ativo." : "Seu cadastro não está ativo no momento."}
+            {eu.data.status === "pendente" ? "Cadastro recebido. Se ainda não enviou seus documentos, envie pelo painel. Você será avisado por e-mail." : eu.data.status === "ativo" ? "Seu cadastro está ativo." : "Seu cadastro não está ativo no momento."}
           </p>
-          <Link href="/afiliados/painel" className={`${BOTAO_VERDE} self-start`}>Abrir meu painel</Link>
+          <div className="flex flex-wrap gap-3">
+            {eu.data.status === "pendente" && <Link href="/afiliados/painel#documentos" className={BOTAO_VERDE}>Enviar documentos</Link>}
+            <Link href="/afiliados/painel" className={eu.data.status === "pendente" ? BOTAO_CLARO : BOTAO_VERDE}>Abrir meu painel</Link>
+          </div>
         </div>
       ) : (
         <form onSubmit={enviar} noValidate className={`${caixa} grid content-start gap-4 sm:grid-cols-2`}>

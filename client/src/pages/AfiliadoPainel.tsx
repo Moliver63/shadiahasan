@@ -12,11 +12,12 @@ import { useAuth } from "@/_core/hooks/useAuth";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { SEOHead } from "@/components/SEOHead";
 import { BOTAO_CHEIO, BOTAO_CLARO, BOTAO_VERDE, Cabecalho, CAMPO, Carregando, CARTAO, dataBR, Falha, Fonte, Selo, SERIF, Vazio } from "@/components/afiliados/marca";
+import { DocumentosAfiliado } from "@/components/afiliados/DocumentosAfiliado";
 import { formatarReais } from "@shared/comercial";
 import { ROTULO_COMISSAO, ROTULO_MATERIAL, valorDaComissao, type StatusComissao, type TipoMaterial } from "@shared/afiliados";
 
 const ABAS = [
-  ["visao", "Visão geral"], ["cursos", "Cursos"], ["links", "Meus links"], ["vendas", "Minhas vendas"], ["comissoes", "Comissões"],
+  ["visao", "Visão geral"], ["documentos", "Documentos"], ["cursos", "Cursos"], ["links", "Meus links"], ["vendas", "Minhas vendas"], ["comissoes", "Comissões"],
   ["materiais", "Materiais de divulgação"], ["pagamentos", "Pagamentos"], ["config", "Configurações"], ["suporte", "Suporte"],
 ] as const;
 type Aba = (typeof ABAS)[number][0];
@@ -76,7 +77,9 @@ export default function AfiliadoPainel() {
           <Selo status={d.afiliado.status} rotulo={d.afiliado.status === "pendente" ? "Em análise" : undefined} />
         </div>
         <Aviso d={d} />
+        {aba !== "documentos" && <PedirDocumentos d={d} />}
         {aba === "visao" && <Visao d={d} dias={dias} setDias={setDias} />}
+        {aba === "documentos" && <DocumentosAfiliado {...d.documentos} bloqueado={d.afiliado.status === "bloqueado"} />}
         {aba === "cursos" && <Cursos d={d} />}
         {aba === "links" && <Links d={d} />}
         {aba === "vendas" && <Vendas d={d} />}
@@ -104,10 +107,23 @@ export default function AfiliadoPainel() {
 
 function Aviso({ d }: { d: Painel }) {
   const s = d.afiliado.status;
-  const texto = s === "pendente" ? "Seu cadastro está em análise. Os links aparecem depois da aprovação."
+  const texto = s === "pendente" ? (d.documentos.obrigatorio && ["nao_enviado", "reenviar"].includes(d.documentos.situacao) ? null : "Seu cadastro está em análise. Os links aparecem depois da aprovação.")
     : s !== "ativo" ? `Seu cadastro está ${s}. ${d.afiliado.motivoStatus ?? ""} Novas indicações e saques ficam parados.`
     : !d.programaLigado ? "O programa está pausado. Novas indicações não são registradas." : null;
   return texto ? <p role="status" className="rounded-xl bg-[#FBF3E4] p-4 text-sm font-medium text-[#8A5A12]">{texto}</p> : null;
+}
+
+/** Chamada para o envio quando falta documento para a aprovação ou a equipe pediu de novo. */
+function PedirDocumentos({ d }: { d: Painel }) {
+  const { situacao, obrigatorio } = d.documentos;
+  const falta = situacao === "reenviar" || (situacao === "nao_enviado" && obrigatorio && d.afiliado.status === "pendente");
+  if (!falta) return null;
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[#0B3354] p-5 text-white">
+      <p className="max-w-md font-medium">{situacao === "reenviar" ? "A equipe pediu um novo envio dos seus documentos." : "Falta enviar seus documentos para o cadastro ser aprovado."}</p>
+      <a href="#documentos" className={BOTAO_CLARO}>Enviar documentos</a>
+    </div>
+  );
 }
 
 function Numero({ rotulo, valor, destaque }: { rotulo: string; valor: string; destaque?: boolean }) {

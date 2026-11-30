@@ -56,6 +56,8 @@ const CORES: Record<string, string> = {
   pendente: "bg-[#FBF3E4] text-[#8A5A12]", aprovada: "bg-[#E8EEF6] text-[#0B3354]", disponivel: "bg-[#E6EFEE] text-[#1c5458]",
   paga: "bg-[#0B3354] text-white", cancelada: "bg-[#EFEDEA] text-[#5B6770]", estornada: "bg-[#F8E6E3] text-[#8C2F22]",
   ativo: "bg-[#E6EFEE] text-[#1c5458]", suspenso: "bg-[#FBF3E4] text-[#8A5A12]", bloqueado: "bg-[#F8E6E3] text-[#8C2F22]",
+  aceito: "bg-[#E6EFEE] text-[#1c5458]", sem_inconsistencias: "bg-[#E6EFEE] text-[#1c5458]", conferir: "bg-[#FBF3E4] text-[#8A5A12]",
+  aguardando: "bg-[#E8EEF6] text-[#0B3354]", analisando: "bg-[#E8EEF6] text-[#0B3354]", manual: "bg-[#EFEDEA] text-[#24303A]",
   solicitado: "bg-[#FBF3E4] text-[#8A5A12]", aprovado: "bg-[#E8EEF6] text-[#0B3354]", pago: "bg-[#0B3354] text-white", recusado: "bg-[#F8E6E3] text-[#8C2F22]",
 };
 

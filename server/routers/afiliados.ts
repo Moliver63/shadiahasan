@@ -8,6 +8,8 @@ import { adminProcedure, protectedProcedure, publicProcedure, router } from "../
 import { AfiliadoError, gravarConfig, lerConfig, programaLigado } from "../afiliados/base";
 import { programasElegiveis, registrarClique } from "../afiliados/atribuicao";
 import * as contas from "../afiliados/contas";
+import * as docs from "../afiliados/documentos";
+import { LIMITE_ARQUIVO_BYTES, SLOTS } from "../../shared/afiliadosDocumentos";
 import * as adm from "../afiliados/admin";
 import { aprovarSaque, recusarSaque, registrarPagamento } from "../afiliados/saques";
 import { informarEstorno } from "../afiliados/comissoes";
@@ -94,6 +96,16 @@ export const afiliadosRouter = router({
     .input(z.object({ tipo: z.enum(["cpf", "cnpj", "email", "telefone", "aleatoria"]), chave: z.string().min(5).max(140), titular: z.string().min(3).max(120) }))
     .mutation(async ({ ctx, input }) => tratar(() => contas.salvarPix(ctx.user.id, input.tipo, input.chave, input.titular))),
 
+  enviarDocumentos: protectedProcedure
+    .input(z.object({
+      tipoIdentidade: z.enum(["cnh", "rg"]), nascimento: dataIso, aceitouConsentimento: z.boolean(),
+      arquivos: z.array(z.object({ slot: z.enum(SLOTS), base64: z.string().min(8).max(Math.ceil(LIMITE_ARQUIVO_BYTES / 3) * 4 + 4) })).min(1).max(SLOTS.length),
+    }))
+    .mutation(async ({ ctx, input }) => tratar(async () => {
+      if (excedeuLimite(`documentos|${ctx.user.id}`, 6, 3_600_000)) throw new AfiliadoError("Muitos envios. Aguarde um pouco.");
+      return docs.enviarDocumentos(ctx.user.id, input);
+    })),
+
   pedirSaque: protectedProcedure.mutation(async ({ ctx }) => tratar(() => contas.pedirSaque(ctx.user.id))),
 
   admin: router({
@@ -106,6 +118,14 @@ export const afiliadosRouter = router({
     percentual: adminProcedure
       .input(z.object({ afiliadoId: id, percentual: z.number().int().min(1).max(50).nullable() }))
       .mutation(({ ctx, input }) => tratar(() => adm.definirPercentual(input.afiliadoId, input.percentual, ctx.user.id))),
+    documentos: adminProcedure.input(z.object({ afiliadoId: id })).query(({ input }) => tratar(() => docs.verificacaoParaEquipe(input.afiliadoId))),
+    // Mutation de propósito: cada abertura é um ato registrado, sem cache
+    abrirDocumento: adminProcedure.input(z.object({ documentoId: id })).mutation(({ ctx, input }) => tratar(() => docs.abrirArquivo(input.documentoId, ctx.user.id))),
+    reanalisarDocumentos: adminProcedure.input(z.object({ verificacaoId: id })).mutation(({ ctx, input }) => tratar(() => docs.reanalisar(input.verificacaoId, ctx.user.id))),
+    decidirDocumentos: adminProcedure
+      .input(z.object({ verificacaoId: id, aceitar: z.boolean(), motivo: z.string().max(300).nullable() }))
+      .mutation(({ ctx, input }) => tratar(() => docs.decidir(input.verificacaoId, input.aceitar, input.motivo, ctx.user.id))),
+    apagarDocumentos: adminProcedure.input(z.object({ afiliadoId: id })).mutation(({ ctx, input }) => tratar(() => docs.apagarDocumentos(input.afiliadoId, ctx.user.id))),
     saques: adminProcedure.query(() => tratar(adm.listarSaques)),
     aprovarSaque: adminProcedure.input(z.object({ saqueId: id })).mutation(({ ctx, input }) => tratar(() => aprovarSaque(input.saqueId, ctx.user.id))),
     recusarSaque: adminProcedure
@@ -123,6 +143,7 @@ export const afiliadosRouter = router({
       .input(z.object({
         ativo: z.boolean(), percentual: z.number().int(), janelaDias: z.number().int(), diasLiberacao: z.number().int(),
         saqueMinimoCents: z.number().int(), diaPagamento: z.number().int(), aprovacao: z.enum(["manual", "automatica"]),
+        exigirDocumentos: z.boolean(),
         programas: z.array(id).max(50),
         /** Obrigatório para ligar: parecer ético e orientação contábil recebidos. */
         confirmoPareceres: z.boolean().optional(),

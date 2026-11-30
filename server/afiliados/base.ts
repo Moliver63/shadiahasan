@@ -168,6 +168,36 @@ const TABELAS: SQL[] = [
     "depois" text,
     "em" timestamp NOT NULL DEFAULT now()
   )`,
+  // Um envio de documentos. Datas e apontamentos cifrados; apagados no fim do prazo.
+  sql`CREATE TABLE IF NOT EXISTS "afiliadoVerificacoes" (
+    "id" serial PRIMARY KEY,
+    "afiliadoId" integer NOT NULL,
+    "tipoIdentidade" varchar(4) NOT NULL,
+    "nascimentoCifrado" text,
+    "consentimentoVersao" varchar(16) NOT NULL,
+    "situacao" varchar(24) NOT NULL DEFAULT 'aguardando',
+    "achadosCifrado" text,
+    "modelo" varchar(64),
+    "tentativas" integer NOT NULL DEFAULT 0,
+    "tentadoEm" timestamp,
+    "analisadoEm" timestamp,
+    "decisao" varchar(12),
+    "motivoDecisao" text,
+    "decididoPor" integer,
+    "decididoEm" timestamp,
+    "apagadoEm" timestamp,
+    "enviadoEm" timestamp NOT NULL DEFAULT now()
+  )`,
+  sql`CREATE UNIQUE INDEX IF NOT EXISTS "afiliadoVerificacoes_aberta_idx" ON "afiliadoVerificacoes" ("afiliadoId") WHERE "decisao" IS NULL AND "apagadoEm" IS NULL`,
+  sql`CREATE TABLE IF NOT EXISTS "afiliadoDocumentos" (
+    "id" serial PRIMARY KEY,
+    "verificacaoId" integer NOT NULL,
+    "slot" varchar(24) NOT NULL,
+    "mime" varchar(32) NOT NULL,
+    "tamanho" integer NOT NULL,
+    "conteudo" bytea
+  )`,
+  sql`CREATE INDEX IF NOT EXISTS "afiliadoDocumentos_ver_idx" ON "afiliadoDocumentos" ("verificacaoId")`,
 ];
 
 let pronto: Promise<boolean> | null = null;
@@ -224,6 +254,21 @@ export function decifrar(pacote: string): string {
   const d = createDecipheriv("aes-256-gcm", chave("cifra"), Buffer.from(iv, "base64url"));
   d.setAuthTag(Buffer.from(tag, "base64url"));
   return Buffer.concat([d.update(Buffer.from(corpo, "base64url")), d.final()]).toString("utf8");
+}
+
+/** Arquivos: mesmo AES-256-GCM, em binário (versão, iv, tag, conteúdo). */
+export function cifrarArquivo(dados: Buffer): Buffer {
+  const iv = randomBytes(12);
+  const c = createCipheriv("aes-256-gcm", chave("cifra"), iv);
+  const corpo = Buffer.concat([c.update(dados), c.final()]);
+  return Buffer.concat([Buffer.from([1]), iv, c.getAuthTag(), corpo]);
+}
+
+export function decifrarArquivo(pacote: Buffer): Buffer {
+  if (pacote.length < 29 || pacote[0] !== 1) throw new Error("formato cifrado desconhecido");
+  const d = createDecipheriv("aes-256-gcm", chave("cifra"), pacote.subarray(1, 13));
+  d.setAuthTag(pacote.subarray(13, 29));
+  return Buffer.concat([d.update(pacote.subarray(29)), d.final()]);
 }
 
 /** Referência assinada pelo servidor: mudar código, clique ou data no navegador a invalida. */

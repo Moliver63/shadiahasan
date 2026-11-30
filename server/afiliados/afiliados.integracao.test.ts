@@ -113,7 +113,7 @@ descrever("programa de afiliados (Postgres real)", () => {
   });
 
   const ligar = async (extra: Record<string, unknown> = {}) =>
-    m.base.gravarConfig({ ...(await m.base.lerConfig()), ativo: true, programas: [ids.p1, ids.p2], ...extra } as any, ids.admin);
+    m.base.gravarConfig({ ...(await m.base.lerConfig()), ativo: true, programas: [ids.p1, ids.p2], exigirDocumentos: false, ...extra } as any, ids.admin);
   const cadastro = (over: Record<string, unknown> = {}) => ({ nome: "Ana Afiliada", whatsapp: "(47) 99999-0000", documento: CPF_AFILIADA, aceitouTermos: true, ...over });
   const clicar = async (ip = "20.0.0.2", c = codigo) =>
     (await m.atr.registrarClique({ codigo: c, collectionId: ids.p1, ip, userAgent: UA }))!;

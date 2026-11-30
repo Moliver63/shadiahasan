@@ -946,7 +946,7 @@ Pendente: confirmar um envio aceito pelo Resend em produção; `EMAIL_AVISOS_ADM
 - O sistema não transfere dinheiro. Saque aprovado só é recusado com a confirmação de que não houve Pix.
 - O token de indicação usa `~` como separador (URL com ponto quebra o servidor de desenvolvimento).
 
-**Sistema antigo de indicação desligado:** saíram o router `referrals`, as telas `UserReferrals` e `AdminCashbackRequests` e os pontos no webhook do Stripe; os endereços antigos redirecionam. Tabelas e funções do banco foram mantidas. **Antes do deploy:** conferir em produção se há saque de cashback pendente ou saldo de pontos.
+**Sistema antigo de indicação desligado:** saíram o router `referrals`, as telas `UserReferrals` e `AdminCashbackRequests` e os pontos no webhook do Stripe; os endereços antigos redirecionam. Tabelas e funções do banco foram mantidas. **Conferido em produção em 30/11/2026 (só leitura, banco `shadia-db`):** nenhum pedido de cashback, indicação ou lançamento de pontos, e nenhum usuário com saldo (15 usuários). Reconferir se o deploy demorar.
 
 **Testes (banco local novo):** 366 passam, 16 pulados, 5 falhas e mais 2 arquivos que já falhavam antes desta mudança (Google OAuth, logout, criar curso, convite, redefinir senha, comprarDireto, cursosPagina). `pnpm check` mantém os 56 erros antigos, nenhum nos arquivos novos. `programaVenda.integracao` falha se rodar duas vezes no mesmo banco (já era assim). Asaas simulado: **o teste no sandbox real não foi feito**. Revisão independente do código financeiro feita; pontos corrigidos.
 
@@ -959,4 +959,3 @@ Pendente: confirmar um envio aceito pelo Resend em produção; `EMAIL_AVISOS_ADM
 4. Testar no sandbox, fazer o deploy desligado, conferir o checkout, ligar em Admin → Afiliados → Regras para poucos convidados.
 
 **Como reverter:** desligar o programa em Regras (para novas indicações; comissões existentes continuam). Para tirar o código, reverter o commit; as tabelas `afiliado*` podem ficar.
-

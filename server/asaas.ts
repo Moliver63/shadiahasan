@@ -313,6 +313,9 @@ export type AsaasWebhookBody = {
     invoiceUrl?: string;
     paymentDate?: string | null;
     transactionReceiptUrl?: string | null;
+    /** Estornos da cobrança (totais ou parciais). Só vale o que estiver DONE. */
+    refunds?: Array<{ value?: number; status?: string }> | null;
+    deleted?: boolean;
   };
   subscription?: {
     id?: string;
@@ -418,15 +421,6 @@ async function activate(account: typeof asaasAccounts.$inferSelect, body: AsaasW
       planSlug,
       description: `Assinatura ${getPlanDisplayName(planSlug)} (Asaas)`,
     });
-  }
-
-  if (firstActivation) {
-    try {
-      const { processReferralOnSubscription } = await import("./routes/stripe-webhook");
-      await processReferralOnSubscription(account.userId, getPlanDisplayName(planSlug));
-    } catch (e) {
-      console.error("[Asaas] erro ao processar indicação:", e instanceof Error ? e.message : e);
-    }
   }
 
   // E-mail ao aluno. Cartão manda CONFIRMED e depois RECEIVED da mesma
@@ -1082,6 +1076,9 @@ export async function runBillingMaintenance(): Promise<void> {
     await conferirComprasPendentes();
     await enviarLembretesProgramas();
     await enviarCartasDoDia();
+    // Comissões de afiliados: concilia com o Asaas e libera o que venceu o prazo.
+    const { rotinaAfiliados } = await import("./afiliados/comissoes");
+    await rotinaAfiliados();
     const { processarAvaliacoesPendentes } = await import("./superAvaliacao");
     await processarAvaliacoesPendentes();
     // Conversões de vendas pagas que não chegaram à Meta, GA4 ou TikTok.

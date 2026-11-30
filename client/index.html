@@ -31,6 +31,27 @@
       {"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://shadiahasan.com/#organizacao","name":"Shadia Hasan","url":"https://shadiahasan.com","logo":"https://shadiahasan.com/logo.png","description":"Psicologia e desenvolvimento humano: cursos online e experiências imersivas em realidade virtual com Shadia Hasan.","sameAs":["https://www.instagram.com/shadia_hasan"],"founder":{"@type":"Person","name":"Shadia Hasan","jobTitle":"Psicóloga"}},{"@type":"WebSite","@id":"https://shadiahasan.com/#site","name":"Shadia Hasan","url":"https://shadiahasan.com","inLanguage":"pt-BR","publisher":{"@id":"https://shadiahasan.com/#organizacao"}}]}
     </script>
 
+    <!--
+      Programa de afiliados: tira `af` e `ref=AF...` do endereço antes de GA4,
+      Meta e TikTok lerem a URL. Quem guarda a referência é o app
+      (src/lib/afiliadoRef.ts). Precisa ficar antes dos scripts de medição.
+    -->
+    <script data-afiliado>
+      (function () {
+        try {
+          var u = new URL(location.href), p = u.searchParams;
+          var af = p.get("af"), ref = p.get("ref");
+          var codigo = /^AF\d{5,8}$/i.test(ref || "");
+          if (!af && !codigo) return;
+          window.__afiliado = { af: af || null, ref: codigo ? ref : null };
+          p.delete("af");
+          if (codigo) p.delete("ref");
+          var q = p.toString();
+          history.replaceState(history.state, "", u.pathname + (q ? "?" + q : "") + u.hash);
+        } catch (_) {}
+      })();
+    </script>
+
     <!-- Consent Mode básico: não carrega o GA4 até a pessoa aceitar analytics. -->
     <script>
       window.dataLayer = window.dataLayer || [];

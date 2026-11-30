@@ -239,7 +239,7 @@ Sem `ASAAS_API_KEY`, a opção Asaas não aparece e o webhook responde 401.
 
 | Evento | Efeito |
 |---|---|
-| `PAYMENT_CONFIRMED` / `PAYMENT_RECEIVED` | libera o plano (`active`), registra o pagamento uma vez por cobrança; indicação só na primeira ativação |
+| `PAYMENT_CONFIRMED` / `PAYMENT_RECEIVED` | libera o plano (`active`), registra o pagamento uma vez por cobrança |
 | `PAYMENT_OVERDUE` | só registra `overdueSince`; a rotina pausa o acesso (`paused`) depois da carência (`ASAAS_GRACE_DAYS`, padrão 3); pagamento posterior reativa |
 | `PAYMENT_REFUNDED` | marca a cobrança `refunded` e revoga (`free`/`cancelled`) |
 | `PAYMENT_CHARGEBACK_REQUESTED` | revoga na hora |
@@ -338,6 +338,8 @@ ASAAS_GRACE_DAYS=3  TRIAL_PRICE_CENTS=1990  TRIAL_VALID_DAYS=7
 TRIAL_GUEST_CHECKOUT=on
 # GA4: compra enviada pelo servidor (Measurement Protocol). Sem a chave, vai pelo navegador.
 GA4_API_SECRET=<chave secreta do Measurement Protocol>  GA4_MEASUREMENT_ID=G-DGCPN51SD6
+# Programa de afiliados (32+ caracteres; sem ela não liga; não trocar depois)
+AFILIADOS_SEGREDO=<aleatório>
 ```
 
 `drizzle.config.ts` lê o `.env` local; `pnpm db:push` precisa de `DATABASE_URL`.
@@ -414,7 +416,7 @@ Limites que o gráfico não esconde:
 ## 11. Problemas conhecidos (abertos em 2026-10-23)
 
 1. ~~Webhook do Stripe nunca validava~~ **Corrigido em 2026-10-23.** O `express.json()` rodava antes da rota `/api/stripe/webhook`, que precisa do corpo cru (resposta 400 "payload must be provided as a string or a Buffer"). Agora a rota é montada **antes** do `express.json()` em `server/_core/index.ts`. Não mover de volta. Verificado no servidor real: evento assinado → 200; assinatura inválida ou ausente → 400.
-2. ~~Valores no webhook do Stripe~~ **Já corrigido** (commits 1dfef5f de 24/10 e 5fa7428 de 27/10): `invoice.paid` grava `invoice.amount_paid` e a falha grava `invoice.amount_due`, ambos em centavos e sem dividir; o checkout concluído grava `amount_total`. Conferido no código em 31/10/2026. O `amount: 0` que ainda aparece em `stripe-webhook.ts` é de transação de pontos de indicação, não de pagamento.
+2. ~~Valores no webhook do Stripe~~ **Já corrigido** (commits 1dfef5f de 24/10 e 5fa7428 de 27/10): `invoice.paid` grava `invoice.amount_paid` e a falha grava `invoice.amount_due`, ambos em centavos e sem dividir; o checkout concluído grava `amount_total`. Conferido no código em 31/10/2026. O `amount: 0` que ainda aparece em `stripe-webhook.ts` é de transação de pontos de indicação, não de pagamento. (Esse trecho saiu em 30/11/2026 junto com o sistema antigo de indicação.)
 3. **`pnpm check` com 17 erros de tipo no `main`** (Analytics, AdminAppointments, AdminCollections, CourseDetail, Courses, LessonView, materials). Parte das correções feitas localmente pode não ter sido publicada. Não barra o build.
 4. **Capas cinza no desktop:** confirmar em produção após publicar o `Courses.tsx` atualizado.
 5. **Render:** houve quedas cerca de 60s depois da subida (`ELIFECYCLE`). Falta o stack trace anterior à linha do `ELIFECYCLE` para diagnosticar.
@@ -924,3 +926,37 @@ Pendente: confirmar um envio aceito pelo Resend em produção; `EMAIL_AVISOS_ADM
 - **UTMs** de quem navega antes de aceitar: `lib/campanhaEntrada.ts` passa a origem da URL de entrada no `config` do GA4.
 - Eventos novos, só GA4 (`trackGA4`): `whatsapp_click`, `contato_enviado` (sem dados do formulário), `login` (somente e-mail e senha; Google não é medido), `aula_aberta`, `aula_concluida`.
 - Falhas antigas e não relacionadas em `server/comprarDireto.test.ts` (2 testes desatualizados sobre a página /cursos).
+
+## Programa de afiliados (30/11/2026) — branch `feat/afiliados`, sem deploy
+
+**Estado:** implementado e testado localmente. Programa **desligado** por padrão. Não está na `main` nem em produção.
+
+**Por quê:** pedido do Michel (30/11). Regras aprovadas: só os 4 programas avulsos (ids 1, 2, 8, 9); 20% do valor pago; liberação em 15 dias e, no cartão, só com o dinheiro recebido; Pix manual no dia 10, mínimo R$ 50; aprovação manual; sem aceite de cookies a indicação vale só na visita; último clique válido em 30 dias; sem autoindicação e sem comissão por recrutamento.
+
+**Onde está:**
+- Regras puras: `shared/afiliados.ts`. Servidor: `server/afiliados/` (tabelas criadas em tempo de execução em `base.ts`), `server/routers/afiliados.ts`, `server/routes/afiliadosLink.ts` (montado antes de `/cursos`).
+- Telas: `/afiliados`, `/afiliados/termos` (rascunho), `/afiliados/painel`, `/admin/afiliados`.
+- Ganchos no que já existia: `programaVenda.ts` (atribuição na cobrança nova ou reaproveitada sem indicação; evento e revogação), `asaas.ts` (rotina a cada 10 min), `comercial.ts`, `client/index.html` (tira `af`/`ref` da URL antes dos pixels), `vite.config.ts` (`/cursos/*` fora do service worker).
+
+**Regras de código que não podem quebrar:**
+- Comissão só nasce de webhook ou consulta à API do Asaas. Navegador nunca comprova pagamento.
+- Tudo que mexe em saldo roda com o afiliado travado (`travarAfiliado`); o extrato é ajustado pela diferença.
+- Cada webhook soma 1 em `versao`; resposta da API mais velha que um webhook é descartada.
+- Falha no afiliado nunca impede checkout nem o webhook da venda.
+- O sistema não transfere dinheiro. Saque aprovado só é recusado com a confirmação de que não houve Pix.
+- O token de indicação usa `~` como separador (URL com ponto quebra o servidor de desenvolvimento).
+
+**Sistema antigo de indicação desligado:** saíram o router `referrals`, as telas `UserReferrals` e `AdminCashbackRequests` e os pontos no webhook do Stripe; os endereços antigos redirecionam. Tabelas e funções do banco foram mantidas. **Antes do deploy:** conferir em produção se há saque de cashback pendente ou saldo de pontos.
+
+**Testes (banco local novo):** 366 passam, 16 pulados, 5 falhas e mais 2 arquivos que já falhavam antes desta mudança (Google OAuth, logout, criar curso, convite, redefinir senha, comprarDireto, cursosPagina). `pnpm check` mantém os 56 erros antigos, nenhum nos arquivos novos. `programaVenda.integracao` falha se rodar duas vezes no mesmo banco (já era assim). Asaas simulado: **o teste no sandbox real não foi feito**. Revisão independente do código financeiro feita; pontos corrigidos.
+
+**Limitações conhecidas:** cobrança pendente mantém a primeira indicação mesmo com clique mais novo; limite de chamadas é em memória e o IP vem de `x-forwarded-for` (forjável; serve só para limite e alerta).
+
+**Para ligar:**
+1. Parecer do CRP-12 ou advogado (Código de Ética, art. 2º, p, e art. 20), contador e termos revisados.
+2. `AFILIADOS_SEGREDO` (32+ caracteres) no Render. Não trocar depois de haver afiliados.
+3. Conferir no painel do Asaas os eventos de estorno, estorno parcial, chargeback e exclusão no webhook.
+4. Testar no sandbox, fazer o deploy desligado, conferir o checkout, ligar em Admin → Afiliados → Regras para poucos convidados.
+
+**Como reverter:** desligar o programa em Regras (para novas indicações; comissões existentes continuam). Para tirar o código, reverter o commit; as tabelas `afiliado*` podem ficar.
+

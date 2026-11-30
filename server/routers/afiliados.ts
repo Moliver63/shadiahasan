@@ -1,0 +1,150 @@
+/**
+ * Router: afiliados — página pública, painel do afiliado e painel da equipe.
+ * Regras em server/afiliados/ e shared/afiliados.ts.
+ */
+import { z } from "zod";
+import { TRPCError } from "@trpc/server";
+import { adminProcedure, protectedProcedure, publicProcedure, router } from "../_core/trpc";
+import { AfiliadoError, gravarConfig, lerConfig, programaLigado } from "../afiliados/base";
+import { programasElegiveis, registrarClique } from "../afiliados/atribuicao";
+import * as contas from "../afiliados/contas";
+import * as adm from "../afiliados/admin";
+import { aprovarSaque, recusarSaque, registrarPagamento } from "../afiliados/saques";
+import { informarEstorno } from "../afiliados/comissoes";
+import { valorDaComissao } from "../../shared/afiliados";
+import { excedeuLimite, ipDoPedido } from "../afiliados/limite";
+
+async function tratar<T>(fn: () => Promise<T>): Promise<T> {
+  try {
+    return await fn();
+  } catch (e) {
+    if (e instanceof AfiliadoError) throw new TRPCError({ code: e.code, message: e.message });
+    if (e instanceof TRPCError) throw e;
+    console.error("[Afiliados]", e);
+    throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Algo deu errado. Tente de novo em instantes." });
+  }
+}
+
+const id = z.number().int().positive();
+const dataIso = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+
+export const afiliadosRouter = router({
+  /** Página /afiliados: regras e cursos com preço e comissão atuais. */
+  publico: publicProcedure.query(async () => tratar(async () => {
+    const ligado = await programaLigado();
+    const cfg = await lerConfig();
+    const programas = await programasElegiveis().catch(() => []);
+    return {
+      ligado,
+      percentual: cfg.percentual, janelaDias: cfg.janelaDias, diasLiberacao: cfg.diasLiberacao,
+      saqueMinimoCents: cfg.saqueMinimoCents, diaPagamento: cfg.diaPagamento, aprovacao: cfg.aprovacao,
+      cursos: programas.map((p) => ({ ...p, comissaoCents: valorDaComissao(p.priceCents, cfg.percentual) })),
+    };
+  })),
+
+  /** Chegada por ?ref=AF... em qualquer página. O link /cursos/<curso>?ref= registra no servidor. */
+  clique: publicProcedure
+    .input(z.object({
+      codigo: z.string().max(12),
+      collectionId: id.optional(),
+      utmSource: z.string().max(128).optional(), utmMedium: z.string().max(128).optional(),
+      utmCampaign: z.string().max(191).optional(), utmContent: z.string().max(191).optional(),
+    }))
+    .mutation(async ({ ctx, input }) => {
+      const ip = ipDoPedido(ctx.req);
+      if (excedeuLimite(`clique|${ip}`, 30, 60_000) || excedeuLimite(`codigo|${input.codigo}`, 300, 60_000)) return { referencia: null };
+      try {
+        return {
+          referencia: await registrarClique({
+            codigo: input.codigo, collectionId: input.collectionId, ip, userAgent: ctx.req.headers["user-agent"],
+            utm: { source: input.utmSource, medium: input.utmMedium, campaign: input.utmCampaign, content: input.utmContent },
+          }),
+        };
+      } catch (e) {
+        console.warn("[Afiliados] clique não registrado:", e instanceof Error ? e.message : e);
+        return { referencia: null };
+      }
+    }),
+
+  cadastrar: protectedProcedure
+    .input(z.object({
+      nome: z.string().min(3).max(120), whatsapp: z.string().min(8).max(20), documento: z.string().min(11).max(18),
+      redes: z.string().max(500).optional(), aceitouTermos: z.boolean(),
+    }))
+    .mutation(async ({ ctx, input }) => tratar(async () => {
+      const ip = ipDoPedido(ctx.req);
+      if (excedeuLimite(`cadastro|${ctx.user.id}`, 6, 3_600_000)) throw new AfiliadoError("Muitas tentativas. Aguarde um pouco.");
+      return contas.cadastrar(ctx.user, input, ip);
+    })),
+
+  eu: protectedProcedure.query(async ({ ctx }) => tratar(async () => {
+    const a = await contas.afiliadoDoUsuario(ctx.user.id);
+    return a ? { codigo: a.codigo, status: a.status } : null;
+  })),
+
+  painel: protectedProcedure
+    .input(z.object({ dias: z.union([z.literal(7), z.literal(30), z.literal(90)]) }))
+    .query(async ({ ctx, input }) => tratar(() => contas.painel(ctx.user.id, input.dias))),
+
+  atualizarContato: protectedProcedure
+    .input(z.object({ whatsapp: z.string().min(8).max(20), redes: z.string().max(500).nullable() }))
+    .mutation(async ({ ctx, input }) => tratar(() => contas.atualizarContato(ctx.user.id, input.whatsapp, input.redes))),
+
+  salvarPix: protectedProcedure
+    .input(z.object({ tipo: z.enum(["cpf", "cnpj", "email", "telefone", "aleatoria"]), chave: z.string().min(5).max(140), titular: z.string().min(3).max(120) }))
+    .mutation(async ({ ctx, input }) => tratar(() => contas.salvarPix(ctx.user.id, input.tipo, input.chave, input.titular))),
+
+  pedirSaque: protectedProcedure.mutation(async ({ ctx }) => tratar(() => contas.pedirSaque(ctx.user.id))),
+
+  admin: router({
+    visaoGeral: adminProcedure.query(() => tratar(adm.visaoGeral)),
+    afiliados: adminProcedure.query(() => tratar(adm.listarAfiliados)),
+    vendas: adminProcedure.input(z.object({ afiliadoId: id })).query(({ input }) => tratar(() => adm.vendasDoAfiliado(input.afiliadoId))),
+    mudarStatus: adminProcedure
+      .input(z.object({ afiliadoId: id, status: z.enum(["ativo", "suspenso", "bloqueado"]), motivo: z.string().max(300).nullable() }))
+      .mutation(({ ctx, input }) => tratar(() => adm.mudarStatus(input.afiliadoId, input.status, input.motivo, ctx.user.id))),
+    percentual: adminProcedure
+      .input(z.object({ afiliadoId: id, percentual: z.number().int().min(1).max(50).nullable() }))
+      .mutation(({ ctx, input }) => tratar(() => adm.definirPercentual(input.afiliadoId, input.percentual, ctx.user.id))),
+    saques: adminProcedure.query(() => tratar(adm.listarSaques)),
+    aprovarSaque: adminProcedure.input(z.object({ saqueId: id })).mutation(({ ctx, input }) => tratar(() => aprovarSaque(input.saqueId, ctx.user.id))),
+    recusarSaque: adminProcedure
+      .input(z.object({ saqueId: id, motivo: z.string().max(300), pixNaoEnviado: z.boolean().optional() }))
+      .mutation(({ ctx, input }) => tratar(() => recusarSaque(input.saqueId, ctx.user.id, input.motivo, input.pixNaoEnviado === true))),
+    revelarPagamento: adminProcedure.input(z.object({ saqueId: id })).mutation(({ ctx, input }) => tratar(() => adm.revelarPagamento(input.saqueId, ctx.user.id))),
+    registrarPagamento: adminProcedure
+      .input(z.object({ saqueId: id, comprovante: z.string().max(140), confirmarDivergencia: z.boolean().optional() }))
+      .mutation(({ ctx, input }) => tratar(() => registrarPagamento(input.saqueId, ctx.user.id, input.comprovante, input.confirmarDivergencia === true))),
+    informarEstorno: adminProcedure
+      .input(z.object({ paymentId: z.string().max(64), estornadoCents: z.number().int().min(0).max(10_000_000) }))
+      .mutation(({ ctx, input }) => tratar(() => informarEstorno(input.paymentId, input.estornadoCents, ctx.user.id))),
+    config: adminProcedure.query(() => tratar(adm.configAdmin)),
+    salvarConfig: adminProcedure
+      .input(z.object({
+        ativo: z.boolean(), percentual: z.number().int(), janelaDias: z.number().int(), diasLiberacao: z.number().int(),
+        saqueMinimoCents: z.number().int(), diaPagamento: z.number().int(), aprovacao: z.enum(["manual", "automatica"]),
+        programas: z.array(id).max(50),
+        /** Obrigatório para ligar: parecer ético e orientação contábil recebidos. */
+        confirmoPareceres: z.boolean().optional(),
+      }))
+      .mutation(({ ctx, input }) => tratar(async () => {
+        const { confirmoPareceres, ...nova } = input;
+        if (nova.ativo && !(await lerConfig()).ativo && !confirmoPareceres) {
+          throw new AfiliadoError("Para ligar o programa, confirme que recebeu o parecer ético e a orientação contábil.", "PRECONDITION_FAILED");
+        }
+        return gravarConfig(nova, ctx.user.id);
+      })),
+    materiais: adminProcedure.query(() => tratar(adm.listarMateriais)),
+    salvarMaterial: adminProcedure
+      .input(z.object({
+        id: id.optional(), collectionId: id.nullable(), tipo: z.enum(["imagem", "story", "video", "banner", "whatsapp", "descricao", "ideia"]),
+        titulo: z.string().max(160), texto: z.string().max(5000).nullable(), url: z.string().max(2000).nullable(), ativo: z.boolean(),
+      }))
+      .mutation(({ ctx, input }) => tratar(() => adm.salvarMaterial(input, ctx.user.id))),
+    excluirMaterial: adminProcedure.input(z.object({ id })).mutation(({ ctx, input }) => tratar(() => adm.excluirMaterial(input.id, ctx.user.id))),
+    auditoria: adminProcedure.query(() => tratar(adm.listarAuditoria)),
+    relatorio: adminProcedure
+      .input(z.object({ tipo: z.enum(["vendas", "pagamentos"]), de: dataIso, ate: dataIso }))
+      .mutation(({ ctx, input }) => tratar(async () => ({ csv: await adm.relatorio(input.tipo, input.de, input.ate, ctx.user.id) }))),
+  }),
+});

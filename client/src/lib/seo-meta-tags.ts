@@ -94,11 +94,6 @@ export const SEO_META_TAGS: Record<string, PageSEO> = {
     keywords: 'comunidade, networking, conexões, membros, interação',
   },
   
-  '/dashboard/referrals': {
-    title: 'Programa de Indicações',
-    description: 'Indique amigos e ganhe recompensas. A cada 2 indicações, ganhe 1 mês grátis de acesso premium.',
-    keywords: 'indicações, programa de afiliados, cashback, recompensas, indicar amigos',
-  },
 };
 
 /**

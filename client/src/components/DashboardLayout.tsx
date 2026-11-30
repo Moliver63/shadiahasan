@@ -42,6 +42,7 @@ import {
   Users,
   Wallet,
   Store,
+  Share2,
 } from "lucide-react";
 import { CSSProperties, useEffect, useRef, useState } from "react";
 import { safeLocalStorageGet, safeLocalStorageSet } from "@/lib/safeStorage";
@@ -59,6 +60,7 @@ const menuItems = [
   { icon: CreditCard, label: "Assinaturas", path: "/admin/manage-subscriptions" },
   { icon: Wallet, label: "Financeiro", path: "/admin/financeiro" },
   { icon: Store, label: "Comercial", path: "/admin/comercial" },
+  { icon: Share2, label: "Afiliados", path: "/admin/afiliados" },
   { icon: Mail, label: "E-mails", path: "/admin/emails" },
   { icon: Megaphone, label: "Campanhas", path: "/admin/campanhas" },
   { icon: CreditCard, label: "Planos", path: "/admin/plans" },

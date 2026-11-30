@@ -7,6 +7,7 @@
 
 | Variável | Arquivos que leem | Está no `.env.example` |
 |---|---|---|
+| `AFILIADOS_SEGREDO` | `server/afiliados/base.ts` | sim |
 | `APPLE_CALLBACK_URL` | `server/auth/passport.ts` | sim |
 | `APPLE_CLIENT_ID` | `server/auth/passport.ts` | sim |
 | `APPLE_KEY_ID` | `server/auth/passport.ts` | sim |
@@ -67,7 +68,7 @@
 | `VITE_META_PIXEL_ID` | `client/src/components/Analytics.tsx`, `client/src/components/analytics/PainelMarketing.tsx` e mais 1 | **não** |
 | `VITE_TIKTOK_PIXEL_ID` | `client/src/lib/tiktokPixel.ts` | **não** |
 
-59 variáveis; 25 sem entrada no `.env.example`. Variáveis do Render que não estão no código (ou o contrário) aparecem aqui como diferença a investigar.
+60 variáveis; 25 sem entrada no `.env.example`. Variáveis do Render que não estão no código (ou o contrário) aparecem aqui como diferença a investigar.
 
 ## Tabelas criadas em tempo de execução
 
@@ -75,6 +76,15 @@ Criadas por `CREATE TABLE IF NOT EXISTS` na primeira chamada (fora do `drizzle/s
 
 | Tabela | Criada em |
 |---|---|
+| `afiliadoAtribuicoes` | `server/afiliados/base.ts` |
+| `afiliadoAuditoria` | `server/afiliados/base.ts` |
+| `afiliadoCliques` | `server/afiliados/base.ts` |
+| `afiliadoComissoes` | `server/afiliados/base.ts` |
+| `afiliadoDadosPagamento` | `server/afiliados/base.ts` |
+| `afiliadoExtrato` | `server/afiliados/base.ts` |
+| `afiliadoMateriais` | `server/afiliados/base.ts` |
+| `afiliados` | `server/afiliados/base.ts` |
+| `afiliadoSaques` | `server/afiliados/base.ts` |
 | `analyticsClaritySnapshots` | `server/acessos.ts` |
 | `asaasAccounts` | `server/asaas.ts` |
 | `asaasWebhookEvents` | `server/asaas.ts` |
@@ -114,7 +124,7 @@ Criadas por `CREATE TABLE IF NOT EXISTS` na primeira chamada (fora do `drizzle/s
 
 ## Routers tRPC (`server/routers.ts`)
 
-`acessos`, `admin`, `adminManagement`, `ai`, `appointments`, `areaAluno`, `auth`, `badges`, `caixaEmail`, `certificados`, `certificates`, `collections`, `comercial`, `community`, `conversoes`, `courseGroups`, `courses`, `ebooks`, `enrollments`, `leads`, `lessons`, `marketing`, `materials`, `messaging`, `plans`, `profile`, `profiles`, `referrals`, `reviews`, `subscriptionManagement`, `subscriptions`, `system`, `testimonials`, `trial`, `videos`
+`acessos`, `admin`, `adminManagement`, `afiliados`, `ai`, `appointments`, `areaAluno`, `auth`, `badges`, `caixaEmail`, `certificados`, `certificates`, `collections`, `comercial`, `community`, `conversoes`, `courseGroups`, `courses`, `ebooks`, `enrollments`, `leads`, `lessons`, `marketing`, `materials`, `messaging`, `plans`, `profile`, `profiles`, `reviews`, `subscriptionManagement`, `subscriptions`, `system`, `testimonials`, `trial`, `videos`
 
 ## Rotas HTTP do servidor (Express)
 
@@ -164,10 +174,10 @@ Os prefixos (`/api`, `/api/auth`) vêm de `server/_core/index.ts`.
 | `/admin` | `AdminDashboard` | admin |
 | `/admin/accept-invite` | `AcceptAdminInvite` | público |
 | `/admin/account-settings` | `AdminAccountSettings` | admin |
+| `/admin/afiliados` | `AdminAfiliados` | admin |
 | `/admin/analytics` | `AdminAnalytics` | admin |
 | `/admin/appointments` | `AdminAppointments` | admin |
 | `/admin/campanhas` | `AdminCampanhas` | admin |
-| `/admin/cashback-requests` | `AdminCashbackRequests` | admin |
 | `/admin/collections` | `AdminCollections` | admin |
 | `/admin/comercial` | `AdminComercial` | admin |
 | `/admin/courses` | `AdminCourses` | admin |
@@ -188,6 +198,9 @@ Os prefixos (`/api`, `/api/auth`) vêm de `server/_core/index.ts`.
 | `/admin/students` | `AdminStudents` | admin |
 | `/admin/testimonials` | `AdminTestimonials` | admin |
 | `/admin/users` | `AdminUsers` | admin |
+| `/afiliados` | `Afiliados` | público |
+| `/afiliados/painel` | `AfiliadoPainel` | público |
+| `/afiliados/termos` | `AfiliadosTermos` | público |
 | `/autoavaliacao` | `Autoavaliacao` | público |
 | `/avaliacao/:token` | `PaginaDoServidor` | público |
 | `/certificado/:numero` | `CertificadoVerificar` | público |
@@ -202,7 +215,6 @@ Os prefixos (`/api`, `/api/auth`) vêm de `server/_core/index.ts`.
 | `/courses/:slug` | `CourseDetail` | público |
 | `/cursos` | `PaginaDoServidor` | público |
 | `/dashboard` | `AdminDashboard` | admin |
-| `/dashboard/referrals` | `UserReferrals` | logado |
 | `/diario` | `PaginaDoServidor` | público |
 | `/ebook/:id` | `EbookReader` | logado |
 | `/ebooks` | `Ebooks` | público |
@@ -226,4 +238,4 @@ Os prefixos (`/api`, `/api/auth`) vêm de `server/_core/index.ts`.
 
 ## Testes
 
-49 arquivos de teste, 351 casos declarados (`it`/`test`). Para o resultado real, rode `pnpm test`.
+52 arquivos de teste, 394 casos declarados (`it`/`test`). Para o resultado real, rode `pnpm test`.

@@ -42,6 +42,7 @@ const atribuicaoSchema = z
     ttclid: z.string().max(256).regex(/^[\w.\-~%]+$/).optional().catch(undefined),
     ttp: z.string().max(256).regex(/^[\w.\-~%]+$/).optional().catch(undefined),
     tiktokConsent: z.boolean().optional().catch(undefined),
+    afiliado: z.string().max(400).regex(/^[\w\-]+~[\w\-]+$/).optional().catch(undefined),
   })
   .partial()
   .optional();

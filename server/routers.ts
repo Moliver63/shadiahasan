@@ -3,7 +3,7 @@ import { getSessionCookieOptions } from "./_core/cookies";
 import { systemRouter } from "./_core/systemRouter";
 import { adminRouter } from "./routers/admin";
 import { subscriptionsRouter } from "./routers/subscriptions";
-import { referralsRouter } from "./routers/referrals";
+import { afiliadosRouter } from "./routers/afiliados";
 import { videosRouter } from "./routers/videos";
 import { profileRouter } from "./routers/profile";
 import { materialsRouter } from "./routers/materials";
@@ -2079,10 +2079,6 @@ export const appRouter = router({
   
   // Subscriptions management router
   subscriptionManagement: subscriptionsRouter,
-  
-  // Referrals system router
-  referrals: referralsRouter,
-
   // Material de Apoio + Exercícios Mentais
   materials: materialsRouter,
 
@@ -2091,6 +2087,7 @@ export const appRouter = router({
   collections: contentCollectionsRouter,
   trial: trialRouter,
   comercial: comercialRouter,
+  afiliados: afiliadosRouter,
   // Gráfico de acessos (GA4, Meta, Clarity) no painel Analytics
   acessos: acessosRouter,
   conversoes: conversoesRouter,

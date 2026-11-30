@@ -21,20 +21,6 @@ const stripe = new Stripe(process.env.STRIPE_SECRET_KEY || "", {
 
 const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET || "";
 
-// Configuração de pontos por plano
-const POINTS_CONFIG = {
-  basic:   100,
-  premium: 200,
-  vip:     600,
-  bonuses: {
-    third:  150,
-    fourth: 200,
-    fifth:  250,
-  },
-};
-
-const FREE_MONTH_THRESHOLD = 2;
-
 function mapStripeSubscriptionStatus(status: Stripe.Subscription.Status): "active" | "paused" | "cancelled" | "expired" | "trial" {
   if (status === "active") return "active";
   if (status === "trialing") return "trial";
@@ -92,84 +78,6 @@ function invoicePaymentIntentId(invoice: Stripe.Invoice): string | null {
     if (intent?.id) return String(intent.id);
   }
   return null;
-}
-
-/**
- * Processa pontos de indicação quando uma assinatura é paga
- */
-export async function processReferralOnSubscription(userId: number, planName: string) {
-  try {
-    const user = await db.getUserById(userId);
-    if (!user?.referredBy) return;
-
-    const referrer = await db.getUserByReferralCode(user.referredBy);
-    if (!referrer) return;
-
-    console.log(`[Referral] ${referrer.name} (${referrer.id}) indicou ${user.name} (${user.id})`);
-
-    // Calcula pontos base pelo plano
-    let basePoints = 0;
-    const planLower = planName.toLowerCase();
-    if (planLower.includes("basic") || planLower.includes("básico")) basePoints = POINTS_CONFIG.basic;
-    else if (planLower.includes("premium"))                           basePoints = POINTS_CONFIG.premium;
-    else if (planLower.includes("vip"))                               basePoints = POINTS_CONFIG.vip;
-
-    if (basePoints === 0) return;
-
-    // Bônus por número de indicações
-    const referrals = await db.getReferralsByReferrerId(referrer.id);
-    const confirmedCount = referrals.filter(r => r.status === "confirmed").length;
-
-    let bonusPoints = 0;
-    if (confirmedCount === 2)      bonusPoints = POINTS_CONFIG.bonuses.third;
-    else if (confirmedCount === 3) bonusPoints = POINTS_CONFIG.bonuses.fourth;
-    else if (confirmedCount >= 4)  bonusPoints = POINTS_CONFIG.bonuses.fifth;
-
-    const totalPoints = basePoints + bonusPoints;
-
-    // Cria ou atualiza registro de indicação
-    const existingReferral = referrals.find(r => r.referredUserId === user.id);
-    // Webhooks de renovação/reenvio não concedem pontos novamente.
-    if (existingReferral?.status === "confirmed") return;
-    if (existingReferral) {
-      await db.confirmReferral(existingReferral.id, planName);
-    } else {
-      await db.createReferral({
-        referrerId: referrer.id,
-        referredUserId: user.id,
-        referralCode: user.referredBy || "",
-        status: "confirmed",
-        planPurchased: planName,
-        pointsAwarded: totalPoints,
-      });
-    }
-
-    // Adiciona pontos ao referenciador
-    await db.updateUserPoints(referrer.id, totalPoints);
-    await db.createPointsTransaction({
-      userId: referrer.id,
-      amount: totalPoints,
-      type: "referral_bonus",
-      description: `Indicação confirmada: ${user.name} — Plano ${planName}`,
-    });
-
-    console.log(`[Referral] ${totalPoints} pontos para ${referrer.name} (${basePoints} base + ${bonusPoints} bônus)`);
-
-    // Verifica se ganhou mês grátis
-    const monthlyCount = await db.getMonthlyReferralCount(referrer.id);
-    if (monthlyCount > 0 && monthlyCount % FREE_MONTH_THRESHOLD === 0) {
-      await db.incrementFreeMonths(referrer.id);
-      await db.createPointsTransaction({
-        userId: referrer.id,
-        amount: 0,
-        type: "free_month_applied",
-        description: `Mensalidade grátis conquistada (${monthlyCount} indicações no mês)`,
-      });
-      console.log(`[Referral] Mês grátis concedido a ${referrer.name}`);
-    }
-  } catch (error) {
-    console.error(`[Referral] Erro ao processar indicação:`, error);
-  }
 }
 
 /**
@@ -266,9 +174,6 @@ router.post("/stripe/webhook", express.raw({ type: "application/json" }), async 
           planSlug: synced.planSlug,
           description: `Assinatura ${synced.planName} — fatura ${invoice.id}`,
         });
-        if (invoice.billing_reason === "subscription_create" && (invoice.amount_paid ?? 0) > 0) {
-          await processReferralOnSubscription(synced.user.id, synced.planName);
-        }
         if ((invoice.amount_paid ?? 0) > 0) {
           // Uma vez por fatura (ver server/emailAvisos.ts); nunca derruba o webhook.
           const avisos = await import("../emailAvisos");

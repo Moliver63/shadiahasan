@@ -421,7 +421,12 @@ export async function criarCheckoutPrograma(params: {
   const hoje = todayInSaoPaulo();
   const billingType = BILLING_TYPE[params.metodo];
   const reaproveitavel = minhas.find((c) => c.status === "pending" && c.dueDate && c.dueDate >= hoje && c.invoiceUrl && c.amountCents === amountCents && c.billingType === billingType);
-  if (reaproveitavel?.invoiceUrl) return { url: reaproveitavel.invoiceUrl, paymentId: reaproveitavel.asaasPaymentId };
+  if (reaproveitavel?.invoiceUrl) {
+    // Cobrança sem indicação ainda pode recebê-la; a que já tem permanece como está
+    const { atribuirCobranca } = await import("./afiliados/atribuicao");
+    await atribuirCobranca(reaproveitavel.asaasPaymentId, params.collectionId, params.atribuicao?.afiliado, { userId: params.userId, email: params.userEmail, documento: params.cpfCnpj });
+    return { url: reaproveitavel.invoiceUrl, paymentId: reaproveitavel.asaasPaymentId };
+  }
 
   let customerId = await clienteAsaasDoAluno(params.userId);
   if (!customerId) {
@@ -471,6 +476,8 @@ export async function criarCheckoutPrograma(params: {
   `);
 
   await gravarAtribuicao(payment.id, params.atribuicao);
+  const { atribuirCobranca } = await import("./afiliados/atribuicao");
+  await atribuirCobranca(payment.id, programa.id, params.atribuicao?.afiliado, { userId: params.userId, email: params.userEmail, documento: params.cpfCnpj });
 
   await db.upsertProviderPayment({
     userId: params.userId,
@@ -509,6 +516,8 @@ export type Atribuicao = {
   ga4ClientId?: string | null; ga4SessionId?: string | null;
   /** TikTok (só com consentimento): ver server/tiktokEvents.ts */
   ttclid?: string | null; ttp?: string | null; tiktokConsent?: boolean | null;
+  /** Referência de afiliado assinada pelo servidor (server/afiliados). */
+  afiliado?: string | null;
 };
 
 /** Grava a origem do visitante na compra. Falha aqui nunca impede a venda. */
@@ -569,6 +578,13 @@ type Compra = { id: number; userId: number; collectionId: number; status: string
  * aqui, quando o pagamento é confirmado, e daí segue o caminho normal.
  */
 export async function processarEventoPrograma(body: AsaasWebhookBody): Promise<void> {
+  await aplicarEventoPrograma(body);
+  // Comissão de afiliado: sempre depois da compra tratada e sem poder derrubá-la.
+  const { aoEventoDePrograma } = await import("./afiliados/comissoes");
+  await aoEventoDePrograma(body);
+}
+
+async function aplicarEventoPrograma(body: AsaasWebhookBody): Promise<void> {
   if (!(await garantirSchemaComercial())) throw new Error("schema comercial indisponível");
   const payment = body.payment!;
   const paymentId = String(payment.id || "");
@@ -1005,6 +1021,8 @@ export async function criarCompraConvidado(params: {
              "status" = 'pending', "updatedAt" = now() WHERE "id" = ${conv.id}
     `);
     await registrarTikTokDaCompra(payment.id, params.atribuicao);
+    const { atribuirCobranca } = await import("./afiliados/atribuicao");
+    await atribuirCobranca(payment.id, programa.id, params.atribuicao?.afiliado, { userId: conta?.id ?? null, email, documento });
     console.log(`[Programa] compra sem conta ${conv.id}: cobrança ${payment.id} programa ${programa.id}${conta ? " (e-mail já tem conta)" : ""}`);
     return {
       token,
@@ -1400,7 +1418,9 @@ export async function revogarCompra(compraId: number, motivo: string, adminId: n
   const r = await consulta(sql`
     UPDATE "programaCompras" SET "status" = 'revoked', "revokedAt" = now(),
            "revokedReason" = ${`${motivo.trim().slice(0, 300)} (admin ${adminId})`}, "updatedAt" = now()
-     WHERE "id" = ${compraId} AND "status" = 'active' RETURNING "id"
+     WHERE "id" = ${compraId} AND "status" = 'active' RETURNING "id", "asaasPaymentId"
   `);
   if (r.length === 0) throw new ProgramaError("Só dá para revogar uma compra ativa.", "CONFLICT");
+  const { sincronizarSemFalhar } = await import("./afiliados/comissoes");
+  await sincronizarSemFalhar(String(r[0].asaasPaymentId));
 }

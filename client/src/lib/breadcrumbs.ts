@@ -49,11 +49,6 @@ export function getBreadcrumbs(path: string, params?: Record<string, string>): B
     breadcrumbs.push({ label: 'Minha Assinatura', href: '/my-subscription' });
   }
 
-  if (path === '/dashboard/referrals') {
-    breadcrumbs.push({ label: 'Painel', href: '/dashboard' });
-    breadcrumbs.push({ label: 'Indicações', href: '/dashboard/referrals' });
-  }
-
   // Admin
   if (path.startsWith('/admin')) {
     breadcrumbs.push({ label: 'Admin', href: '/admin' });
@@ -80,10 +75,6 @@ export function getBreadcrumbs(path: string, params?: Record<string, string>): B
 
     if (path === '/admin/settings') {
       breadcrumbs.push({ label: 'Configurações', href: '/admin/settings' });
-    }
-
-    if (path === '/admin/cashback-requests') {
-      breadcrumbs.push({ label: 'Solicitações de Cashback', href: '/admin/cashback-requests' });
     }
   }
 

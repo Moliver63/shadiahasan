@@ -4,11 +4,12 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import NotFound from "@/pages/NotFound";
 import PaginaDoServidor from "@/pages/PaginaDoServidor";
 import { lazy, Suspense } from "react";
-import { Route, Switch } from "wouter";
+import { Redirect, Route, Switch } from "wouter";
 import ErrorBoundary from "./components/ErrorBoundary";
 import { ShadiaAssistantChat } from "./components/ShadiaAssistantChat";
 import CookieConsent from "./components/CookieConsent";
 import Analytics from "./components/Analytics";
+import CapturaAfiliado from "./components/CapturaAfiliado";
 import { ThemeProvider } from "./contexts/ThemeContext";
 import ProtectedRoute from "./components/ProtectedRoute";
 import Home from "./pages/Home";
@@ -44,6 +45,10 @@ const EbookReader = lazy(() => import("./pages/EbookReader"));
 const MyCertificates = lazy(() => import("./pages/MyCertificates"));
 const AdminPerguntas = lazy(() => import("./pages/AdminPerguntas"));
 const AdminCampanhas = lazy(() => import("./pages/AdminCampanhas"));
+const Afiliados = lazy(() => import("./pages/Afiliados"));
+const AfiliadosTermos = lazy(() => import("./pages/AfiliadosTermos"));
+const AfiliadoPainel = lazy(() => import("./pages/AfiliadoPainel"));
+const AdminAfiliados = lazy(() => import("./pages/AdminAfiliados"));
 const CertificadoVerificar = lazy(() => import("./pages/CertificadoVerificar"));
 const About = lazy(() => import("./pages/About"));
 const Contact = lazy(() => import("./pages/Contact"));
@@ -66,8 +71,6 @@ const ForgotPassword = lazy(() => import("./pages/ForgotPassword"));
 const ResetPassword = lazy(() => import("./pages/ResetPassword"));
 const Terms = lazy(() => import("./pages/Terms"));
 const Privacy = lazy(() => import("./pages/Privacy"));
-const UserReferrals = lazy(() => import("./pages/UserReferrals"));
-const AdminCashbackRequests = lazy(() => import("./pages/AdminCashbackRequests"));
 const AdminManagement = lazy(() => import("./pages/admin/AdminManagement"));
 const AcceptAdminInvite = lazy(() => import("./pages/AcceptAdminInvite"));
 
@@ -159,6 +162,8 @@ function Router() {
       <ProtectedRoute path={"/admin/courses/:id/groups"} component={AdminCourseGroups} requireAdmin />
       <ProtectedRoute path={"/admin/collections"} component={AdminCollections} requireAdmin />
       <Route path="/collections/:id" component={CollectionDetail} />
+      {/* Service worker antigo pode entregar o app no link do afiliado: segue para o catálogo */}
+      <Route path="/cursos/:curso">{() => <Redirect to={`/courses${window.location.search}`} />}</Route>
       <ProtectedRoute path={"/admin/students"} component={AdminStudents} requireAdmin />
       <Route path={"/ebooks"} component={Ebooks} />
       <ProtectedRoute path={"/ebook/:id"} component={EbookReader} />
@@ -177,8 +182,9 @@ function Router() {
       <ProtectedRoute path={"/messages"} component={Messages} />
       <ProtectedRoute path={"/edit-profile"} component={EditProfile} />
       <ProtectedRoute path={"/my-subscription"} component={MySubscription} />
-      <ProtectedRoute path={"/dashboard/referrals"} component={UserReferrals} />
-      <ProtectedRoute path={"/admin/cashback-requests"} component={AdminCashbackRequests} requireAdmin />
+      {/* Indicação antiga desligada em 30/11/2026: os endereços levam ao programa de afiliados */}
+      <Route path={"/dashboard/referrals"}><Redirect to="/afiliados" /></Route>
+      <Route path={"/admin/cashback-requests"}><Redirect to="/admin/afiliados" /></Route>
       <ProtectedRoute path={"/admin/management"} component={AdminManagement} requireAdmin />
       <Route path={"/admin/accept-invite"} component={AcceptAdminInvite} />
       <Route path={"/login"} component={Login} />
@@ -187,6 +193,10 @@ function Router() {
       <Route path={"/verify-email"} component={VerifyEmail} />
       <Route path={"/forgot-password"} component={ForgotPassword} />
       <Route path={"/reset-password"} component={ResetPassword} />
+      <Route path={"/afiliados"} component={Afiliados} />
+      <Route path={"/afiliados/termos"} component={AfiliadosTermos} />
+      <Route path={"/afiliados/painel"} component={AfiliadoPainel} />
+      <ProtectedRoute path={"/admin/afiliados"} component={AdminAfiliados} requireAdmin />
       <Route path={"/terms"} component={Terms} />
       <Route path={"/privacy"} component={Privacy} />
       <Route path={"/404"} component={NotFound} />
@@ -213,6 +223,7 @@ function App() {
       >
         <TooltipProvider>
           <Analytics />
+          <CapturaAfiliado />
           <Toaster />
           <Router />
           <RetomarCompraTeste />

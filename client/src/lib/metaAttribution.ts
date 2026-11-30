@@ -21,6 +21,7 @@
  */
 import { idsGA4Atuais } from "@/lib/ga4Ids";
 import { safeLocalStorageGet } from "@/lib/safeStorage";
+import { referenciaAtual } from "@/lib/afiliadoRef";
 
 const CHAVE_SESSAO = "shadia:meta-attr";
 
@@ -45,6 +46,8 @@ export type AtribuicaoMeta = {
   ttp?: string;
   /** Verdadeiro só quando a pessoa aceitou os cookies de análise. Sem isso o servidor não envia nada ao TikTok. */
   tiktokConsent?: boolean;
+  /** Referência de afiliado assinada pelo servidor (lib/afiliadoRef.ts). */
+  afiliado?: string;
 };
 
 /**
@@ -152,8 +155,10 @@ export function atribuicaoAtual(): AtribuicaoMeta {
   const { ttclid: _t1, ttp: _t2, tiktokConsent: _t3, fbp: _f1, fbc: fbcDaSessao, ...base } = guardado;
   const fbc = consentiu ? fbcDoCookie ?? fbcDaSessao : undefined;
   if (consentiu && ttclid && !guardado.ttclid) gravarSessao({ ...guardado, ttclid });
+  const afiliado = referenciaAtual();
   return {
     ...base,
+    ...(afiliado ? { afiliado } : {}),
     ...(consentiu ? { tiktokConsent: true } : {}),
     ...(ttclid ? { ttclid } : {}),
     ...(ttp ? { ttp } : {}),

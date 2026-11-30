@@ -1,0 +1,303 @@
+/**
+ * afiliados/base.ts — tabelas (criadas sob demanda, como no resto do projeto),
+ * segredo, criptografia, configuração e auditoria do programa de afiliados.
+ *
+ * Regra do módulo: erro aqui nunca impede uma compra nem a liberação de um curso.
+ */
+import { createCipheriv, createDecipheriv, createHmac, hkdfSync, randomBytes, timingSafeEqual } from "node:crypto";
+import { sql, type SQL } from "drizzle-orm";
+import * as db from "../db";
+import { garantirSchemaComercial } from "../programaVenda";
+import { lerConfigGravada, validarConfig, type ConfigAfiliados } from "../../shared/afiliados";
+
+export class AfiliadoError extends Error {
+  constructor(message: string, public code: "BAD_REQUEST" | "CONFLICT" | "PRECONDITION_FAILED" | "FORBIDDEN" | "NOT_FOUND" = "BAD_REQUEST") {
+    super(message);
+    this.name = "AfiliadoError";
+  }
+}
+
+// ─── Banco ───────────────────────────────────────────────────────────────────
+
+export type Executor = { execute: (q: SQL) => Promise<unknown> };
+
+export async function banco(): Promise<any> {
+  const d = await db.getDb();
+  if (!d) throw new Error("db indisponível");
+  return d;
+}
+
+export async function linhas<T = Record<string, any>>(q: SQL, ex?: Executor): Promise<T[]> {
+  const r = (await (ex ?? (await banco())).execute(q)) as { rows?: T[] };
+  return r.rows ?? [];
+}
+
+export async function transacao<T>(fn: (tx: Executor) => Promise<T>): Promise<T> {
+  const d = await banco();
+  return d.transaction(fn);
+}
+
+const TABELAS: SQL[] = [
+  sql`CREATE TABLE IF NOT EXISTS "afiliados" (
+    "id" serial PRIMARY KEY,
+    "userId" integer NOT NULL UNIQUE,
+    "codigo" varchar(12) NOT NULL UNIQUE,
+    "status" varchar(12) NOT NULL DEFAULT 'pendente',
+    "motivoStatus" text,
+    "nome" varchar(120) NOT NULL,
+    "email" varchar(320) NOT NULL,
+    "whatsapp" varchar(20) NOT NULL,
+    "documentoCifrado" text NOT NULL,
+    "documentoHash" varchar(64) NOT NULL UNIQUE,
+    "documentoFinal" varchar(4) NOT NULL,
+    "redes" text,
+    "termosVersao" varchar(16) NOT NULL,
+    "termosAceitosEm" timestamp NOT NULL DEFAULT now(),
+    "percentualProprio" integer,
+    "ipHash" varchar(64),
+    "criadoEm" timestamp NOT NULL DEFAULT now(),
+    "aprovadoEm" timestamp
+  )`,
+  sql`CREATE TABLE IF NOT EXISTS "afiliadoDadosPagamento" (
+    "afiliadoId" integer PRIMARY KEY,
+    "tipoChave" varchar(12) NOT NULL,
+    "chaveCifrada" text NOT NULL,
+    "chaveFinal" varchar(8) NOT NULL,
+    "titular" varchar(120) NOT NULL,
+    "atualizadoEm" timestamp NOT NULL DEFAULT now()
+  )`,
+  sql`CREATE TABLE IF NOT EXISTS "afiliadoCliques" (
+    "id" serial PRIMARY KEY,
+    "afiliadoId" integer NOT NULL,
+    "collectionId" integer,
+    "visitante" varchar(64) NOT NULL,
+    "utmSource" varchar(128),
+    "utmMedium" varchar(128),
+    "utmCampaign" varchar(191),
+    "utmContent" varchar(191),
+    "suspeito" varchar(32),
+    "criadoEm" timestamp NOT NULL DEFAULT now()
+  )`,
+  sql`CREATE INDEX IF NOT EXISTS "afiliadoCliques_af_idx" ON "afiliadoCliques" ("afiliadoId", "criadoEm")`,
+  sql`CREATE TABLE IF NOT EXISTS "afiliadoAtribuicoes" (
+    "id" serial PRIMARY KEY,
+    "asaasPaymentId" varchar(64) NOT NULL UNIQUE,
+    "afiliadoId" integer NOT NULL,
+    "cliqueId" integer,
+    "collectionId" integer NOT NULL,
+    "percentual" integer NOT NULL,
+    "diasLiberacao" integer NOT NULL,
+    "clicadoEm" timestamp NOT NULL,
+    "bloqueio" varchar(24),
+    "confirmadoEm" timestamp,
+    "recebidoEm" timestamp,
+    "valorPagoCents" integer,
+    "estornadoCents" integer NOT NULL DEFAULT 0,
+    "estornoIncerto" integer NOT NULL DEFAULT 0,
+    "desfeita" varchar(48),
+    "emDisputa" integer NOT NULL DEFAULT 0,
+    "conferidoEm" timestamp,
+    "tentadoEm" timestamp,
+    "versao" integer NOT NULL DEFAULT 0,
+    "criadoEm" timestamp NOT NULL DEFAULT now()
+  )`,
+  sql`CREATE TABLE IF NOT EXISTS "afiliadoComissoes" (
+    "id" serial PRIMARY KEY,
+    "asaasPaymentId" varchar(64) NOT NULL UNIQUE,
+    "afiliadoId" integer NOT NULL,
+    "collectionId" integer NOT NULL,
+    "baseCents" integer NOT NULL,
+    "percentual" integer NOT NULL,
+    "valorCents" integer NOT NULL,
+    "status" varchar(12) NOT NULL DEFAULT 'pendente',
+    "motivo" varchar(48),
+    "liberaEm" timestamp NOT NULL,
+    "saqueId" integer,
+    "pagaEm" timestamp,
+    "criadoEm" timestamp NOT NULL DEFAULT now(),
+    "atualizadoEm" timestamp NOT NULL DEFAULT now()
+  )`,
+  sql`CREATE INDEX IF NOT EXISTS "afiliadoComissoes_af_idx" ON "afiliadoComissoes" ("afiliadoId", "status")`,
+  // Extrato: só recebe linhas novas. O saldo é a soma.
+  sql`CREATE TABLE IF NOT EXISTS "afiliadoExtrato" (
+    "id" serial PRIMARY KEY,
+    "afiliadoId" integer NOT NULL,
+    "tipo" varchar(12) NOT NULL,
+    "valorCents" integer NOT NULL,
+    "comissaoId" integer,
+    "saqueId" integer,
+    "nota" varchar(120),
+    "criadoEm" timestamp NOT NULL DEFAULT now()
+  )`,
+  sql`CREATE INDEX IF NOT EXISTS "afiliadoExtrato_af_idx" ON "afiliadoExtrato" ("afiliadoId")`,
+  sql`CREATE TABLE IF NOT EXISTS "afiliadoSaques" (
+    "id" serial PRIMARY KEY,
+    "afiliadoId" integer NOT NULL,
+    "valorCents" integer NOT NULL,
+    "status" varchar(12) NOT NULL DEFAULT 'solicitado',
+    "pedidoEm" timestamp NOT NULL DEFAULT now(),
+    "aprovadoPor" integer,
+    "aprovadoEm" timestamp,
+    "pagoPor" integer,
+    "pagoEm" timestamp,
+    "comprovante" varchar(140),
+    "motivo" text
+  )`,
+  // Um pedido em aberto por afiliado
+  sql`CREATE UNIQUE INDEX IF NOT EXISTS "afiliadoSaques_aberto_idx" ON "afiliadoSaques" ("afiliadoId") WHERE "status" IN ('solicitado', 'aprovado')`,
+  // O mesmo comprovante Pix não paga dois saques
+  sql`CREATE UNIQUE INDEX IF NOT EXISTS "afiliadoSaques_comprovante_idx" ON "afiliadoSaques" ("comprovante") WHERE "comprovante" IS NOT NULL`,
+  sql`CREATE TABLE IF NOT EXISTS "afiliadoMateriais" (
+    "id" serial PRIMARY KEY,
+    "collectionId" integer,
+    "tipo" varchar(12) NOT NULL,
+    "titulo" varchar(160) NOT NULL,
+    "texto" text,
+    "url" text,
+    "ativo" integer NOT NULL DEFAULT 1,
+    "criadoEm" timestamp NOT NULL DEFAULT now(),
+    "atualizadoEm" timestamp NOT NULL DEFAULT now()
+  )`,
+  sql`CREATE TABLE IF NOT EXISTS "afiliadoAuditoria" (
+    "id" serial PRIMARY KEY,
+    "quemUserId" integer,
+    "acao" varchar(48) NOT NULL,
+    "alvoTipo" varchar(24) NOT NULL,
+    "alvoId" integer,
+    "antes" text,
+    "depois" text,
+    "em" timestamp NOT NULL DEFAULT now()
+  )`,
+];
+
+let pronto: Promise<boolean> | null = null;
+
+export function garantirSchemaAfiliados(): Promise<boolean> {
+  if (!pronto) {
+    pronto = (async () => {
+      try {
+        if (!(await garantirSchemaComercial())) throw new Error("schema comercial indisponível");
+        const d = await banco();
+        for (const t of TABELAS) await d.execute(t);
+        return true;
+      } catch (e) {
+        console.error("[Afiliados] schema init failed:", e instanceof Error ? e.message : e);
+        pronto = null;
+        return false;
+      }
+    })();
+  }
+  return pronto;
+}
+
+export async function exigirSchema(): Promise<void> {
+  if (!(await garantirSchemaAfiliados())) throw new AfiliadoError("Banco indisponível. Tente de novo em instantes.", "PRECONDITION_FAILED");
+}
+
+// ─── Segredo e criptografia ──────────────────────────────────────────────────
+// Chave própria (AFILIADOS_SEGREDO): trocar os segredos de sessão não pode
+// tornar documentos e chaves Pix ilegíveis.
+
+export function segredoConfigurado(): boolean {
+  return (process.env.AFILIADOS_SEGREDO || "").length >= 32;
+}
+
+function chave(uso: "cifra" | "hash" | "referencia"): Buffer {
+  if (!segredoConfigurado()) throw new AfiliadoError("Programa de afiliados sem chave de segurança configurada.", "PRECONDITION_FAILED");
+  return Buffer.from(hkdfSync("sha256", process.env.AFILIADOS_SEGREDO as string, "shadia-afiliados", uso, 32));
+}
+
+export function hashSeguro(valor: string): string {
+  return createHmac("sha256", chave("hash")).update(valor).digest("hex");
+}
+
+export function cifrar(texto: string): string {
+  const iv = randomBytes(12);
+  const c = createCipheriv("aes-256-gcm", chave("cifra"), iv);
+  const corpo = Buffer.concat([c.update(texto, "utf8"), c.final()]);
+  return ["v1", iv.toString("base64url"), c.getAuthTag().toString("base64url"), corpo.toString("base64url")].join(".");
+}
+
+export function decifrar(pacote: string): string {
+  const [v, iv, tag, corpo] = pacote.split(".");
+  if (v !== "v1" || !iv || !tag || !corpo) throw new Error("formato cifrado desconhecido");
+  const d = createDecipheriv("aes-256-gcm", chave("cifra"), Buffer.from(iv, "base64url"));
+  d.setAuthTag(Buffer.from(tag, "base64url"));
+  return Buffer.concat([d.update(Buffer.from(corpo, "base64url")), d.final()]).toString("utf8");
+}
+
+/** Referência assinada pelo servidor: mudar código, clique ou data no navegador a invalida. */
+export type Referencia = { codigo: string; cliqueId: number | null; em: number };
+
+export function assinarReferencia(r: Referencia): string {
+  const corpo = Buffer.from(JSON.stringify([r.codigo, r.cliqueId, r.em])).toString("base64url");
+  // Separador sem ponto: URL com ponto é tratada como arquivo pelo servidor de desenvolvimento
+  return `${corpo}~${createHmac("sha256", chave("referencia")).update(corpo).digest("base64url")}`;
+}
+
+export function lerReferencia(token: string | null | undefined): Referencia | null {
+  if (!token || token.length > 400 || !segredoConfigurado()) return null;
+  const [corpo, assinatura] = token.split("~");
+  if (!corpo || !assinatura) return null;
+  const esperada = createHmac("sha256", chave("referencia")).update(corpo).digest();
+  const recebida = Buffer.from(assinatura, "base64url");
+  if (recebida.length !== esperada.length || !timingSafeEqual(recebida, esperada)) return null;
+  try {
+    const [codigo, cliqueId, em] = JSON.parse(Buffer.from(corpo, "base64url").toString("utf8"));
+    if (typeof codigo !== "string" || typeof em !== "number") return null;
+    return { codigo, cliqueId: typeof cliqueId === "number" ? cliqueId : null, em };
+  } catch {
+    return null;
+  }
+}
+
+// ─── Configuração (siteSettings, com histórico) ──────────────────────────────
+
+const CHAVE_CONFIG = "afiliadosConfig";
+
+export async function lerConfig(): Promise<ConfigAfiliados> {
+  if (!(await garantirSchemaAfiliados())) return lerConfigGravada(null);
+  const [r] = await linhas<{ value: string }>(sql`SELECT "value" FROM "siteSettings" WHERE "key" = ${CHAVE_CONFIG}`);
+  return lerConfigGravada(r?.value);
+}
+
+/** Ligado de verdade: chave ligada no painel E segredo no servidor. */
+export async function programaLigado(): Promise<boolean> {
+  try {
+    return segredoConfigurado() && (await lerConfig()).ativo;
+  } catch {
+    return false;
+  }
+}
+
+export async function gravarConfig(nova: ConfigAfiliados, adminId: number): Promise<ConfigAfiliados> {
+  const erro = validarConfig(nova);
+  if (erro) throw new AfiliadoError(erro);
+  if (nova.ativo && !segredoConfigurado()) throw new AfiliadoError("Configure AFILIADOS_SEGREDO (32 caracteres ou mais) no servidor antes de ligar o programa.", "PRECONDITION_FAILED");
+  await exigirSchema();
+  const valor = JSON.stringify(nova);
+  await transacao(async (tx) => {
+    const [atual] = await linhas<{ value: string }>(sql`SELECT "value" FROM "siteSettings" WHERE "key" = ${CHAVE_CONFIG} FOR UPDATE`, tx);
+    if (atual?.value === valor) return;
+    await tx.execute(sql`
+      INSERT INTO "siteSettings" ("key", "value", "updatedBy", "updatedAt") VALUES (${CHAVE_CONFIG}, ${valor}, ${adminId}, now())
+      ON CONFLICT ("key") DO UPDATE SET "value" = EXCLUDED."value", "updatedBy" = EXCLUDED."updatedBy", "updatedAt" = now()`);
+    await tx.execute(sql`INSERT INTO "siteSettingsHistory" ("key", "oldValue", "newValue", "changedBy") VALUES (${CHAVE_CONFIG}, ${atual?.value ?? null}, ${valor}, ${adminId})`);
+    await auditar({ quem: adminId, acao: "regras_alteradas", alvoTipo: "config", antes: atual?.value, depois: valor }, tx);
+  });
+  return nova;
+}
+
+// ─── Auditoria ───────────────────────────────────────────────────────────────
+
+export async function auditar(
+  a: { quem: number | null; acao: string; alvoTipo: string; alvoId?: number | null; antes?: unknown; depois?: unknown },
+  ex?: Executor,
+): Promise<void> {
+  const txt = (v: unknown) => (v === undefined || v === null ? null : typeof v === "string" ? v : JSON.stringify(v));
+  await linhas(
+    sql`INSERT INTO "afiliadoAuditoria" ("quemUserId", "acao", "alvoTipo", "alvoId", "antes", "depois")
+        VALUES (${a.quem}, ${a.acao}, ${a.alvoTipo}, ${a.alvoId ?? null}, ${txt(a.antes)}, ${txt(a.depois)})`,
+    ex,
+  );
+}

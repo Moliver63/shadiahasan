@@ -92,6 +92,9 @@ async function startServer() {
   // de lá engoliria /api/presentes/9/diario e /api/presentes/9/carta.
   const diarioOnline = await import('../routes/diarioOnline');
   app.use(diarioOnline.default);
+  // Link rastreável do afiliado (/cursos/<curso>?ref=AF12345). Vem antes da página /cursos.
+  const afiliadosLink = await import('../routes/afiliadosLink');
+  app.use(afiliadosLink.default);
   // Página de vendas dos cursos (pública)
   const cursosPagina = await import('../routes/cursosPagina');
   app.use(cursosPagina.default);

@@ -29,7 +29,6 @@ export const ANCHOR_TEXTS = {
   '/profile': 'Meu perfil',
   '/edit-profile': 'Editar perfil',
   '/certificados': 'Meus certificados',
-  '/dashboard/referrals': 'Indicar amigos',
   
   // Autenticação
   '/reset-password': 'Redefinir senha',
@@ -42,7 +41,6 @@ export const ANCHOR_TEXTS = {
   '/admin/students': 'Gerenciar alunos',
   '/admin/plans': 'Gerenciar planos',
   '/admin/manage-subscriptions': 'Assinaturas',
-  '/admin/cashback-requests': 'Solicitações de cashback',
   '/admin/settings': 'Configurações da plataforma',
   '/admin/manage-admins': 'Administradores',
   '/admin/moderation': 'Moderação da comunidade',

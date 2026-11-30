@@ -6,6 +6,7 @@ import { createRoot } from "react-dom/client";
 import { HelmetProvider } from "react-helmet-async";
 import superjson from "superjson";
 import App from "./App";
+import { iniciarReferencia } from "./lib/afiliadoRef";
 import { getLoginUrl } from "./const";
 import "./index.css";
 
@@ -77,6 +78,8 @@ const trpcClient = trpc.createClient({
     }),
   ],
 });
+
+iniciarReferencia();
 
 const loadAnalytics = () => {
   if (typeof document === "undefined") return;

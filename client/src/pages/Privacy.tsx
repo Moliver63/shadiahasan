@@ -236,6 +236,12 @@ export default function Privacy() {
               <p className="text-gray-700 leading-relaxed">
                 Você pode gerenciar ou desabilitar cookies através das configurações do seu navegador. Note que desabilitar cookies pode afetar a funcionalidade da Plataforma.
               </p>
+
+              <h3 className="text-xl font-semibold text-gray-800 mb-3 mt-4">9.3. Links de afiliados</h3>
+              <p className="text-gray-700 leading-relaxed">
+                Quando você chega pelo link de um afiliado, registramos o clique (sem guardar o endereço de rede) para atribuir a comissão caso haja compra. Com o aceite dos cookies de análise, essa referência fica no seu navegador por até 30 dias; sem o aceite, vale apenas durante a visita. O afiliado não recebe seus dados. Veja os{" "}
+                <Link href="/afiliados/termos" className="underline">termos do programa de afiliados</Link>.
+              </p>
             </section>
 
             <section className="mb-8">

@@ -158,6 +158,10 @@ async function startServer() {
       const run = () => { import('../asaas').then((m) => m.runBillingMaintenance()).catch(() => undefined); };
       run();
       setInterval(run, 10 * 60_000).unref();
+      // Documentos de afiliado: retoma análises paradas e apaga o que passou do prazo
+      const documentos = () => { import('../afiliados/documentos').then((m) => m.rotinaDocumentos()).catch(() => undefined); };
+      documentos();
+      setInterval(documentos, 10 * 60_000).unref();
     }, 60_000);
 
     // Clarity só informa as últimas 24 h: guarda um número por dia para o gráfico de acessos (sem token, não faz nada)

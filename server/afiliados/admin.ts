@@ -5,6 +5,7 @@
 import { sql } from "drizzle-orm";
 import { paraCsv, ROTULO_BLOQUEIO, ROTULO_COMISSAO, type MotivoBloqueio, type StatusComissao, type TipoMaterial } from "../../shared/afiliados";
 import { AfiliadoError, auditar, decifrar, exigirSchema, lerConfig, linhas, segredoConfigurado, transacao } from "./base";
+import { iaConfigurada } from "./documentosIA";
 
 const VALIDAS = sql`("status" NOT IN ('cancelada', 'estornada'))`;
 
@@ -22,13 +23,14 @@ export async function visaoGeral() {
   const [a] = await linhas<{ ativos: number; aguardando: number }>(sql`
     SELECT count(*) FILTER (WHERE "status" = 'ativo')::int AS "ativos", count(*) FILTER (WHERE "status" = 'pendente')::int AS "aguardando" FROM "afiliados"`);
   const [s] = await linhas<{ saques: number }>(sql`SELECT count(*) FILTER (WHERE "status" IN ('solicitado', 'aprovado'))::int AS "saques" FROM "afiliadoSaques"`);
+  const [docs] = await linhas<{ n: number }>(sql`SELECT count(*)::int AS "n" FROM "afiliadoVerificacoes" WHERE "decisao" IS NULL AND "apagadoEm" IS NULL`);
   const cursos = await linhas<{ titulo: string; vendas: number; receitaCents: number }>(sql`
     SELECT COALESCE(c."title", 'Programa removido') AS "titulo", count(*)::int AS "vendas", SUM(m."baseCents")::int AS "receitaCents"
       FROM "afiliadoComissoes" m LEFT JOIN "contentCollections" c ON c."id" = m."collectionId"
      WHERE m."status" NOT IN ('cancelada', 'estornada') GROUP BY c."title" ORDER BY 2 DESC, 3 DESC`);
   return {
     ...t, saldoCents: x.saldoCents, pagasCents: x.pagasCents, ativos: a.ativos, aguardando: a.aguardando, saquesAbertos: s.saques,
-    cursos, segredoConfigurado: segredoConfigurado(), alertas: await alertas(),
+    cursos, segredoConfigurado: segredoConfigurado(), iaConfigurada: iaConfigurada(), documentosAbertos: docs.n, alertas: await alertas(),
   };
 }
 
@@ -67,13 +69,14 @@ export async function listarAfiliados() {
   await exigirSchema();
   return linhas<{
     id: number; codigo: string; status: "pendente" | "ativo" | "suspenso" | "bloqueado"; motivoStatus: string | null; nome: string; email: string; whatsapp: string;
-    documentoFinal: string; redes: string | null; percentualProprio: number | null; criadoEm: string; vendas: number; receitaCents: number; saldoCents: number; cliques30d: number;
+    documentoFinal: string; redes: string | null; percentualProprio: number | null; documentos: string | null; criadoEm: string; vendas: number; receitaCents: number; saldoCents: number; cliques30d: number;
   }>(sql`
     SELECT a."id", a."codigo", a."status", a."motivoStatus", a."nome", a."email", a."whatsapp", a."documentoFinal", a."redes", a."percentualProprio", a."criadoEm"::text AS "criadoEm",
       (SELECT count(*)::int FROM "afiliadoComissoes" m WHERE m."afiliadoId" = a."id" AND m."status" NOT IN ('cancelada', 'estornada')) AS "vendas",
       (SELECT COALESCE(SUM(m."baseCents"), 0)::int FROM "afiliadoComissoes" m WHERE m."afiliadoId" = a."id" AND m."status" NOT IN ('cancelada', 'estornada')) AS "receitaCents",
       (SELECT COALESCE(SUM(e."valorCents"), 0)::int FROM "afiliadoExtrato" e WHERE e."afiliadoId" = a."id") AS "saldoCents",
-      (SELECT count(*)::int FROM "afiliadoCliques" c WHERE c."afiliadoId" = a."id" AND c."criadoEm" > now() - interval '30 days') AS "cliques30d"
+      (SELECT count(*)::int FROM "afiliadoCliques" c WHERE c."afiliadoId" = a."id" AND c."criadoEm" > now() - interval '30 days') AS "cliques30d",
+      (SELECT COALESCE(v."decisao", CASE WHEN v."apagadoEm" IS NULL THEN v."situacao" END) FROM "afiliadoVerificacoes" v WHERE v."afiliadoId" = a."id" ORDER BY v."id" DESC LIMIT 1) AS "documentos"
     FROM "afiliados" a ORDER BY "receitaCents" DESC, "vendas" DESC, a."id" ASC`);
 }
 
@@ -91,10 +94,16 @@ export async function mudarStatus(afiliadoId: number, status: StatusAfiliado, mo
   await exigirSchema();
   const texto = motivo?.trim().slice(0, 300) || null;
   if (status !== "ativo" && !texto) throw new AfiliadoError("Escreva o motivo.");
+  const { exigirDocumentos } = await lerConfig();
   const aprovado = await transacao(async (tx) => {
     const [a] = await linhas<{ status: string; email: string; nome: string; aprovadoEm: string | null }>(
       sql`SELECT "status", "email", "nome", "aprovadoEm"::text AS "aprovadoEm" FROM "afiliados" WHERE "id" = ${afiliadoId} FOR UPDATE`, tx);
     if (!a) throw new AfiliadoError("Afiliado não encontrado.", "NOT_FOUND");
+    // Primeira aprovação depende dos documentos aceitos pela equipe
+    if (status === "ativo" && !a.aprovadoEm && exigirDocumentos) {
+      const [ok] = await linhas(sql`SELECT 1 AS "x" FROM "afiliadoVerificacoes" WHERE "afiliadoId" = ${afiliadoId} AND "decisao" = 'aceito' LIMIT 1`, tx);
+      if (!ok) throw new AfiliadoError("Antes de aprovar, confira e aceite os documentos deste cadastro.", "PRECONDITION_FAILED");
+    }
     await linhas(sql`UPDATE "afiliados" SET "status" = ${status}, "motivoStatus" = ${texto},
       "aprovadoEm" = CASE WHEN ${status} = 'ativo' THEN COALESCE("aprovadoEm", now()) ELSE "aprovadoEm" END WHERE "id" = ${afiliadoId}`, tx);
     if (status !== "ativo") {

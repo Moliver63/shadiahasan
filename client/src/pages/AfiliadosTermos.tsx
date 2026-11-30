@@ -5,6 +5,7 @@ import { SEOHead } from "@/components/SEOHead";
 import { Cabecalho, Carregando, Falha, Fonte, SERIF } from "@/components/afiliados/marca";
 import { formatarReais } from "@shared/comercial";
 import { VERSAO_TERMOS_AFILIADOS } from "@shared/afiliados";
+import { DIAS_GUARDA_APOS_DECISAO, DIAS_GUARDA_SEM_DECISAO } from "@shared/afiliadosDocumentos";
 
 export default function AfiliadosTermos() {
   const { data, isLoading, error, refetch } = trpc.afiliados.publico.useQuery();
@@ -39,7 +40,10 @@ export default function AfiliadosTermos() {
             Identifique o conteúdo como publicidade. É proibido: prometer cura, tratamento ou resultado terapêutico ou financeiro; apresentar os cursos como substitutos de psicoterapia; usar depoimentos inventados; enviar spam; comprar anúncios de busca com o nome Shadia Hasan ou o nome dos cursos; se passar pela Shadia ou por sua equipe; usar cupons ou materiais não autorizados.
           </Parte>
           <Parte titulo="8. Mudanças e encerramento">Percentual e prazos podem mudar para vendas futuras, com aviso. Cada venda segue as regras válidas quando a cobrança foi criada. Você pode sair do programa quando quiser; comissões já disponíveis e regulares continuam devidas.</Parte>
-          <Parte titulo="9. Seus dados">
+          <Parte titulo="9. Documentos para o cadastro">
+            Para aprovar cadastros podemos pedir documento com foto (CNH ou RG), CPF, comprovante de endereço recente e data de nascimento, para confirmar a identidade informada, a maioridade e prevenir fraude. O envio depende da sua autorização. Os arquivos são guardados cifrados, abertos somente pela equipe, com registro de cada acesso. Uma inteligência artificial operada pela empresa Groq pode ler os dados dos arquivos, inclusive fora do Brasil, para apontar o que a equipe deve conferir; segundo os termos da Groq, o conteúdo não é usado para treinar modelos sem permissão e pode ficar registrado por até 30 dias para investigar falhas ou abusos. A análise automática não aprova nem recusa ninguém e não faz reconhecimento facial. Arquivos, data de nascimento e apontamentos são apagados {DIAS_GUARDA_APOS_DECISAO} dias após a decisão (ou {DIAS_GUARDA_SEM_DECISAO} dias após o envio, se não houver decisão); fica registrado apenas o resultado. Cópias de segurança do banco expiram no prazo do provedor de hospedagem. Você pode pedir a exclusão antes disso ou revogar a autorização pela página de contato; sem os documentos, o cadastro pode não ser aprovado.
+          </Parte>
+          <Parte titulo="10. Seus dados">
             Usamos nome, e-mail, WhatsApp, CPF ou CNPJ, redes sociais e chave Pix para administrar o programa, pagar comissões, prevenir fraude e cumprir obrigações legais. Documento e chave Pix são guardados cifrados. Dos cliques guardamos um identificador diário derivado do endereço de rede e do navegador, sem o endereço em si, e campanhas de origem, por até 90 dias. Registros de vendas e pagamentos são mantidos pelos prazos legais. Afiliados não recebem dados de quem comprou. Para acessar, corrigir ou excluir seus dados, use a <Link href="/contact" className="underline">página de contato</Link>. Veja também a <Link href="/privacy" className="underline">política de privacidade</Link>.
           </Parte>
         </main>

@@ -242,6 +242,12 @@ export default function Privacy() {
                 Quando você chega pelo link de um afiliado, registramos o clique (sem guardar o endereço de rede) para atribuir a comissão caso haja compra. Com o aceite dos cookies de análise, essa referência fica no seu navegador por até 30 dias; sem o aceite, vale apenas durante a visita. O afiliado não recebe seus dados. Veja os{" "}
                 <Link href="/afiliados/termos" className="underline">termos do programa de afiliados</Link>.
               </p>
+
+              <h3 className="text-xl font-semibold text-gray-800 mb-3 mt-4">9.4. Documentos de afiliados</h3>
+              <p className="text-gray-700 leading-relaxed">
+                Quem se cadastra como afiliado pode enviar, com autorização específica, documento com foto, CPF, comprovante de endereço e data de nascimento. Eles são guardados cifrados, lidos por inteligência artificial operada pela empresa Groq (que pode processá-los fora do Brasil) apenas para apontar o que a equipe deve conferir, e apagados depois do prazo descrito nos{" "}
+                <Link href="/afiliados/termos" className="underline">termos do programa de afiliados</Link>. A decisão sobre o cadastro é sempre de uma pessoa.
+              </p>
             </section>
 
             <section className="mb-8">

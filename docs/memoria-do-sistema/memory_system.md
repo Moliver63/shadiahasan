@@ -340,6 +340,9 @@ TRIAL_GUEST_CHECKOUT=on
 GA4_API_SECRET=<chave secreta do Measurement Protocol>  GA4_MEASUREMENT_ID=G-DGCPN51SD6
 # Programa de afiliados (32+ caracteres; sem ela não liga; não trocar depois)
 AFILIADOS_SEGREDO=<aleatório>
+# Groq: exercícios e análise dos documentos de afiliado (sem ela a conferência é manual)
+GROQ_API_KEY_SH=<chave>
+# AFILIADOS_IA_MODELO=qwen/qwen3.8-27b
 ```
 
 `drizzle.config.ts` lê o `.env` local; `pnpm db:push` precisa de `DATABASE_URL`.
@@ -927,9 +930,9 @@ Pendente: confirmar um envio aceito pelo Resend em produção; `EMAIL_AVISOS_ADM
 - Eventos novos, só GA4 (`trackGA4`): `whatsapp_click`, `contato_enviado` (sem dados do formulário), `login` (somente e-mail e senha; Google não é medido), `aula_aberta`, `aula_concluida`.
 - Falhas antigas e não relacionadas em `server/comprarDireto.test.ts` (2 testes desatualizados sobre a página /cursos).
 
-## Programa de afiliados (30/11/2026) — na `main`, programa desligado
+## Programa de afiliados (30/11/2026) — na `main`, ligado em produção
 
-**Estado:** implementado, testado localmente e juntado à `main` em 30/11 a pedido do Michel (o Render publica a cada commit na `main`). Programa **desligado** por padrão; o teste no sandbox do Asaas continua pendente antes de ligar.
+**Estado:** implementado, testado localmente e juntado à `main` em 30/11 a pedido do Michel. O commit na `main` **não disparou deploy** no Render: a publicação foi por Manual Deploy (30/11). O código nasce com o programa desligado; em produção ele foi **ligado em 30/11** (com `AFILIADOS_SEGREDO` criado pelo Michel). O teste no sandbox do Asaas não foi feito.
 
 **Por quê:** pedido do Michel (30/11). Regras aprovadas: só os 4 programas avulsos (ids 1, 2, 8, 9); 20% do valor pago; liberação em 15 dias e, no cartão, só com o dinheiro recebido; Pix manual no dia 10, mínimo R$ 50; aprovação manual; sem aceite de cookies a indicação vale só na visita; último clique válido em 30 dias; sem autoindicação e sem comissão por recrutamento.
 
@@ -952,10 +955,39 @@ Pendente: confirmar um envio aceito pelo Resend em produção; `EMAIL_AVISOS_ADM
 
 **Limitações conhecidas:** cobrança pendente mantém a primeira indicação mesmo com clique mais novo; limite de chamadas é em memória e o IP vem de `x-forwarded-for` (forjável; serve só para limite e alerta).
 
-**Para ligar:**
+**Para ligar (feito em 30/11, menos o sandbox; itens 3 e 4 seguem sem confirmação):**
 1. Parecer do CRP-12 ou advogado (Código de Ética, art. 2º, p, e art. 20), contador e termos revisados.
 2. `AFILIADOS_SEGREDO` (32+ caracteres) no Render. Não trocar depois de haver afiliados.
 3. Conferir no painel do Asaas os eventos de estorno, estorno parcial, chargeback e exclusão no webhook.
 4. Testar no sandbox, conferir o checkout em produção e só então ligar em Admin → Afiliados → Regras para poucos convidados.
 
 **Como reverter:** desligar o programa em Regras (para novas indicações; comissões existentes continuam). Para tirar o código, `git revert -m 1 <commit do merge>`; as tabelas `afiliado*` podem ficar.
+
+## Documentos de afiliados (30/11/2026)
+
+**Estado:** juntado à `main` em 30/11 a pedido do Michel, já avisado de que a publicação automática do Render (Auto-Deploy por commit) estava **ligada** no fim do dia, e portanto o merge publica. Conferir essa configuração no serviço antes de qualquer push na `main`.
+
+**Por quê:** pedido do Michel (30/11): afiliado envia CNH ou RG, CPF e comprovante de endereço e uma IA faz a primeira análise. Aprovado: documentos obrigatórios para aprovar cadastro novo; quem já se cadastrou envia pelo painel; se a IA falhar ou faltar a chave, o envio é aceito e a conferência é manual.
+
+**Onde está:** regras puras em `shared/afiliadosDocumentos.ts`; servidor em `server/afiliados/documentos.ts` (envio, análise, decisão, descarte) e `documentosIA.ts` (API do Groq, um arquivo por pedido); o celular converte a primeira página do PDF em imagem (`client/src/lib/pdfParaImagem.ts`); tabelas `afiliadoVerificacoes` e `afiliadoDocumentos` em `base.ts`; telas em `client/src/components/afiliados/` (`DocumentosAfiliado`, `ConferirDocumentos`); rotina própria a cada 10 min em `server/_core/index.ts` (não depende do Asaas).
+
+**Regras que não podem quebrar:**
+- A IA só transcreve. A comparação é do código e a decisão é da equipe. Ela nunca aprova nem recusa, não faz reconhecimento facial e não comprova autenticidade.
+- Arquivos, data de nascimento e apontamentos ficam cifrados (`AFILIADOS_SEGREDO`). Abrir arquivo registra `documento_aberto` na auditoria antes de entregar.
+- O afiliado não vê os apontamentos da IA, só a situação e o motivo escrito pela equipe.
+- Arquivos apagados 90 dias após a decisão ou 180 sem decisão; fica o resultado. Backups do banco expiram no prazo do provedor.
+- Nada do conteúdo dos documentos ou da resposta da IA vai para o log. Telas com documento usam `data-clarity-mask` e prévia por `blob:`.
+- Configuração `exigirDocumentos` (padrão ligado, inclusive para configuração já gravada) impede aprovação automática e a primeira aprovação sem documentos aceitos.
+
+**Provedor (decisão do Michel, 30/11):** trocado de Gemini para Groq antes de publicar. O Nemotron gratuito da NVIDIA foi descartado porque os termos de teste excluem dados pessoais. Modelo padrão `qwen/qwen3.8-27b`, que está em **prévia** no Groq e pode mudar ou sair do ar; a falha cai na conferência manual.
+
+**PDF:** vira JPEG da primeira página no aparelho (pdf.js, arquivos de apoio em `/pdfjs/wasm/`, gerados pelo plugin em `vite.config.ts`). PDF com senha é recusado com aviso. Se a conversão falhar, o PDF segue como está e a equipe confere (a IA não lê).
+
+**Variáveis (Render):** `GROQ_API_KEY_SH` (a mesma dos exercícios). Opcional `AFILIADOS_IA_MODELO`. Ativar Zero Data Retention nos controles de dados da conta Groq.
+
+**Testes:** banco local novo, 388 passam, 16 pulados e as mesmas falhas antigas (5 testes, 7 arquivos). `tsc` nos 56 erros antigos. No navegador, com a **IA simulada**: PDF com texto e PDF escaneado em JPEG 2000 viraram imagem, PDF com senha foi recusado e cada arquivo gerou um pedido. Nenhuma chamada real ao Groq foi feita.
+
+**Pendências:** conferir a chave no Render e a retenção zero; teste com documento real depois do deploy (a leitura de documentos brasileiros por este modelo não foi testada); advogado revisar a seção 9 dos termos e o item 9.4 da privacidade.
+
+**Como reverter:** desmarcar "Exigir documentos" em Regras tira a exigência. Para tirar o código, reverter o merge; as tabelas podem ficar (apagar o conteúdo pelo botão "Apagar arquivos agora").
+

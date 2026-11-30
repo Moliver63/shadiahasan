@@ -7,6 +7,7 @@
 
 | Variável | Arquivos que leem | Está no `.env.example` |
 |---|---|---|
+| `AFILIADOS_IA_MODELO` | `server/afiliados/documentosIA.ts` | sim |
 | `AFILIADOS_SEGREDO` | `server/afiliados/base.ts` | sim |
 | `APPLE_CALLBACK_URL` | `server/auth/passport.ts` | sim |
 | `APPLE_CLIENT_ID` | `server/auth/passport.ts` | sim |
@@ -32,7 +33,7 @@
 | `GOOGLE_CALLBACK_URL` | `server/_core/bootstrap.ts`, `server/auth/passport.ts` | sim |
 | `GOOGLE_CLIENT_ID` | `server/_core/bootstrap.ts`, `server/auth/passport.ts` | sim |
 | `GOOGLE_CLIENT_SECRET` | `server/_core/bootstrap.ts`, `server/auth/passport.ts` | sim |
-| `GROQ_API_KEY_SH` | `server/routers/materials.ts` | **não** |
+| `GROQ_API_KEY_SH` | `server/afiliados/documentosIA.ts`, `server/routers/materials.ts` | sim |
 | `JWT_SECRET` | `server/_core/auth.ts`, `server/_core/env.ts` | sim |
 | `META_CAPI_ACCESS_TOKEN` | `server/metaCapi.ts` | **não** |
 | `META_CAPI_API_VERSION` | `server/metaCapi.ts` | **não** |
@@ -68,7 +69,7 @@
 | `VITE_META_PIXEL_ID` | `client/src/components/Analytics.tsx`, `client/src/components/analytics/PainelMarketing.tsx` e mais 1 | **não** |
 | `VITE_TIKTOK_PIXEL_ID` | `client/src/lib/tiktokPixel.ts` | **não** |
 
-60 variáveis; 25 sem entrada no `.env.example`. Variáveis do Render que não estão no código (ou o contrário) aparecem aqui como diferença a investigar.
+61 variáveis; 24 sem entrada no `.env.example`. Variáveis do Render que não estão no código (ou o contrário) aparecem aqui como diferença a investigar.
 
 ## Tabelas criadas em tempo de execução
 
@@ -81,10 +82,12 @@ Criadas por `CREATE TABLE IF NOT EXISTS` na primeira chamada (fora do `drizzle/s
 | `afiliadoCliques` | `server/afiliados/base.ts` |
 | `afiliadoComissoes` | `server/afiliados/base.ts` |
 | `afiliadoDadosPagamento` | `server/afiliados/base.ts` |
+| `afiliadoDocumentos` | `server/afiliados/base.ts` |
 | `afiliadoExtrato` | `server/afiliados/base.ts` |
 | `afiliadoMateriais` | `server/afiliados/base.ts` |
 | `afiliados` | `server/afiliados/base.ts` |
 | `afiliadoSaques` | `server/afiliados/base.ts` |
+| `afiliadoVerificacoes` | `server/afiliados/base.ts` |
 | `analyticsClaritySnapshots` | `server/acessos.ts` |
 | `asaasAccounts` | `server/asaas.ts` |
 | `asaasWebhookEvents` | `server/asaas.ts` |
@@ -238,4 +241,4 @@ Os prefixos (`/api`, `/api/auth`) vêm de `server/_core/index.ts`.
 
 ## Testes
 
-52 arquivos de teste, 394 casos declarados (`it`/`test`). Para o resultado real, rode `pnpm test`.
+54 arquivos de teste, 416 casos declarados (`it`/`test`). Para o resultado real, rode `pnpm test`.

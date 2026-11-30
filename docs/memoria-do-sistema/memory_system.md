@@ -963,7 +963,9 @@ Pendente: confirmar um envio aceito pelo Resend em produção; `EMAIL_AVISOS_ADM
 
 **Como reverter:** desligar o programa em Regras (para novas indicações; comissões existentes continuam). Para tirar o código, `git revert -m 1 <commit do merge>`; as tabelas `afiliado*` podem ficar.
 
-## Documentos de afiliados (30/11/2026) — branch `feat/afiliados-documentos`, aguardando autorização de deploy
+## Documentos de afiliados (30/11/2026)
+
+**Estado:** juntado à `main` em 30/11 a pedido do Michel, já avisado de que a publicação automática do Render (Auto-Deploy por commit) estava **ligada** no fim do dia, e portanto o merge publica. Conferir essa configuração no serviço antes de qualquer push na `main`.
 
 **Por quê:** pedido do Michel (30/11): afiliado envia CNH ou RG, CPF e comprovante de endereço e uma IA faz a primeira análise. Aprovado: documentos obrigatórios para aprovar cadastro novo; quem já se cadastrou envia pelo painel; se a IA falhar ou faltar a chave, o envio é aceito e a conferência é manual.
 

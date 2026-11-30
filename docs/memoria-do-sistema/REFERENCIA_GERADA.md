@@ -30,11 +30,10 @@
 | `EMAIL_CONTATO_REMETENTE` | `server/_core/email.ts` | **não** |
 | `EMAIL_FINANCEIRO` | `server/_core/emailLayout.ts` | **não** |
 | `FROM_EMAIL` | `server/_core/email.ts` | sim |
-| `GEMINI_API_KEY` | `server/afiliados/documentosIA.ts` | sim |
 | `GOOGLE_CALLBACK_URL` | `server/_core/bootstrap.ts`, `server/auth/passport.ts` | sim |
 | `GOOGLE_CLIENT_ID` | `server/_core/bootstrap.ts`, `server/auth/passport.ts` | sim |
 | `GOOGLE_CLIENT_SECRET` | `server/_core/bootstrap.ts`, `server/auth/passport.ts` | sim |
-| `GROQ_API_KEY_SH` | `server/routers/materials.ts` | **não** |
+| `GROQ_API_KEY_SH` | `server/afiliados/documentosIA.ts`, `server/routers/materials.ts` | sim |
 | `JWT_SECRET` | `server/_core/auth.ts`, `server/_core/env.ts` | sim |
 | `META_CAPI_ACCESS_TOKEN` | `server/metaCapi.ts` | **não** |
 | `META_CAPI_API_VERSION` | `server/metaCapi.ts` | **não** |
@@ -70,7 +69,7 @@
 | `VITE_META_PIXEL_ID` | `client/src/components/Analytics.tsx`, `client/src/components/analytics/PainelMarketing.tsx` e mais 1 | **não** |
 | `VITE_TIKTOK_PIXEL_ID` | `client/src/lib/tiktokPixel.ts` | **não** |
 
-62 variáveis; 25 sem entrada no `.env.example`. Variáveis do Render que não estão no código (ou o contrário) aparecem aqui como diferença a investigar.
+61 variáveis; 24 sem entrada no `.env.example`. Variáveis do Render que não estão no código (ou o contrário) aparecem aqui como diferença a investigar.
 
 ## Tabelas criadas em tempo de execução
 
@@ -242,4 +241,4 @@ Os prefixos (`/api`, `/api/auth`) vêm de `server/_core/index.ts`.
 
 ## Testes
 
-54 arquivos de teste, 413 casos declarados (`it`/`test`). Para o resultado real, rode `pnpm test`.
+54 arquivos de teste, 416 casos declarados (`it`/`test`). Para o resultado real, rode `pnpm test`.

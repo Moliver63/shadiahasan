@@ -151,7 +151,31 @@ function vitePluginManusDebugCollector(): Plugin {
   };
 }
 
+/**
+ * Decodificadores que o pdf.js carrega à parte (imagens JBIG2 e JPEG 2000 de
+ * PDFs escaneados). Saem da própria dependência, sem CDN.
+ */
+function vitePluginPdfWasm(): Plugin {
+  const dir = path.join(PROJECT_ROOT, "node_modules/pdfjs-dist/wasm");
+  const nomes = ["jbig2.wasm", "openjpeg.wasm", "openjpeg_nowasm_fallback.js", "qcms_bg.wasm"];
+  return {
+    name: "pdfjs-wasm",
+    generateBundle() {
+      for (const n of nomes) this.emitFile({ type: "asset", fileName: `pdfjs/wasm/${n}`, source: fs.readFileSync(path.join(dir, n)) });
+    },
+    configureServer(server: ViteDevServer) {
+      server.middlewares.use("/pdfjs/wasm", (req, res, next) => {
+        const n = nomes.find((x) => req.url?.split("?")[0] === `/${x}`);
+        if (!n) return next();
+        res.setHeader("Content-Type", n.endsWith(".wasm") ? "application/wasm" : "text/javascript");
+        res.end(fs.readFileSync(path.join(dir, n)));
+      });
+    },
+  };
+}
+
 const plugins = [
+  vitePluginPdfWasm(),
   react(),
   tailwindcss(),
   jsxLocPlugin(),
@@ -224,6 +248,7 @@ const plugins = [
       navigateFallbackDenylist: [/^\/api\//, /^\/sitemap\.xml$/, /^\/robots\.txt$/, /^\/diario(\/|$)/, /^\/presentes\//, /^\/avaliacao\//, /^\/cursos(\/|$)/],
       maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
       globPatterns: ["**/*.{js,css,html,ico,png,svg,webp,woff2}"],
+      globIgnores: ["pdfjs/**", "**/pdfParaImagem-*.js"],
       runtimeCaching: [
         {
           urlPattern: /^https:\/\/fonts\.(?:gstatic|googleapis)\.com\/.*/i,

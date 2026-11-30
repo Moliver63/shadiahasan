@@ -1,5 +1,5 @@
 /**
- * Documentos de afiliado contra um Postgres descartável, com a API do Gemini e o
+ * Documentos de afiliado contra um Postgres descartável, com a API do Groq e o
  * e-mail simulados:
  *   TEST_DATABASE_URL=postgresql://postgres@localhost:5433/shadia_teste pnpm vitest run documentos.integracao
  */
@@ -13,7 +13,7 @@ if (URL_TESTE) {
   delete process.env.RESEND_API_KEY;
   delete process.env.NTFY_TOPIC;
   delete process.env.EMAIL_AVISOS_ADMIN;
-  delete process.env.GEMINI_API_KEY;
+  delete process.env.GROQ_API_KEY_SH;
 }
 
 vi.mock("../_core/email", async (original) => {
@@ -31,6 +31,7 @@ let ana = 0;
 const CPF = "11144477735";
 const JPG = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.from("IMAGEM-SECRETA-DA-CNH")]).toString("base64");
 const PDF = Buffer.from("%PDF-1.4 conta de luz").toString("base64");
+const CONTA = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.from("conta de luz")]).toString("base64");
 
 async function exec(q: any) {
   const d = await m.db.getDb();
@@ -40,16 +41,23 @@ const S = () => m.drizzle.sql;
 
 const envio = (over: Record<string, unknown> = {}) => ({
   tipoIdentidade: "cnh" as const, nascimento: "1990-05-20", aceitouConsentimento: true,
-  arquivos: [{ slot: "identidade_frente" as const, base64: JPG }, { slot: "endereco" as const, base64: PDF }], ...over,
+  arquivos: [{ slot: "identidade_frente" as const, base64: JPG }, { slot: "endereco" as const, base64: CONTA }], ...over,
 });
 const hoje = () => new Date().toISOString().slice(0, 10);
 const leituraBoa = () => ({ documentos: [
   { arquivo: 1, tipo: "cnh", legivel: true, cortado: false, nome: "Ana Afiliada", cpf: CPF, nascimento: "1990-05-20", validade: "2035-01-01", emissao: null, observacoes: [] },
   { arquivo: 2, tipo: "comprovante_endereco", legivel: true, cortado: false, nome: "Ana Afiliada", cpf: null, nascimento: null, validade: null, emissao: hoje(), observacoes: [] },
 ] });
-let respostaIA: () => Response;
+let respostaIA: (corpo: string) => Response;
 const pedidos: Array<{ url: string; init: any }> = [];
-const responder = (o: unknown) => () => new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: JSON.stringify(o) }] } }] }), { status: 200 });
+const json = (o: unknown) => new Response(JSON.stringify({ choices: [{ message: { content: JSON.stringify(o) } }] }), { status: 200 });
+/** Um pedido por arquivo: a resposta é escolhida pelo campo citado no pedido. */
+const responder = (o: any) => (corpo: string) => {
+  if (!o.documentos) return json(o);
+  const endereco = corpo.includes('campo \\"Comprovante de endereço');
+  const { arquivo: _, ...lido } = o.documentos[endereco ? 1 : 0];
+  return json(lido);
+};
 
 const ultima = async () => (await exec(S()`SELECT * FROM "afiliadoVerificacoes" ORDER BY id DESC LIMIT 1`))[0];
 async function esperar(situacao: string) {
@@ -67,10 +75,10 @@ descrever("documentos de afiliado (Postgres real)", () => {
   });
 
   beforeEach(async () => {
-    delete process.env.GEMINI_API_KEY;
+    delete process.env.GROQ_API_KEY_SH;
     pedidos.length = 0;
     respostaIA = responder(leituraBoa());
-    vi.stubGlobal("fetch", vi.fn(async (url: any, init: any) => { pedidos.push({ url: String(url), init }); return respostaIA(); }));
+    vi.stubGlobal("fetch", vi.fn(async (url: any, init: any) => { pedidos.push({ url: String(url), init }); return respostaIA(String(init.body)); }));
     await exec(S()`TRUNCATE "afiliados", "afiliadoAuditoria", "afiliadoVerificacoes", "afiliadoDocumentos", "siteSettings", "siteSettingsHistory", users RESTART IDENTITY CASCADE`);
     const u = await exec(S()`INSERT INTO users (email, name, "emailVerified") VALUES ('ana@teste.com', 'Ana Afiliada', 1), ('bia@teste.com', 'Bia', 1), ('admin@teste.com', 'Admin', 1) RETURNING id`);
     [ids.ana, ids.bia, ids.admin] = u.map((r) => r.id);
@@ -96,12 +104,15 @@ descrever("documentos de afiliado (Postgres real)", () => {
   });
 
   it("com a IA: sem inconsistências, mas só a equipe aprova", async () => {
-    process.env.GEMINI_API_KEY = "chave-falsa";
+    process.env.GROQ_API_KEY_SH = "chave-falsa";
     const { verificacaoId } = await m.docs.enviarDocumentos(ids.ana, envio());
     await esperar("sem_inconsistencias");
-    expect(pedidos[0].url).toContain("gemini-3.8-flash:generateContent");
-    expect(pedidos[0].url).not.toContain("chave-falsa");
-    expect(pedidos[0].init.headers["x-goog-api-key"]).toBe("chave-falsa");
+    expect(pedidos).toHaveLength(2);
+    expect(pedidos[0].url).toBe("https://api.groq.com/openai/v1/chat/completions");
+    expect(pedidos[0].init.headers.authorization).toBe("Bearer chave-falsa");
+    const corpo = JSON.parse(pedidos[0].init.body);
+    expect(corpo).toMatchObject({ model: "qwen/qwen3.8-27b", reasoning_effort: "none", response_format: { type: "json_object" } });
+    expect(pedidos[0].init.body.match(/data:image\/jpeg;base64/g)).toHaveLength(1);
     expect((await m.contas.afiliadoDoUsuario(ids.ana))!.status).toBe("pendente");
     await expect(m.admin.mudarStatus(ana, "ativo", null, ids.admin)).rejects.toThrow(/documentos/);
     await m.docs.decidir(verificacaoId, true, null, ids.admin);
@@ -112,7 +123,7 @@ descrever("documentos de afiliado (Postgres real)", () => {
   });
 
   it("aponta o que não bate e o afiliado não vê os apontamentos", async () => {
-    process.env.GEMINI_API_KEY = "chave-falsa";
+    process.env.GROQ_API_KEY_SH = "chave-falsa";
     const r = leituraBoa();
     r.documentos[1].nome = "Carlos Prado";
     respostaIA = responder(r);
@@ -125,8 +136,32 @@ descrever("documentos de afiliado (Postgres real)", () => {
     expect(JSON.stringify(painel)).not.toContain("outra pessoa");
   });
 
+  it("PDF não vai para a IA e vira ponto de conferência", async () => {
+    process.env.GROQ_API_KEY_SH = "chave-falsa";
+    await m.docs.enviarDocumentos(ids.ana, envio({ arquivos: [{ slot: "identidade_frente", base64: JPG }, { slot: "endereco", base64: PDF }] }));
+    await esperar("conferir");
+    expect(pedidos).toHaveLength(1);
+    expect((await m.docs.verificacaoParaEquipe(ana)).envio!.pontos.join()).toMatch(/Comprovante de endereço: a IA não lê/);
+  });
+
+  it("só PDF: conferência manual, sem chamar a IA", async () => {
+    process.env.GROQ_API_KEY_SH = "chave-falsa";
+    await m.docs.enviarDocumentos(ids.ana, envio({ arquivos: [{ slot: "identidade_frente", base64: PDF }, { slot: "endereco", base64: PDF }] }));
+    await esperar("manual");
+    expect(pedidos).toHaveLength(0);
+  });
+
+  it("limite do Groq: espera o prazo pedido e repete o pedido", async () => {
+    process.env.GROQ_API_KEY_SH = "chave-falsa";
+    const boa = responder(leituraBoa());
+    respostaIA = (c) => (pedidos.length === 1 ? new Response("", { status: 429, headers: { "retry-after": "0" } }) : boa(c));
+    await m.docs.enviarDocumentos(ids.ana, envio());
+    await esperar("sem_inconsistencias");
+    expect(pedidos).toHaveLength(3);
+  });
+
   it("falha da IA: tenta de novo e depois entrega à equipe, sem perder o envio", async () => {
-    process.env.GEMINI_API_KEY = "chave-falsa";
+    process.env.GROQ_API_KEY_SH = "chave-falsa";
     respostaIA = () => new Response("erro com dados", { status: 500 });
     const { verificacaoId } = await m.docs.enviarDocumentos(ids.ana, envio());
     await vi.waitFor(async () => expect(await ultima()).toMatchObject({ situacao: "aguardando", tentativas: 1 }));
@@ -140,7 +175,7 @@ descrever("documentos de afiliado (Postgres real)", () => {
   });
 
   it("resposta fora do formato não vira aprovação", async () => {
-    process.env.GEMINI_API_KEY = "chave-falsa";
+    process.env.GROQ_API_KEY_SH = "chave-falsa";
     respostaIA = responder({ aprovado: true });
     await m.docs.enviarDocumentos(ids.ana, envio());
     await vi.waitFor(async () => expect((await ultima()).tentativas).toBe(1));

@@ -12,7 +12,7 @@ import {
   ROTULO_SLOT, SLOTS, slotsObrigatorios, VERSAO_CONSENTIMENTO_DOCUMENTOS, type SituacaoAnalise, type Slot, type TipoIdentidade,
 } from "../../shared/afiliadosDocumentos";
 import { AfiliadoError, auditar, cifrar, cifrarArquivo, decifrar, decifrarArquivo, exigirSchema, garantirSchemaAfiliados, linhas, segredoConfigurado, transacao } from "./base";
-import { iaConfigurada, lerDocumentos, modeloIA } from "./documentosIA";
+import { iaConfigurada, lerDocumentos, modeloIA, podeLer } from "./documentosIA";
 
 const MAX_TENTATIVAS = 3;
 
@@ -106,11 +106,14 @@ export async function analisar(verificacaoId: number): Promise<SituacaoAnalise |
       const arquivos = await linhas<{ slot: Slot; mime: string; conteudo: Buffer }>(
         sql`SELECT "slot", "mime", "conteudo" FROM "afiliadoDocumentos" WHERE "verificacaoId" = ${verificacaoId} AND "conteudo" IS NOT NULL ORDER BY "id"`);
       const abertos = arquivos.map((a) => ({ slot: a.slot, mime: a.mime, dados: decifrarArquivo(a.conteudo) }));
-      const leituras = await lerDocumentos(abertos, v.tipoIdentidade);
+      const legiveis = abertos.filter(podeLer);
+      if (!legiveis.length) return await gravar("manual", ["Os arquivos estão em um formato que a IA não lê (PDF ou imagem muito grande). Confira à mão."], null);
+      const leituras = await lerDocumentos(legiveis, v.tipoIdentidade);
       const documento = onlyDigits(decifrar(v.documentoCifrado));
-      const pontos = conferirDocumentos(leituras, abertos.map((a) => a.slot), {
+      const naoLidos = abertos.filter((a) => !podeLer(a)).map((a) => `${ROTULO_SLOT[a.slot]}: a IA não lê este arquivo (PDF ou imagem muito grande). Abra e confira.`);
+      const pontos = [...naoLidos, ...conferirDocumentos(leituras, legiveis.map((a) => a.slot), {
         nome: v.nome, cpf: documento.length === 11 ? documento : null, nascimento: decifrar(v.nascimentoCifrado), tipoIdentidade: v.tipoIdentidade,
-      }, hojeBrasilia());
+      }, hojeBrasilia())];
       return await gravar(pontos.length ? "conferir" : "sem_inconsistencias", pontos, modeloIA());
     } catch (e) {
       console.warn(`[Afiliados] análise do envio ${verificacaoId} falhou:`, e instanceof Error ? e.message : "erro");

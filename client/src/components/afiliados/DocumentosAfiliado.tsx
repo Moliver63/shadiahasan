@@ -9,7 +9,12 @@ import {
   DIAS_GUARDA_APOS_DECISAO, IDADE_MAXIMA_COMPROVANTE_DIAS, LIMITE_ARQUIVO_BYTES, LIMITE_TOTAL_BYTES, ROTULO_SLOT, slotsObrigatorios, type Slot, type TipoIdentidade,
 } from "@shared/afiliadosDocumentos";
 
-type Pronto = { base64: string; bytes: number; nome: string; previa: string | null };
+type Pronto = { base64: string; bytes: number; nome: string; previa: string | null; aviso?: string };
+
+/** Acima disto a foto é recomprimida, para a análise automática conseguir ler. */
+const ALVO_FOTO_BYTES = 2_500_000;
+
+const LIMITE_PDF_ORIGINAL_BYTES = 20 * 1024 * 1024;
 
 const lerBase64 = (b: Blob) => new Promise<string>((ok, erro) => {
   const f = new FileReader();
@@ -18,14 +23,31 @@ const lerBase64 = (b: Blob) => new Promise<string>((ok, erro) => {
   f.readAsDataURL(b);
 });
 
+const paraJpeg = async (tela: HTMLCanvasElement, nome: string, aviso?: string): Promise<Pronto> => {
+  for (const qualidade of [0.85, 0.7, 0.55]) {
+    const blob = await new Promise<Blob | null>((ok) => tela.toBlob(ok, "image/jpeg", qualidade));
+    if (blob && blob.size <= ALVO_FOTO_BYTES) return { base64: await lerBase64(blob), bytes: blob.size, nome, previa: URL.createObjectURL(blob), aviso };
+  }
+  throw new Error("Foto grande demais.");
+};
+
 /**
- * Foto vira JPEG de até 2200 px: envia rápido no celular e sai sem os dados
- * escondidos da câmera (como a localização). PDF vai como está.
+ * Tudo vira JPEG de até 2200 px: envia rápido no celular, sai sem os dados
+ * escondidos da câmera (como a localização) e a análise consegue ler. Se este
+ * aparelho não conseguir converter um PDF, ele vai como está para a equipe.
  */
 async function preparar(arquivo: File): Promise<Pronto> {
   if (arquivo.type === "application/pdf") {
-    if (arquivo.size > LIMITE_ARQUIVO_BYTES) throw new Error("PDF maior que 5 MB.");
-    return { base64: await lerBase64(arquivo), bytes: arquivo.size, nome: arquivo.name, previa: null };
+    if (arquivo.size > LIMITE_PDF_ORIGINAL_BYTES) throw new Error("PDF maior que 20 MB.");
+    try {
+      const { pdfParaImagem } = await import("@/lib/pdfParaImagem");
+      const { tela, paginas } = await pdfParaImagem(arquivo, 2200);
+      return await paraJpeg(tela, arquivo.name, paginas > 1 ? "Usamos só a primeira página. Se faltar algo, envie uma foto da outra." : undefined);
+    } catch (e) {
+      if (e instanceof Error && e.name === "PasswordException") throw new Error("Este PDF tem senha. Envie uma foto ou um PDF sem senha.");
+      if (arquivo.size > LIMITE_ARQUIVO_BYTES) throw new Error("PDF maior que 5 MB. Envie uma foto.");
+      return { base64: await lerBase64(arquivo), bytes: arquivo.size, nome: arquivo.name, previa: null };
+    }
   }
   const url = URL.createObjectURL(arquivo);
   try {
@@ -41,9 +63,7 @@ async function preparar(arquivo: File): Promise<Pronto> {
     ctx.fillStyle = "#fff";
     ctx.fillRect(0, 0, tela.width, tela.height);
     ctx.drawImage(img, 0, 0, tela.width, tela.height);
-    const blob = await new Promise<Blob | null>((ok) => tela.toBlob(ok, "image/jpeg", 0.85));
-    if (!blob || blob.size > LIMITE_ARQUIVO_BYTES) throw new Error("Foto grande demais.");
-    return { base64: await lerBase64(blob), bytes: blob.size, nome: arquivo.name, previa: URL.createObjectURL(blob) };
+    return await paraJpeg(tela, arquivo.name);
   } catch {
     throw new Error("Não foi possível abrir este arquivo. Envie uma foto (JPG ou PNG) ou um PDF.");
   } finally {
@@ -152,6 +172,7 @@ function Formulario({ motivo }: { motivo: string | null }) {
               <div className="min-w-0 flex-1">
                 <p className="font-semibold">{ROTULO_SLOT[slot]}{!obrigatorios.includes(slot) && <span className="font-normal text-[#5B6770]"> (opcional)</span>}</p>
                 <p className={`text-sm text-[#5B6770] ${a ? "truncate" : ""}`}>{a ? a.nome : AJUDA[slot]}</p>
+                {a?.aviso && <p role="status" className="text-sm font-medium text-[#8A5A12]">{a.aviso}</p>}
                 <label className="mt-1 inline-flex min-h-11 cursor-pointer items-center text-sm font-semibold text-[#23686C] underline focus-within:outline-2 focus-within:outline-[#23686C]">
                   <input type="file" className="sr-only" accept="image/*,application/pdf" aria-label={`${a ? "Trocar" : "Escolher"} arquivo: ${ROTULO_SLOT[slot]}`}
                     onChange={(e) => { void escolher(slot, e.target.files?.[0]); e.target.value = ""; }} />
@@ -165,7 +186,7 @@ function Formulario({ motivo }: { motivo: string | null }) {
       <div className={`${CARTAO} space-y-3`}>
         <p className="flex items-start gap-3 text-sm text-[#5B6770]">
           <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-[#23686C]" aria-hidden />
-          <span>Os arquivos são guardados cifrados, só a equipe abre e são apagados {DIAS_GUARDA_APOS_DECISAO} dias depois da decisão. Uma inteligência artificial do Google lê os dados para apontar o que conferir. Ela não aprova nem recusa ninguém.</span>
+          <span>Os arquivos são guardados cifrados, só a equipe abre e são apagados {DIAS_GUARDA_APOS_DECISAO} dias depois da decisão. Uma inteligência artificial operada pela empresa Groq lê os dados para apontar o que conferir. Ela não aprova nem recusa ninguém.</span>
         </p>
         <label className="flex min-h-11 items-start gap-3 text-sm font-medium">
           <input type="checkbox" className="mt-0.5 h-5 w-5 shrink-0 accent-[#23686C]" checked={aceito} onChange={(e) => setAceito(e.target.checked)} />

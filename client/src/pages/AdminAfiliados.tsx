@@ -90,7 +90,7 @@ function Visao() {
       {d && (
         <div className="space-y-5">
           {!d.segredoConfigurado && <p className="rounded-lg bg-amber-100 p-3 text-sm text-amber-900">Falta a variável AFILIADOS_SEGREDO no servidor. Sem ela o programa não pode ser ligado.</p>}
-          {!d.iaConfigurada && <p className="rounded-lg bg-amber-100 p-3 text-sm text-amber-900">Falta a variável GEMINI_API_KEY no servidor. Os documentos são recebidos e a conferência é manual.</p>}
+          {!d.iaConfigurada && <p className="rounded-lg bg-amber-100 p-3 text-sm text-amber-900">Falta a variável GROQ_API_KEY_SH no servidor. Os documentos são recebidos e a conferência é manual.</p>}
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             {[["Receita por afiliados", formatarReais(d.receitaCents)], ["Vendas válidas", d.vendas], ["Comissões pendentes", formatarReais(d.pendentesCents)], ["Liberadas a pagar", formatarReais(d.saldoCents)], ["Já pagas", formatarReais(d.pagasCents)], ["Afiliados ativos", d.ativos], ["Aguardando aprovação", d.aguardando], ["Saques em aberto", d.saquesAbertos], ["Documentos para conferir", d.documentosAbertos]].map(([r, v]) => (
               <Card key={String(r)}><CardContent className="p-4"><p className="text-sm text-muted-foreground">{r}</p><p className="text-2xl font-semibold">{v}</p></CardContent></Card>

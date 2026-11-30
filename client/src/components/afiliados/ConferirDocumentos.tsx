@@ -48,7 +48,7 @@ export function ConferirDocumentos({ afiliadoId }: { afiliadoId: number }) {
         <h3 className="font-medium">Documentos</h3>
         {envio && <Selo status={envio.decisao ?? envio.situacao} rotulo={envio.apagadoEm ? "Arquivos apagados" : envio.decisao === "aceito" ? "Aceitos" : envio.decisao === "recusado" ? "Novo envio pedido" : ROTULO_ANALISE[envio.situacao]} />}
       </div>
-      {!q.data?.iaLigada && <p className="rounded-md bg-amber-100 p-2 text-sm text-amber-900">Análise automática desligada: falta a variável GEMINI_API_KEY no servidor. A conferência é manual.</p>}
+      {!q.data?.iaLigada && <p className="rounded-md bg-amber-100 p-2 text-sm text-amber-900">Análise automática desligada: falta a variável GROQ_API_KEY_SH no servidor. A conferência é manual.</p>}
       {!envio ? <p className="text-sm text-muted-foreground">Nenhum documento enviado.</p> : (
         <>
           <p className="text-sm text-muted-foreground">

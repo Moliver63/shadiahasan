@@ -96,7 +96,7 @@ export default function PublicHeader({
             alt={logoAlt}
             width={640}
             height={523}
-            className="h-[clamp(3rem,1.6rem+4.4vw,6.5rem)] w-auto transition-opacity duration-200"
+            className="h-[clamp(3rem,1.6rem+4.4vw,8rem)] w-auto transition-opacity duration-200"
           />
         </Link>
 

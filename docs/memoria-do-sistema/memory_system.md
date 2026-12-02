@@ -1000,3 +1000,5 @@ Pendente: confirmar um envio aceito pelo Resend em produção; `EMAIL_AVISOS_ADM
 **Conferido:** build de produção, 6+6 páginas em 360, 768, 1024, 1280 e 1920 px, sem rolagem lateral. Não conferido em aparelho real.
 
 **Como reverter:** reverter o commit; os arquivos `logo.png` originais não foram alterados.
+
+**Revisão da logo (02/12/2026, branch `fix/logo-revisao`):** limite do cabeçalho subiu de 6,5 para 8 rem (telas acima de ~2300 px de largura, como o PC do Michel com 2844 px úteis). `favicon-16x16.png`, `favicon-32x32.png`, `favicon.ico` e `apple-touch-icon.png` agora usam só a árvore (o texto da logo ficava ilegível em 16 e 32 px), com fundo branco arredondado para aparecer em abas escuras. `favicon-192/512` (ícone do app, árvore dourada) e `og-image.jpg` não mudaram. Reverter: reverter o commit.

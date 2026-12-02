@@ -576,10 +576,20 @@ body[data-scroll-locked] .chat-flutuante {
   display: none;
 }
 
-/* Página de venda no celular: avatar menor, para cobrir menos do conteúdo */
+/* Celular: o avatar de ajuda é pequeno, para não cobrir texto nem campos (na venda, um pouco maior para ser tocado) */
 @media (max-width: 767px) {
   html[data-barra-compra] .chat-flutuante .assistant-avatar img {
-    width: 4rem;
-    height: 4rem;
+    width: 3.5rem;
+    height: 3.5rem;
+  }
+}
+
+/* Telas de toque: links soltos (rodapé, login, cadastro) com área de toque de 44 px */
+@media (pointer: coarse) {
+  footer a,
+  .alvo-toque {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
   }
 }

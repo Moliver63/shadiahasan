@@ -182,7 +182,7 @@ export default function CompraAguardando() {
 
   return (
     <Moldura>
-      <p className="text-center text-[11px] font-medium uppercase tracking-[0.3em] text-[#a8743c]">Falta só o pagamento</p>
+      <p className="text-center text-xs font-medium uppercase tracking-[0.3em] text-[#a8743c]">Falta só o pagamento</p>
       <h1 className="mt-2 text-center font-serif text-3xl leading-tight">
         {dados.pix ? `Pague com Pix e ${item.abre}` : `Pague e ${item.abre}`}
       </h1>

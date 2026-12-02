@@ -1,10 +1,14 @@
 import { useState, useEffect } from "react";
+import { useLocation } from "wouter";
 import { trpc } from "@/lib/trpc";
 import { safeLocalStorageGet } from "@/lib/safeStorage";
 import { MessageCircle, X } from "lucide-react";
 import { trackWhatsApp } from "@/components/Analytics";
 
 // Mensagens rotativas alinhadas ao propósito do site e da Shadia
+// Telas com formulário: no celular o ajuda vira uma aba na lateral, para não cobrir os campos
+const ROTAS_COM_FORMULARIO = ["/contact", "/signup", "/login", "/forgot-password", "/reset-password", "/verify-email", "/afiliados", "/edit-profile"];
+
 const MESSAGES = [
   "Precisa conversar agora? Estou aqui para você 💬",
   "Pronta para sua transformação? Vamos começar juntos ✨",
@@ -20,6 +24,9 @@ export function ShadiaAssistantChat() {
   const [shouldShake, setShouldShake] = useState(false);
   const [hasConsent, setHasConsent] = useState(false);
   const [isExpanded, setIsExpanded] = useState(false);
+
+  const [rota] = useLocation();
+  const emFormulario = ROTAS_COM_FORMULARIO.some((r) => rota === r || rota.startsWith(r + "/"));
 
   // Check if user is logged in
   const { data: user } = trpc.auth.me.useQuery();
@@ -115,32 +122,34 @@ export function ShadiaAssistantChat() {
     return null;
   }
 
-  // Render collapsed tab for logged-in users
-  if (isLoggedIn && !isExpanded) {
-    return (
-      <button
-        onClick={handleClick}
-        className="chat-flutuante fixed right-0 top-1/2 -translate-y-1/2 z-[9999] bg-gradient-to-r from-purple-500 to-pink-500 text-white px-3 py-6 rounded-l-lg shadow-lg hover:shadow-xl transition-all hover:px-4 group"
-        aria-label="Abrir ajuda"
-      >
-        <div className="flex flex-col items-center gap-2">
-          <MessageCircle className="w-5 h-5" />
-          <div className="writing-mode-vertical text-sm font-semibold tracking-wider">
-            AJUDA
-          </div>
+  const aba = (extra = "") => (
+    <button
+      onClick={handleClick}
+      className={`chat-flutuante fixed right-0 top-1/2 -translate-y-1/2 z-[9999] bg-gradient-to-r from-purple-500 to-pink-500 text-white px-3 py-6 rounded-l-lg shadow-lg hover:shadow-xl transition-all hover:px-4 group ${extra}`}
+      aria-label="Abrir ajuda"
+    >
+      <div className="flex flex-col items-center gap-2">
+        <MessageCircle className="w-5 h-5" />
+        <div className="writing-mode-vertical text-sm font-semibold tracking-wider">
+          AJUDA
         </div>
-        
-        {/* Glow effect */}
-        <div className="absolute inset-0 rounded-l-lg bg-gradient-to-r from-purple-400 to-pink-400 opacity-0 group-hover:opacity-30 blur-md transition-opacity" />
-      </button>
-    );
-  }
+      </div>
+
+      {/* Glow effect */}
+      <div className="absolute inset-0 rounded-l-lg bg-gradient-to-r from-purple-400 to-pink-400 opacity-0 group-hover:opacity-30 blur-md transition-opacity" />
+    </button>
+  );
+
+  // Aba lateral: quem já entrou no site, ou o celular em telas com formulário
+  if (isLoggedIn && !isExpanded) return aba();
 
   // Render full avatar (for non-logged-in users or when expanded)
   return (
-    // A caixa não recebe toque: só o avatar e o botão de recolher. Assim as áreas
-    // vazias em volta do balão não engolem o toque no que está atrás.
-    <div className="chat-flutuante pointer-events-none fixed bottom-[calc(var(--barra-compra,0px)+0.75rem)] right-3 md:bottom-[calc(var(--barra-compra,0px)+1.25rem)] md:right-5 z-[9999] flex flex-col items-end gap-2 md:gap-3">
+    <>
+    {emFormulario && aba("md:hidden")}
+    {/* A caixa não recebe toque: só o avatar e o botão de recolher. Assim as áreas
+        vazias em volta do balão não engolem o toque no que está atrás. */}
+    <div className={`chat-flutuante pointer-events-none fixed bottom-[calc(var(--barra-compra,0px)+0.75rem)] right-3 md:bottom-[calc(var(--barra-compra,0px)+1.25rem)] md:right-5 z-[9999] flex flex-col items-end gap-2 md:gap-3 ${emFormulario ? "max-md:hidden" : ""}`}>
       {/* Chat Bubble with rotating messages - positioned above avatar */}
       {(showBubble || isExpanded) && (
         <div className="chat-bubble animate-fade-up max-w-[200px] md:max-w-xs mb-1 md:mb-2 relative">
@@ -170,18 +179,19 @@ export function ShadiaAssistantChat() {
         aria-label="Conversar com Shadia"
       >
         {/* Glow effect - intensified, smaller on mobile */}
-        <div className="absolute inset-0 rounded-full bg-gradient-to-r from-purple-400 to-pink-400 opacity-50 md:opacity-60 blur-lg md:blur-xl animate-glow-pulse" />
+        <div className="absolute inset-0 rounded-full bg-gradient-to-r from-purple-400 to-pink-400 opacity-40 md:opacity-60 blur-md md:blur-xl animate-glow-pulse" />
         
-        {/* Avatar image - responsive: 100px mobile, 160px desktop */}
+        {/* Avatar image - responsive: 64px mobile, 160px desktop */}
         <img
           src="https://files.manuscdn.com/user_upload_by_module/session_file/310519663117104978/hrDldTDQHHqwXNHA.png"
           alt="Shadia"
-          className="relative w-24 h-24 md:w-40 md:h-40 rounded-full object-cover shadow-xl md:shadow-2xl border-2 md:border-4 border-white animate-bounce-subtle"
+          className="relative w-16 h-16 md:w-40 md:h-40 rounded-full object-cover shadow-xl md:shadow-2xl border-2 md:border-4 border-white animate-bounce-subtle"
         />
 
         {/* Online indicator - responsive */}
-        <div className="absolute bottom-1 right-1 md:bottom-2 md:right-2 w-4 h-4 md:w-6 md:h-6 bg-green-500 rounded-full border-2 border-white animate-pulse" />
+        <div className="absolute bottom-0 right-0 md:bottom-2 md:right-2 w-3.5 h-3.5 md:w-6 md:h-6 bg-green-500 rounded-full border-2 border-white animate-pulse" />
       </button>
     </div>
+    </>
   );
 }

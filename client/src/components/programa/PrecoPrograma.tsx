@@ -24,7 +24,7 @@ export default function PrecoPrograma({ priceCents, originalPriceCents, tamanho 
           {formatarReais(priceCents)}
         </span>
         {desconto !== null ? (
-          <span className={cn("rounded-full bg-emerald-100 text-emerald-800 font-medium", grande ? "px-2.5 py-0.5 text-xs" : "px-2 py-0.5 text-[11px]")}>
+          <span className={cn("rounded-full bg-emerald-100 text-emerald-800 font-medium", grande ? "px-2.5 py-0.5 text-xs" : "px-2 py-0.5 text-xs")}>
             {desconto}% off
           </span>
         ) : null}

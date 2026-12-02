@@ -288,21 +288,17 @@ export default function Signup() {
         <div className="text-center mt-6 text-sm text-muted-foreground">
           <p>
             Já tem uma conta?{" "}
-            <Link href="/login">
-              <a className="text-purple-600 font-semibold hover:underline">
-                Fazer login
-              </a>
+            <Link href="/login" className="alvo-toque text-purple-600 font-semibold hover:underline">
+              Fazer login
             </Link>
           </p>
         </div>
 
         {/* Back to Home */}
         <div className="text-center mt-4">
-          <Link href="/">
-            <a className="text-sm text-muted-foreground hover:text-purple-600 transition">
+          <Link href="/" className="alvo-toque text-sm text-muted-foreground hover:text-purple-600 transition">
               ← Voltar para o site
-            </a>
-          </Link>
+            </Link>
         </div>
       </div>
     </div>

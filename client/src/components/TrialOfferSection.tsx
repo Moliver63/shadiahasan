@@ -170,7 +170,7 @@ export default function TrialOfferSection() {
           tema"; 5) garantias perto da compra. Um preço grande e um botão só.
         */}
         <div className="max-w-2xl space-y-3">
-          <p className="text-[11px] font-medium uppercase tracking-[0.3em] text-[#d9b27c]">Teste de 1 aula</p>
+          <p className="text-xs font-medium uppercase tracking-[0.3em] text-[#d9b27c]">Teste de 1 aula</p>
           <h2 className="font-serif text-3xl leading-tight sm:text-4xl md:text-5xl">
             Experimente uma aula
             <span className="block italic text-[#e8c48f]">por {price}</span>
@@ -202,7 +202,7 @@ export default function TrialOfferSection() {
         {/* Uma aula de entrada por curso */}
         {canBuy && (
         <div id="aulas-de-entrada" className="mt-14 scroll-mt-24">
-          <p className="mb-5 text-[11px] font-medium uppercase tracking-[0.3em] text-[#d9b27c]">Escolha o seu tema</p>
+          <p className="mb-5 text-xs font-medium uppercase tracking-[0.3em] text-[#d9b27c]">Escolha o seu tema</p>
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
             {entries.map((entry) => (
               <button
@@ -224,7 +224,7 @@ export default function TrialOfferSection() {
                       <PlayCircle className="h-10 w-10 text-[#d9b27c]/60" />
                     </div>
                   )}
-                  <span className="absolute left-3 top-3 inline-flex items-center gap-1 rounded-full bg-[#1d1410]/80 px-3 py-1 text-[11px] uppercase tracking-wider text-[#e8c48f]">
+                  <span className="absolute left-3 top-3 inline-flex items-center gap-1 rounded-full bg-[#1d1410]/80 px-3 py-1 text-xs uppercase tracking-wider text-[#e8c48f]">
                     <Lock className="h-3 w-3" /> {price}
                   </span>
                 </div>

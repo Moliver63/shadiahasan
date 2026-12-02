@@ -73,7 +73,7 @@ export default function ConviteShadiaVideo({
       </div>
 
       <div className="space-y-4 text-center md:text-left">
-        <p className="text-[11px] font-medium uppercase tracking-[0.3em] text-[#d9b27c]">Um convite da Shadia</p>
+        <p className="text-xs font-medium uppercase tracking-[0.3em] text-[#d9b27c]">Um convite da Shadia</p>
         <p className="font-serif text-2xl leading-snug sm:text-3xl">
           Você não precisa adquirir o curso inteiro
           <span className="block italic text-[#e8c48f]">para começar.</span>

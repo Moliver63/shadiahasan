@@ -260,7 +260,7 @@ export default function Login() {
 
             {/* Forgot Password Link */}
             <div className="text-right">
-              <Link href="/forgot-password" className="text-sm font-medium text-purple-700 hover:underline">
+              <Link href="/forgot-password" className="alvo-toque text-sm font-medium text-purple-700 hover:underline">
                 Esqueceu sua senha?
               </Link>
             </div>
@@ -306,21 +306,17 @@ export default function Login() {
         <div className="text-center mt-6 text-sm text-gray-700">
           <p>
             Primeira vez aqui?{" "}
-            <Link href="/signup">
-              <a className="text-purple-700 font-semibold hover:underline">
-                Criar conta gratuita
-              </a>
+            <Link href="/signup" className="alvo-toque text-purple-700 font-semibold hover:underline">
+              Criar conta gratuita
             </Link>
           </p>
         </div>
 
         {/* Back to Home */}
         <div className="text-center mt-4">
-          <Link href="/">
-            <a className="text-sm text-gray-600 hover:text-purple-700 transition">
+          <Link href="/" className="alvo-toque text-sm text-gray-600 hover:text-purple-700 transition">
               ← Voltar para o site
-            </a>
-          </Link>
+            </Link>
         </div>
       </div>
     </div>

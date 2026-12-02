@@ -98,7 +98,7 @@ export default function ModeloComercialCard() {
                   ativo ? "border-primary bg-primary/5 ring-2 ring-primary" : "hover:border-primary/50",
                 )}
               >
-                {ativo && <span className="absolute right-3 top-3 inline-flex items-center gap-1 rounded-full bg-primary px-2 py-0.5 text-[11px] font-medium text-primary-foreground"><Check className="h-3 w-3" />Ativo</span>}
+                {ativo && <span className="absolute right-3 top-3 inline-flex items-center gap-1 rounded-full bg-primary px-2 py-0.5 text-xs font-medium text-primary-foreground"><Check className="h-3 w-3" />Ativo</span>}
                 <Icone className={cn("h-5 w-5 mb-2", ativo ? "text-primary" : "text-muted-foreground")} />
                 <p className="font-medium">{titulo}</p>
                 <p className="text-sm text-muted-foreground mt-1">{texto}</p>

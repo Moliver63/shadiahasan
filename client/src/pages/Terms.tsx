@@ -11,7 +11,7 @@ export default function Terms() {
       <header className="border-b bg-white/80 backdrop-blur-sm sticky top-0 z-50">
         <div className="container mx-auto px-4 py-4 flex items-center justify-between">
           <Link href="/">
-            <SiteLogo className="h-36 w-auto cursor-pointer" />
+            <SiteLogo className="h-[clamp(3.5rem,2.5rem+4vw,6rem)] cursor-pointer" />
           </Link>
           <Link href="/" className="text-sm font-medium hover:text-primary transition-colors">
             Voltar para Home

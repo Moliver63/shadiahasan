@@ -62,9 +62,9 @@ export default function Contact() {
 
       {/* Contato */}
       <section className="container py-20">
-        <div className="grid lg:grid-cols-2 gap-12">
+        <div className="grid grid-cols-1 gap-12 lg:grid-cols-2">
           {/* Formulário */}
-          <div>
+          <div className="min-w-0">
             <Card>
               <CardHeader>
                 <CardTitle className="text-2xl">Agende sua Sessão</CardTitle>
@@ -154,7 +154,7 @@ export default function Contact() {
           </div>
 
           {/* Informações de Contato */}
-          <div className="space-y-6">
+          <div className="min-w-0 space-y-6">
             <Card>
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">

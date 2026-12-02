@@ -10,13 +10,15 @@ interface SiteLogoProps {
 
 export default function SiteLogo({ className, href, onClick }: SiteLogoProps) {
   const { theme } = useTheme();
-  const src = theme === "dark" ? "/logo-white.png" : "/logo.png";
+  const src = theme === "dark" ? "/logo-site-white.png" : "/logo-site.png";
 
   const img = (
     <img
       src={src}
       alt="Shadia Hasan - Psicologia & Desenvolvimento Humano"
-      className={cn("transition-opacity duration-200", className)}
+      width={640}
+      height={523}
+      className={cn("w-auto transition-opacity duration-200", className)}
     />
   );
 

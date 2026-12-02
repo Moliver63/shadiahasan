@@ -115,9 +115,11 @@ export default function Login() {
         <div className="text-center mb-8">
           <Link href="/">
             <img
-              src="/logo.png"
+              src="/logo-site.png"
               alt="Shadia Hasan - Psicologia & Desenvolvimento Humano"
-              className="h-32 mx-auto mb-4 cursor-pointer hover:opacity-90 transition"
+              width={640}
+              height={523}
+              className="h-[clamp(4rem,3rem+5vw,7rem)] w-auto mx-auto mb-4 cursor-pointer hover:opacity-90 transition"
             />
           </Link>
           <h1 className="text-3xl font-bold bg-gradient-to-r from-purple-600 to-pink-600 bg-clip-text text-transparent">

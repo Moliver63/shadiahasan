@@ -43,7 +43,7 @@ export default function VerifyEmail() {
     <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-purple-100 via-pink-50 to-white">
       <div className="w-full max-w-md">
         <div className="text-center mb-8">
-          <Link href="/"><SiteLogo className="h-32 mx-auto mb-4 cursor-pointer hover:opacity-90 transition" /></Link>
+          <Link href="/"><SiteLogo className="h-[clamp(4rem,3rem+5vw,7rem)] mx-auto mb-4 cursor-pointer hover:opacity-90 transition" /></Link>
         </div>
 
         <div className="bg-white rounded-2xl shadow-xl p-8 border border-purple-100 text-center">

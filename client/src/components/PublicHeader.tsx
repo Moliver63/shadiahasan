@@ -92,9 +92,11 @@ export default function PublicHeader({
       <div className="container flex items-center justify-between gap-3 py-3 sm:py-4">
         <Link href="/" onClick={() => setOpen(false)}>
           <img
-            src={theme === "dark" ? "/logo-white.png" : "/logo.png"}
+            src={theme === "dark" ? "/logo-site-white.png" : "/logo-site.png"}
             alt={logoAlt}
-            className="h-14 w-auto sm:h-16 md:h-20 lg:h-24 xl:h-28 transition-opacity duration-200"
+            width={640}
+            height={523}
+            className="h-[clamp(3rem,1.6rem+4.4vw,6.5rem)] w-auto transition-opacity duration-200"
           />
         </Link>
 

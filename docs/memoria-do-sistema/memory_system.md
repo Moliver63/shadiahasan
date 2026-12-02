@@ -991,3 +991,12 @@ Pendente: confirmar um envio aceito pelo Resend em produção; `EMAIL_AVISOS_ADM
 
 **Como reverter:** desmarcar "Exigir documentos" em Regras tira a exigência. Para tirar o código, reverter o merge; as tabelas podem ficar (apagar o conteúdo pelo botão "Apagar arquivos agora").
 
+## Logo responsiva (02/12/2026) — branch `fix/logo-responsiva`
+
+**Por quê:** a logo aparecia pequena no PC. O `logo.png` é 1500x1500 com cerca de 40% de margem transparente, então a altura visível era só ~56% da altura da imagem.
+
+**O que mudou:** `client/public/logo-site.png` e `logo-site-white.png` (recortados, 640x523) para a interface; `logo.png` continua para e-mail, dados estruturados e ícones. Altura fluida com `clamp()`: cabeçalho público de 48 a 104 px, telas de entrada de 64 a 112 px. Largura e altura declaradas no `<img>` (sem salto de layout). Corrigida rolagem lateral de 32 px na página de contato em 360 px (`min-w-0` nas colunas do grid).
+
+**Conferido:** build de produção, 6+6 páginas em 360, 768, 1024, 1280 e 1920 px, sem rolagem lateral. Não conferido em aparelho real.
+
+**Como reverter:** reverter o commit; os arquivos `logo.png` originais não foram alterados.

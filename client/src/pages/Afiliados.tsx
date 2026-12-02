@@ -218,7 +218,7 @@ function Cadastro({ ligado }: { ligado: boolean }) {
   return (
     <section id="cadastro" className="flex flex-wrap gap-10 bg-[#0B3354] px-[6%] py-16 text-white">
       <div className="flex flex-[1_1_280px] flex-col gap-4">
-        <img src="/logo-white.png" alt="" className="w-36" />
+        <img src="/logo-site-white.png" alt="" width={640} height={523} className="w-32 sm:w-40" />
         <h2 className={`${SERIF} text-3xl font-semibold leading-tight md:text-[40px]`}>Faça seu cadastro de afiliado</h2>
         <p className="text-[#DCE6EE]">O cadastro usa a sua conta do site. Depois do cadastro, o painel pede um documento com foto e um comprovante de endereço. Os dados para pagamento só são pedidos no primeiro saque.</p>
       </div>

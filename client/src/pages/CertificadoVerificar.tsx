@@ -42,7 +42,7 @@ export default function CertificadoVerificar() {
     <div className="min-h-screen bg-background">
       <header className="border-b bg-card">
         <div className="container flex items-center justify-between py-3">
-          <Link href="/"><SiteLogo className="h-16 cursor-pointer" /></Link>
+          <Link href="/"><SiteLogo className="h-[clamp(2.75rem,2rem+2vw,4rem)] cursor-pointer" /></Link>
           <Button asChild variant="ghost" size="sm"><Link href="/">Ir para o site</Link></Button>
         </div>
       </header>

@@ -24,7 +24,7 @@ export function Cabecalho({ children }: { children?: ReactNode }) {
   return (
     <header className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E3DDD3] bg-white px-[6%] py-3">
       <Link href="/" aria-label="Página inicial">
-        <img src="/logo.png" alt="Shadia Hasan, Psicologia e Desenvolvimento Humano" className="h-14 w-auto" />
+        <img src="/logo-site.png" alt="Shadia Hasan, Psicologia e Desenvolvimento Humano" width={640} height={523} className="h-[clamp(3rem,2.4rem+2.4vw,5rem)] w-auto" />
       </Link>
       <nav className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-[#23686C]">{children}</nav>
     </header>

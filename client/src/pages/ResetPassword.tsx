@@ -64,7 +64,7 @@ export default function ResetPassword() {
         <div className="w-full max-w-md">
           <div className="text-center mb-8">
             <Link href="/">
-              <SiteLogo className="h-32 mx-auto mb-4 cursor-pointer hover:opacity-90 transition" />
+              <SiteLogo className="h-[clamp(4rem,3rem+5vw,7rem)] mx-auto mb-4 cursor-pointer hover:opacity-90 transition" />
             </Link>
           </div>
 
@@ -95,7 +95,7 @@ export default function ResetPassword() {
         {/* Logo */}
         <div className="text-center mb-8">
           <Link href="/">
-            <SiteLogo className="h-32 mx-auto mb-4 cursor-pointer hover:opacity-90 transition" />
+            <SiteLogo className="h-[clamp(4rem,3rem+5vw,7rem)] mx-auto mb-4 cursor-pointer hover:opacity-90 transition" />
           </Link>
           <h1 className="text-3xl font-bold bg-gradient-to-r from-purple-600 to-pink-600 bg-clip-text text-transparent">
             Nova Senha

@@ -1,7 +1,7 @@
 /** /afiliados — apresentação do programa, simulador e cadastro. */
 import { useEffect, useState } from "react";
 import { Link } from "wouter";
-import { BookOpen, Check, Link2, UserRound, Wallet } from "lucide-react";
+import { Check, Link2, Megaphone, UserRound, Wallet } from "lucide-react";
 import { toast } from "sonner";
 import type { inferRouterOutputs } from "@trpc/server";
 import type { AppRouter } from "../../../server/routers";
@@ -66,15 +66,17 @@ function Conteudo({ data }: { data: Publico }) {
   const pct = data.percentual;
   const minimo = formatarReais(data.saqueMinimoCents);
   const passos = [
-    { icone: UserRound, texto: "Realize seu cadastro gratuitamente." },
-    { icone: BookOpen, texto: "Escolha os cursos que deseja divulgar." },
-    { icone: Link2, texto: "Compartilhe seu link exclusivo." },
-    { icone: Wallet, texto: `Receba ${pct}% por cada venda válida.` },
+    { icone: UserRound, titulo: "Cadastro e aprovação", texto: data.aprovacao === "manual" ? "Faça o cadastro gratuito. Cada cadastro é analisado antes da liberação do seu link." : "Faça o cadastro gratuito. Com o e-mail confirmado, o link é liberado na hora." },
+    { icone: Link2, titulo: "Link individual", texto: "Você recebe um link só seu, que identifica as vendas indicadas por você." },
+    { icone: Megaphone, titulo: "Divulgação", texto: "Indique os cursos para o seu público, com textos próprios, identificando o conteúdo como publicidade." },
+    { icone: Wallet, titulo: "Comissão por venda válida", texto: `Você recebe ${pct}% sobre o valor pago em cada venda válida.` },
   ];
-  const beneficios = ["Cadastro gratuito", `Comissão de ${pct}% por venda`, "Links exclusivos e rastreáveis", "Acompanhamento de resultados", "Materiais de divulgação disponíveis", "Flexibilidade para divulgar nas redes sociais", "Transparência nas comissões e pagamentos"];
+  // Exemplo com um curso real da lista, no preço e na comissão que o servidor já devolve
+  const exemplo = data.cursos[0];
+  const beneficios = ["Cadastro gratuito", `Comissão de ${pct}% por venda`, "Links exclusivos e rastreáveis", "Acompanhamento de resultados", "Flexibilidade para divulgar nas redes sociais", "Transparência nas comissões e pagamentos"];
   const duvidas: Array<[string, string]> = [
     ["Como faço o cadastro?", `É gratuito. Entre com sua conta do site (ou crie uma), informe seus dados e aceite os termos. ${data.aprovacao === "manual" ? "Cada cadastro é analisado antes da liberação dos links." : "Com o e-mail confirmado, os links são liberados na hora."}`],
-    ["Como posso divulgar?", "Nas suas redes, com os materiais oficiais ou textos próprios. Identifique o conteúdo como publicidade. Não é permitido prometer resultado terapêutico, anunciar em busca usando o nome da Shadia ou enviar mensagens não solicitadas."],
+    ["Como posso divulgar?", "Nas suas redes, com textos próprios. Identifique o conteúdo como publicidade. Não é permitido prometer resultado terapêutico, anunciar em busca usando o nome da Shadia ou enviar mensagens não solicitadas."],
     ["Como a venda é identificada?", `Pelo seu link. Vale o último link de afiliado clicado nos ${data.janelaDias} dias anteriores à compra, no mesmo navegador. Se a pessoa não aceitar os cookies de análise, a indicação vale apenas durante a visita.`],
     ["Quando a comissão é liberada?", `${data.diasLiberacao} dias depois da confirmação do pagamento. No cartão, também é preciso que o valor já tenha sido recebido.`],
     ["E se houver cancelamento ou reembolso?", "A comissão é cancelada. Se já tiver sido paga, o valor é descontado das próximas. No reembolso parcial, a comissão diminui na mesma proporção."],
@@ -89,8 +91,8 @@ function Conteudo({ data }: { data: Publico }) {
       <section className="grid bg-[#0B3354] text-white lg:grid-cols-[1.1fr_1fr]">
         <div className="flex min-w-0 flex-col justify-center gap-6 px-[6%] py-14 md:py-20">
           <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#E8C98A]">Programa de afiliados</p>
-          <h1 className={`${SERIF} text-balance text-4xl font-semibold leading-[1.1] md:text-[54px]`}>Compartilhe conhecimento. Transforme vidas. Ganhe por cada indicação.</h1>
-          <p className="max-w-xl text-lg text-[#DCE6EE]">Faça parte do programa de afiliados da Shadia Hasan e receba {pct}% de comissão por cada curso adquirido através do seu link exclusivo.</p>
+          <h1 className={`${SERIF} text-balance text-4xl font-semibold leading-[1.1] md:text-[54px]`}>Indique os cursos da Shadia para quem acompanha seu conteúdo</h1>
+          <p className="max-w-xl text-lg text-[#DCE6EE]">Se você cria conteúdo ou lidera uma comunidade de autoconhecimento, indique os cursos com seu link e receba {pct}% por venda válida.</p>
           <div className="flex flex-wrap gap-3">
             <a href="#cadastro" className={`${BOTAO} bg-[#E8C98A] font-bold text-[#0B3354] hover:bg-[#f0d6a2]`}>Quero ser afiliado</a>
             <Link href="/afiliados/painel" className={`${BOTAO} border border-white text-white hover:bg-white/10`}>Já sou afiliado</Link>
@@ -109,10 +111,16 @@ function Conteudo({ data }: { data: Publico }) {
           {passos.map((p, i) => (
             <li key={p.texto} className={`${CARTAO} flex flex-col gap-3`}>
               <p.icone className="h-8 w-8 text-[#23686C]" strokeWidth={1.5} aria-hidden />
-              <strong>{i + 1}. {p.texto}</strong>
+              <strong>{i + 1}. {p.titulo}</strong>
+              <span className="text-sm text-[#5B6770]">{p.texto}</span>
             </li>
           ))}
         </ol>
+        {exemplo && (
+          <p className="rounded-2xl border border-[#23686C]/30 bg-white px-6 py-4">
+            <strong>Exemplo:</strong> {exemplo.title} custa {formatarReais(exemplo.priceCents)}. Em uma venda válida paga sem desconto, sua comissão é de {formatarReais(exemplo.comissaoCents)} ({pct}%). Descontos, cancelamentos e reembolsos mudam ou cancelam o valor.
+          </p>
+        )}
         <ul className="grid gap-x-6 gap-y-3 rounded-2xl bg-[#E6EFEE] p-6 sm:grid-cols-2 lg:grid-cols-3">
           {beneficios.map((b) => (
             <li key={b} className="flex items-start gap-2"><Check className="mt-1 h-4 w-4 shrink-0 text-[#23686C]" aria-hidden />{b}.</li>

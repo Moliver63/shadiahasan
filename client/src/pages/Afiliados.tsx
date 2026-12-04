@@ -8,6 +8,8 @@ import type { AppRouter } from "../../../server/routers";
 import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { SEOHead } from "@/components/SEOHead";
+import { trackLead } from "@/components/Analytics";
+import { atribuicaoAtual } from "@/lib/metaAttribution";
 import { BOTAO, BOTAO_CHEIO, BOTAO_CLARO, BOTAO_VERDE, Cabecalho, CAMPO, Carregando, CARTAO, Falha, Fonte, SERIF, Vazio } from "@/components/afiliados/marca";
 import { formatarReais } from "@shared/comercial";
 import { valorDaComissao } from "@shared/afiliados";
@@ -28,7 +30,7 @@ export default function Afiliados() {
   return (
     <div className="min-h-screen bg-[#F5F2EC] text-[#24303A]">
       <Fonte />
-      <SEOHead title="Programa de afiliados" description="Divulgue os cursos da Shadia Hasan com o seu link exclusivo e receba comissão por cada venda válida." noindex={!data?.ligado} />
+      <SEOHead title="Programa de afiliados" description="Para quem cria conteúdo ou já divulga produtos digitais: indique os cursos de autoconhecimento da psicóloga Shadia Hasan e receba 20% por venda válida." noindex={!data?.ligado} />
       <Cabecalho>
         {data && (data.ligado || admin) && (
           <>
@@ -66,22 +68,24 @@ function Conteudo({ data }: { data: Publico }) {
   const pct = data.percentual;
   const minimo = formatarReais(data.saqueMinimoCents);
   const passos = [
-    { icone: UserRound, titulo: "Cadastro e aprovação", texto: data.aprovacao === "manual" ? "Faça o cadastro gratuito. Cada cadastro é analisado antes da liberação do seu link." : "Faça o cadastro gratuito. Com o e-mail confirmado, o link é liberado na hora." },
+    { icone: UserRound, titulo: "Cadastro e aprovação", texto: data.aprovacao === "manual" ? "O cadastro é gratuito. A equipe confere seus dados e documentos e, se estiver tudo certo, libera o seu link." : "Faça o cadastro gratuito. Com o e-mail confirmado, o link é liberado na hora." },
     { icone: Link2, titulo: "Link individual", texto: "Você recebe um link só seu, que identifica as vendas indicadas por você." },
     { icone: Megaphone, titulo: "Divulgação", texto: "Indique os cursos para o seu público, com textos próprios, identificando o conteúdo como publicidade." },
-    { icone: Wallet, titulo: "Comissão por venda válida", texto: `Você recebe ${pct}% sobre o valor pago em cada venda válida.` },
+    { icone: Wallet, titulo: "Comissão por venda válida", texto: `Você recebe ${pct}% do valor pago em cada venda válida. A comissão é liberada ${data.diasLiberacao} dias após o pagamento e o saque sai por Pix a partir de ${minimo}.` },
   ];
   // Exemplo com um curso real da lista, no preço e na comissão que o servidor já devolve
   const exemplo = data.cursos[0];
-  const beneficios = ["Cadastro gratuito", `Comissão de ${pct}% por venda`, "Links exclusivos e rastreáveis", "Acompanhamento de resultados", "Flexibilidade para divulgar nas redes sociais", "Transparência nas comissões e pagamentos"];
+  // Vendas desse curso para chegar ao saque mínimo (R$ 11,40 e R$ 50 → 5 vendas)
+  const vendasParaSaque = exemplo && exemplo.comissaoCents > 0 ? Math.ceil(data.saqueMinimoCents / exemplo.comissaoCents) : 0;
+  const beneficios = ["Cadastro gratuito", `Comissão de ${pct}% por venda`, "Links exclusivos e rastreáveis", "Acompanhamento de resultados", "Divulgação nas suas redes, com textos próprios", "Transparência nas comissões e pagamentos"];
   const duvidas: Array<[string, string]> = [
-    ["Como faço o cadastro?", `É gratuito. Entre com sua conta do site (ou crie uma), informe seus dados e aceite os termos. ${data.aprovacao === "manual" ? "Cada cadastro é analisado antes da liberação dos links." : "Com o e-mail confirmado, os links são liberados na hora."}`],
+    ["Como faço o cadastro?", `É gratuito. Entre com sua conta do site (ou crie uma), informe nome, WhatsApp e CPF ou CNPJ e aceite os termos. ${data.aprovacao === "manual" ? "Depois, envie pelo painel um documento com foto e um comprovante de endereço. A equipe analisa e avisa por e-mail quando o link for liberado." : "Com o e-mail confirmado, os links são liberados na hora."}`],
     ["Como posso divulgar?", "Nas suas redes, com textos próprios. Identifique o conteúdo como publicidade. Não é permitido prometer resultado terapêutico, anunciar em busca usando o nome da Shadia ou enviar mensagens não solicitadas."],
     ["Quanto posso ganhar?", `Depende de quantas vendas válidas saírem do seu link. Você recebe ${pct}% do valor pago em cada uma e não há limite de comissão, então o total acompanha o número de vendas. Não garantimos ganhos. Descontos, cancelamentos e reembolsos alteram ou cancelam a comissão.`],
     ["Como a venda é identificada?", `Pelo seu link. Vale o último link de afiliado clicado nos ${data.janelaDias} dias anteriores à compra, no mesmo navegador. Se a pessoa não aceitar os cookies de análise, a indicação vale apenas durante a visita.`],
     ["Quando a comissão é liberada?", `${data.diasLiberacao} dias depois da confirmação do pagamento. No cartão, também é preciso que o valor já tenha sido recebido.`],
     ["E se houver cancelamento ou reembolso?", "A comissão é cancelada. Se já tiver sido paga, o valor é descontado das próximas. No reembolso parcial, a comissão diminui na mesma proporção."],
-    ["Como recebo?", `Por Pix, até o dia ${data.diaPagamento} de cada mês, a partir de ${minimo} disponíveis. Você pede o saque no painel e informa a chave Pix nesse momento.`],
+    ["Como recebo?", `Por Pix, até o dia ${data.diaPagamento} de cada mês, quando você tiver pelo menos ${minimo} liberados. Você pede o saque no painel e informa a chave Pix nesse momento.${exemplo && vendasParaSaque > 1 ? ` Exemplo: no curso ${exemplo.title}, ${vendasParaSaque} vendas válidas somam ${formatarReais(exemplo.comissaoCents * vendasParaSaque)}.` : ""}`],
     ["Quais são as regras?", "Não há comissão por indicar outros afiliados nem por compras próprias. Cadastros podem ser suspensos em caso de fraude ou divulgação irregular."],
   ];
   return (
@@ -92,8 +96,9 @@ function Conteudo({ data }: { data: Publico }) {
       <section className="grid bg-[#0B3354] text-white lg:grid-cols-[1.1fr_1fr]">
         <div className="flex min-w-0 flex-col justify-center gap-6 px-[6%] py-14 md:py-20">
           <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#E8C98A]">Programa de afiliados</p>
-          <h1 className={`${SERIF} text-balance text-4xl font-semibold leading-[1.1] md:text-[54px]`}>Indique os cursos da Shadia para quem acompanha seu conteúdo</h1>
-          <p className="max-w-xl text-lg text-[#DCE6EE]">Se você cria conteúdo ou lidera uma comunidade de autoconhecimento, indique os cursos com seu link e receba {pct}% por venda válida.</p>
+          <h1 className={`${SERIF} text-balance text-4xl font-semibold leading-[1.1] md:text-[54px]`}>Indique cursos de autoconhecimento para quem já acompanha você</h1>
+          <p className="max-w-xl text-lg text-[#DCE6EE]">Para quem cria conteúdo ou já divulga produtos digitais para um público interessado em autoconhecimento e desenvolvimento pessoal. Você indica os {data.cursos.length > 0 ? `${data.cursos.length} ` : ""}cursos online da psicóloga Shadia Hasan com o seu link e recebe {pct}% do valor pago em cada venda válida.</p>
+          <p className="max-w-xl text-sm text-[#DCE6EE]">Cadastro gratuito{data.aprovacao === "manual" ? ", com análise antes da liberação do link" : ""}. Saque por Pix a partir de {minimo}. Os ganhos dependem das suas vendas.</p>
           <div className="flex flex-wrap gap-3">
             <a href="#cadastro" className={`${BOTAO} bg-[#E8C98A] font-bold text-[#0B3354] hover:bg-[#f0d6a2]`}>Quero ser afiliado</a>
             <Link href="/afiliados/painel" className={`${BOTAO} border border-white text-white hover:bg-white/10`}>Já sou afiliado</Link>
@@ -119,7 +124,7 @@ function Conteudo({ data }: { data: Publico }) {
         </ol>
         {exemplo && (
           <p className="rounded-2xl border border-[#23686C]/30 bg-white px-6 py-4">
-            <strong>Exemplo:</strong> {exemplo.title} custa {formatarReais(exemplo.priceCents)}. Em uma venda válida paga sem desconto, sua comissão é de {formatarReais(exemplo.comissaoCents)} ({pct}%). Descontos, cancelamentos e reembolsos mudam ou cancelam o valor.
+            <strong>Exemplo:</strong> {exemplo.title} custa {formatarReais(exemplo.priceCents)}. Cada venda válida paga sem desconto gera {formatarReais(exemplo.comissaoCents)} de comissão ({pct}%).{vendasParaSaque > 1 && <> Com {vendasParaSaque} vendas você soma {formatarReais(exemplo.comissaoCents * vendasParaSaque)} e passa do saque mínimo de {minimo}.</>} Descontos, cancelamentos e reembolsos mudam ou cancelam o valor.
           </p>
         )}
         <ul className="grid gap-x-6 gap-y-3 rounded-2xl bg-[#E6EFEE] p-6 sm:grid-cols-2 lg:grid-cols-3">
@@ -201,7 +206,10 @@ function Cadastro({ ligado }: { ligado: boolean }) {
   const utils = trpc.useUtils();
   const eu = trpc.afiliados.eu.useQuery(undefined, { enabled: !!user });
   const cadastrar = trpc.afiliados.cadastrar.useMutation({
-    onSuccess: () => utils.afiliados.eu.invalidate(),
+    onSuccess: () => {
+      trackLead("afiliado-cadastro");
+      utils.afiliados.eu.invalidate();
+    },
     onError: (e) => toast.error(e.message),
   });
   const [nome, setNome] = useState("");
@@ -220,7 +228,9 @@ function Cadastro({ ligado }: { ligado: boolean }) {
     if (!isValidCpfCnpj(d)) return setErro("CPF/CNPJ inválido. Confira os números.");
     if (!aceito) return setErro("É preciso aceitar os termos e a política de privacidade.");
     setErro("");
-    cadastrar.mutate({ nome, whatsapp, documento: d, redes: redes || undefined, aceitouTermos: true });
+    const { utmSource, utmMedium, utmCampaign, utmContent } = atribuicaoAtual();
+    const origem = [utmSource, utmMedium, utmCampaign, utmContent].filter(Boolean).join(" / ").slice(0, 191) || undefined;
+    cadastrar.mutate({ nome, whatsapp, documento: d, redes: redes || undefined, aceitouTermos: true, origem });
   };
 
   const caixa = "flex-[2_1_360px] rounded-3xl bg-white p-6 text-[#24303A] md:p-8";

@@ -165,7 +165,7 @@ function Afiliados() {
             <>
               <DialogHeader>
                 <DialogTitle>{atual.nome} ({atual.codigo})</DialogTitle>
-                <DialogDescription>{atual.email} · WhatsApp {atual.whatsapp} · documento final {atual.documentoFinal}{atual.redes ? ` · ${atual.redes}` : ""}</DialogDescription>
+                <DialogDescription>{atual.email} · WhatsApp {atual.whatsapp} · documento final {atual.documentoFinal}{atual.redes ? ` · ${atual.redes}` : ""}{atual.origem ? ` · origem: ${atual.origem}` : ""}</DialogDescription>
               </DialogHeader>
               <div className="space-y-3">
                 <p className="text-sm">Situação: <Selo status={atual.status} /> {atual.motivoStatus}</p>

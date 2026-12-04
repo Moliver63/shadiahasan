@@ -58,6 +58,8 @@ const TABELAS: SQL[] = [
     "criadoEm" timestamp NOT NULL DEFAULT now(),
     "aprovadoEm" timestamp
   )`,
+  // Origem do cadastro (utm do anúncio que trouxe a pessoa), para ler custo por cadastro aprovado
+  sql`ALTER TABLE "afiliados" ADD COLUMN IF NOT EXISTS "origem" varchar(191)`,
   sql`CREATE TABLE IF NOT EXISTS "afiliadoDadosPagamento" (
     "afiliadoId" integer PRIMARY KEY,
     "tipoChave" varchar(12) NOT NULL,

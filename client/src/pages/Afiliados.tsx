@@ -73,8 +73,8 @@ function Conteudo({ data }: { data: Publico }) {
     { icone: Megaphone, titulo: "Divulgação", texto: "Indique os cursos para o seu público, com textos próprios, identificando o conteúdo como publicidade." },
     { icone: Wallet, titulo: "Comissão por venda válida", texto: `Você recebe ${pct}% do valor pago em cada venda válida. A comissão é liberada ${data.diasLiberacao} dias após o pagamento e o saque sai por Pix a partir de ${minimo}.` },
   ];
-  // Exemplo com um curso real da lista, no preço e na comissão que o servidor já devolve
-  const exemplo = data.cursos[0];
+  // Exemplo com o curso de menor preço da lista, no preço e na comissão que o servidor já devolve
+  const exemplo = data.cursos.reduce<Publico["cursos"][number] | undefined>((menor, c) => (!menor || c.priceCents < menor.priceCents ? c : menor), undefined);
   // Vendas desse curso para chegar ao saque mínimo (R$ 11,40 e R$ 50 → 5 vendas)
   const vendasParaSaque = exemplo && exemplo.comissaoCents > 0 ? Math.ceil(data.saqueMinimoCents / exemplo.comissaoCents) : 0;
   const beneficios = ["Cadastro gratuito", `Comissão de ${pct}% por venda`, "Links exclusivos e rastreáveis", "Acompanhamento de resultados", "Divulgação nas suas redes, com textos próprios", "Transparência nas comissões e pagamentos"];

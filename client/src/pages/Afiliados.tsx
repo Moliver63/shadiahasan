@@ -77,6 +77,7 @@ function Conteudo({ data }: { data: Publico }) {
   const duvidas: Array<[string, string]> = [
     ["Como faço o cadastro?", `É gratuito. Entre com sua conta do site (ou crie uma), informe seus dados e aceite os termos. ${data.aprovacao === "manual" ? "Cada cadastro é analisado antes da liberação dos links." : "Com o e-mail confirmado, os links são liberados na hora."}`],
     ["Como posso divulgar?", "Nas suas redes, com textos próprios. Identifique o conteúdo como publicidade. Não é permitido prometer resultado terapêutico, anunciar em busca usando o nome da Shadia ou enviar mensagens não solicitadas."],
+    ["Quanto posso ganhar?", `Depende de quantas vendas válidas saírem do seu link. Você recebe ${pct}% do valor pago em cada uma e não há limite de comissão, então o total acompanha o número de vendas. Não garantimos ganhos. Descontos, cancelamentos e reembolsos alteram ou cancelam a comissão.`],
     ["Como a venda é identificada?", `Pelo seu link. Vale o último link de afiliado clicado nos ${data.janelaDias} dias anteriores à compra, no mesmo navegador. Se a pessoa não aceitar os cookies de análise, a indicação vale apenas durante a visita.`],
     ["Quando a comissão é liberada?", `${data.diasLiberacao} dias depois da confirmação do pagamento. No cartão, também é preciso que o valor já tenha sido recebido.`],
     ["E se houver cancelamento ou reembolso?", "A comissão é cancelada. Se já tiver sido paga, o valor é descontado das próximas. No reembolso parcial, a comissão diminui na mesma proporção."],
@@ -177,7 +178,7 @@ function Simulador({ cursos, pct }: { cursos: Publico["cursos"]; pct: number }) 
     <section className="flex flex-wrap gap-10 bg-[#E6EFEE] px-[6%] py-16">
       <div className="flex flex-[1_1_300px] flex-col gap-3">
         <h2 className={H2}>Simulador de comissão</h2>
-        <p>Escolha um curso e informe quantas vendas você imagina fazer.</p>
+        <p>Escolha um curso e informe quantas vendas você imagina fazer. A comissão não tem limite e cresce a cada venda válida.</p>
         <label className="font-semibold" htmlFor="sim-curso">Curso</label>
         <select id="sim-curso" className={CAMPO} value={id} onChange={(e) => setId(Number(e.target.value))}>
           {cursos.map((x) => <option key={x.id} value={x.id}>{x.title}</option>)}

@@ -69,9 +69,9 @@ export async function listarAfiliados() {
   await exigirSchema();
   return linhas<{
     id: number; codigo: string; status: "pendente" | "ativo" | "suspenso" | "bloqueado"; motivoStatus: string | null; nome: string; email: string; whatsapp: string;
-    documentoFinal: string; redes: string | null; percentualProprio: number | null; documentos: string | null; criadoEm: string; vendas: number; receitaCents: number; saldoCents: number; cliques30d: number;
+    documentoFinal: string; redes: string | null; origem: string | null; percentualProprio: number | null; documentos: string | null; criadoEm: string; vendas: number; receitaCents: number; saldoCents: number; cliques30d: number;
   }>(sql`
-    SELECT a."id", a."codigo", a."status", a."motivoStatus", a."nome", a."email", a."whatsapp", a."documentoFinal", a."redes", a."percentualProprio", a."criadoEm"::text AS "criadoEm",
+    SELECT a."id", a."codigo", a."status", a."motivoStatus", a."nome", a."email", a."whatsapp", a."documentoFinal", a."redes", a."origem", a."percentualProprio", a."criadoEm"::text AS "criadoEm",
       (SELECT count(*)::int FROM "afiliadoComissoes" m WHERE m."afiliadoId" = a."id" AND m."status" NOT IN ('cancelada', 'estornada')) AS "vendas",
       (SELECT COALESCE(SUM(m."baseCents"), 0)::int FROM "afiliadoComissoes" m WHERE m."afiliadoId" = a."id" AND m."status" NOT IN ('cancelada', 'estornada')) AS "receitaCents",
       (SELECT COALESCE(SUM(e."valorCents"), 0)::int FROM "afiliadoExtrato" e WHERE e."afiliadoId" = a."id") AS "saldoCents",

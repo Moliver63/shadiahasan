@@ -41,7 +41,7 @@ function validarContato(nome: string, whatsapp: string): { nome: string; whatsap
   return { nome: n, whatsapp: w };
 }
 
-export type Cadastro = { nome: string; whatsapp: string; documento: string; redes?: string | null; aceitouTermos: boolean };
+export type Cadastro = { nome: string; whatsapp: string; documento: string; redes?: string | null; aceitouTermos: boolean; origem?: string | null };
 
 export async function cadastrar(
   usuario: { id: number; email: string | null; emailVerified?: number | null },
@@ -66,9 +66,9 @@ export async function cadastrar(
   for (let tentativa = 0; tentativa < 8; tentativa++) {
     const codigo = `AF${randomInt(10_000, 100_000)}`;
     const r = await linhas<{ id: number }>(sql`
-      INSERT INTO "afiliados" ("userId", "codigo", "status", "nome", "email", "whatsapp", "documentoCifrado", "documentoHash", "documentoFinal", "redes", "termosVersao", "ipHash", "aprovadoEm")
+      INSERT INTO "afiliados" ("userId", "codigo", "status", "nome", "email", "whatsapp", "documentoCifrado", "documentoHash", "documentoFinal", "redes", "termosVersao", "ipHash", "aprovadoEm", "origem")
       VALUES (${usuario.id}, ${codigo}, ${status}, ${nome}, ${usuario.email}, ${whatsapp}, ${cifrar(documento)}, ${documentoHash}, ${documento.slice(-4)},
-              ${dados.redes?.trim().slice(0, 500) || null}, ${VERSAO_TERMOS_AFILIADOS}, ${ip ? hashSeguro(`ip|${ip}`) : null}, ${status === "ativo" ? sql`now()` : sql`NULL`})
+              ${dados.redes?.trim().slice(0, 500) || null}, ${VERSAO_TERMOS_AFILIADOS}, ${ip ? hashSeguro(`ip|${ip}`) : null}, ${status === "ativo" ? sql`now()` : sql`NULL`}, ${dados.origem?.trim().slice(0, 191) || null})
       ON CONFLICT DO NOTHING RETURNING "id"`);
     if (r.length) {
       await auditar({ quem: usuario.id, acao: "cadastro", alvoTipo: "afiliado", alvoId: Number(r[0].id), depois: status });

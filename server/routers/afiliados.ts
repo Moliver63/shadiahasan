@@ -72,6 +72,7 @@ export const afiliadosRouter = router({
     .input(z.object({
       nome: z.string().min(3).max(120), whatsapp: z.string().min(8).max(20), documento: z.string().min(11).max(18),
       redes: z.string().max(500).optional(), aceitouTermos: z.boolean(),
+      origem: z.string().max(191).optional(),
     }))
     .mutation(async ({ ctx, input }) => tratar(async () => {
       const ip = ipDoPedido(ctx.req);

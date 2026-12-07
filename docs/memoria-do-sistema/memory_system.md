@@ -1026,3 +1026,5 @@ Pendente: confirmar um envio aceito pelo Resend em produção; `EMAIL_AVISOS_ADM
 **Onde mais a capa existe:** no cadastro do curso (Programa 9, tabela `contentCollections`, campo `coverUrl`, imagem no Cloudinary). Essa é trocada pelo painel admin, em Admin > Coleções, e aparece na vitrine, na página do curso, no painel de afiliados e na página de afiliados. Não é arquivo do repositório.
 
 **Como reverter:** reverter o commit. A capa antiga continua no histórico do git.
+
+**Versão horizontal da capa (07/12/2026):** `client/public/midia/cursos/pensamentos-horizontal.jpg`, 1920x1080 (16:9), com título e foto dentro da faixa central de 4:3, para não cortar o texto na vitrine (4:3) nem nos cards (16:9). É a imagem a enviar em Admin > Coleções > Pensamentos Automáticos. A vertical continua na página estática de cursos.

@@ -15,6 +15,7 @@ import { aprovarSaque, recusarSaque, registrarPagamento } from "../afiliados/saq
 import { informarEstorno } from "../afiliados/comissoes";
 import { valorDaComissao } from "../../shared/afiliados";
 import { excedeuLimite, ipDoPedido } from "../afiliados/limite";
+import * as campanha from "../afiliados/campanha";
 
 async function tratar<T>(fn: () => Promise<T>): Promise<T> {
   try {
@@ -41,6 +42,7 @@ export const afiliadosRouter = router({
       percentual: cfg.percentual, janelaDias: cfg.janelaDias, diasLiberacao: cfg.diasLiberacao,
       saqueMinimoCents: cfg.saqueMinimoCents, diaPagamento: cfg.diaPagamento, aprovacao: cfg.aprovacao,
       cursos: programas.map((p) => ({ ...p, comissaoCents: valorDaComissao(p.priceCents, cfg.percentual) })),
+      campanha: await campanha.publicoCampanha().catch(() => ({ ligada: false as const, estado: "desligada" as const })),
     };
   })),
 
@@ -88,6 +90,22 @@ export const afiliadosRouter = router({
   painel: protectedProcedure
     .input(z.object({ dias: z.union([z.literal(7), z.literal(30), z.literal(90)]) }))
     .query(async ({ ctx, input }) => tratar(() => contas.painel(ctx.user.id, input.dias))),
+
+  /** Metas, vendas confirmadas, escolha do prêmio, Top 10 e posição do afiliado. */
+  campanha: protectedProcedure.query(async ({ ctx }) => tratar(async () => {
+    const a = await contas.afiliadoDoUsuario(ctx.user.id);
+    if (!a) return null;
+    return { ...(await campanha.painelCampanha(a.id)), afiliadoAtivo: a.status === "ativo" };
+  })),
+
+  escolherPremio: protectedProcedure
+    .input(z.object({ tipo: z.enum(["iphone", "dubai"]), confirmou: z.boolean(), regrasVersao: z.string().max(40) }))
+    .mutation(async ({ ctx, input }) => tratar(async () => {
+      if (excedeuLimite(`premio|${ctx.user.id}`, 10, 3_600_000)) throw new AfiliadoError("Muitas tentativas. Aguarde um pouco.");
+      const a = await contas.afiliadoDoUsuario(ctx.user.id);
+      if (!a) throw new AfiliadoError("Você ainda não é afiliado.", "FORBIDDEN");
+      return campanha.escolherPremio(a.id, input.tipo, input.confirmou, input.regrasVersao);
+    })),
 
   atualizarContato: protectedProcedure
     .input(z.object({ whatsapp: z.string().min(8).max(20), redes: z.string().max(500).nullable() }))
@@ -156,6 +174,25 @@ export const afiliadosRouter = router({
         }
         return gravarConfig(nova, ctx.user.id);
       })),
+    campanha: adminProcedure.query(() => tratar(campanha.visaoAdminCampanha)),
+    salvarCampanha: adminProcedure
+      .input(z.object({
+        ativa: z.boolean(), metaIphone: z.number().int(), metaDubai: z.number().int(), vagasEquipe: z.number().int(),
+        modeloIphone: z.string().max(120), custoPassagemCents: z.number().int(), custoIphoneCents: z.number().int(), prazoEntregaDias: z.number().int(),
+        reiniciarPeriodo: z.boolean().optional(),
+        /** Obrigatório para ligar: regulamento revisado por advogado e orçamento aprovado. */
+        confirmoRegulamento: z.boolean().optional(),
+      }))
+      .mutation(({ ctx, input }) => tratar(async () => {
+        const { confirmoRegulamento, ...nova } = input;
+        if (nova.ativa && !(await campanha.lerConfigCampanha()).ativa && !confirmoRegulamento) {
+          throw new AfiliadoError("Para ligar a campanha, confirme que o regulamento foi revisado por advogado e que o orçamento foi aprovado.", "PRECONDITION_FAILED");
+        }
+        return campanha.gravarConfigCampanha(nova, ctx.user.id);
+      })),
+    statusPremio: adminProcedure
+      .input(z.object({ id, para: z.enum(["escolhido", "confirmado", "em_entrega", "entregue", "cancelado"]), nota: z.string().max(300).nullable() }))
+      .mutation(({ ctx, input }) => tratar(() => campanha.mudarStatusEscolha(input.id, input.para, input.nota, ctx.user.id))),
     materiais: adminProcedure.query(() => tratar(adm.listarMateriais)),
     salvarMaterial: adminProcedure
       .input(z.object({

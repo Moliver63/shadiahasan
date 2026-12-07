@@ -213,7 +213,8 @@ export async function sincronizarNaTransacao(tx: Executor, paymentId: string): P
   const delta = valorNoExtrato(status, valor) - soma;
 
   if (status !== c.status || valorExibido !== c.valorCents) {
-    await linhas(sql`UPDATE "afiliadoComissoes" SET "status" = ${status}, "valorCents" = ${valorExibido}, "motivo" = ${desfeitaPor}, "atualizadoEm" = now() WHERE "id" = ${c.id}`, tx);
+    await linhas(sql`UPDATE "afiliadoComissoes" SET "status" = ${status}, "valorCents" = ${valorExibido}, "motivo" = ${desfeitaPor}, "atualizadoEm" = now(),
+      "validaEm" = CASE WHEN ${status} IN ('disponivel', 'paga') THEN COALESCE("validaEm", now()) ELSE "validaEm" END WHERE "id" = ${c.id}`, tx);
   }
   if (delta !== 0) {
     const tipo = delta > 0 ? "credito" : status === "estornada" || status === "cancelada" ? "estorno" : "ajuste";

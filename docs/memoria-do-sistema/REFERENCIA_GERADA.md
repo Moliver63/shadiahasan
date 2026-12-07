@@ -79,6 +79,7 @@ Criadas por `CREATE TABLE IF NOT EXISTS` na primeira chamada (fora do `drizzle/s
 |---|---|
 | `afiliadoAtribuicoes` | `server/afiliados/base.ts` |
 | `afiliadoAuditoria` | `server/afiliados/base.ts` |
+| `afiliadoCampanhaEscolhas` | `server/afiliados/base.ts` |
 | `afiliadoCliques` | `server/afiliados/base.ts` |
 | `afiliadoComissoes` | `server/afiliados/base.ts` |
 | `afiliadoDadosPagamento` | `server/afiliados/base.ts` |
@@ -202,6 +203,7 @@ Os prefixos (`/api`, `/api/auth`) vêm de `server/_core/index.ts`.
 | `/admin/testimonials` | `AdminTestimonials` | admin |
 | `/admin/users` | `AdminUsers` | admin |
 | `/afiliados` | `Afiliados` | público |
+| `/afiliados/campanha` | `AfiliadosCampanha` | público |
 | `/afiliados/painel` | `AfiliadoPainel` | público |
 | `/afiliados/termos` | `AfiliadosTermos` | público |
 | `/autoavaliacao` | `Autoavaliacao` | público |
@@ -241,4 +243,4 @@ Os prefixos (`/api`, `/api/auth`) vêm de `server/_core/index.ts`.
 
 ## Testes
 
-54 arquivos de teste, 416 casos declarados (`it`/`test`). Para o resultado real, rode `pnpm test`.
+56 arquivos de teste, 467 casos declarados (`it`/`test`). Para o resultado real, rode `pnpm test`.

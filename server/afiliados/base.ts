@@ -200,6 +200,23 @@ const TABELAS: SQL[] = [
     "conteudo" bytea
   )`,
   sql`CREATE INDEX IF NOT EXISTS "afiliadoDocumentos_ver_idx" ON "afiliadoDocumentos" ("verificacaoId")`,
+  // Campanha de 12 meses: quando a venda ficou válida (liberada) pela primeira vez. Desempate do ranking.
+  sql`ALTER TABLE "afiliadoComissoes" ADD COLUMN IF NOT EXISTS "validaEm" timestamp`,
+  sql`CREATE INDEX IF NOT EXISTS "afiliadoComissoes_valida_idx" ON "afiliadoComissoes" ("afiliadoId", "criadoEm") WHERE "status" IN ('disponivel', 'paga')`,
+  // Um prêmio por afiliado: o índice único é a trava contra resgate duplicado, mesmo com dois cliques ao mesmo tempo.
+  sql`CREATE TABLE IF NOT EXISTS "afiliadoCampanhaEscolhas" (
+    "id" serial PRIMARY KEY,
+    "afiliadoId" integer NOT NULL UNIQUE,
+    "tipo" varchar(8) NOT NULL,
+    "metaNaEscolha" integer NOT NULL,
+    "vendasNaEscolha" integer NOT NULL,
+    "regrasVersao" varchar(32) NOT NULL,
+    "status" varchar(12) NOT NULL DEFAULT 'escolhido',
+    "nota" varchar(300),
+    "escolhidoEm" timestamp NOT NULL DEFAULT now(),
+    "atualizadoEm" timestamp NOT NULL DEFAULT now(),
+    "entregueEm" timestamp
+  )`,
 ];
 
 let pronto: Promise<boolean> | null = null;

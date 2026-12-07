@@ -1028,3 +1028,23 @@ Pendente: confirmar um envio aceito pelo Resend em produção; `EMAIL_AVISOS_ADM
 **Como reverter:** reverter o commit. A capa antiga continua no histórico do git.
 
 **Versão horizontal da capa (07/12/2026):** `client/public/midia/cursos/pensamentos-horizontal.jpg`, 1920x1080 (16:9), com título e foto dentro da faixa central de 4:3, para não cortar o texto na vitrine (4:3) nem nos cards (16:9). É a imagem a enviar em Admin > Coleções > Pensamentos Automáticos. A vertical continua na página estática de cursos.
+
+## Campanha nacional de afiliados de 12 meses (07/12/2026) — branch `feat/campanha-afiliados-12-meses`, NÃO publicada
+
+**O que é:** campanha sobre o programa de afiliados existente (20% de comissão). 200 vendas dão o iPhone; 300 permitem escolher iPhone ou passagem para Dubai; Top 10 nacional; até 3 vagas na equipe para os primeiros elegíveis.
+
+**Desligada por padrão.** Só aparece (chamada na página, aba no painel, regulamento) quando o admin liga em /admin/afiliados > Campanha. Os 12 meses contam da ativação.
+
+**Regras decididas:** venda conta só depois de liberada (`disponivel` ou `paga`) e criada dentro da janela; estorno e cancelamento saem da contagem; empate vence quem completou o total primeiro (`validaEm`), depois o afiliado mais antigo; só afiliado `ativo` entra no ranking e no resgate; um resgate por afiliado.
+
+**Onde:**
+- `shared/campanhaAfiliados.ts`: regras puras (metas, textos, ranking, orçamento, versão do regulamento).
+- `server/afiliados/campanha.ts`: config (chave `campanhaAfiliadosConfig` em `siteSettings`), painel, resgate (transação + `FOR UPDATE` + índice único em `afiliadoCampanhaEscolhas.afiliadoId`), visão admin, status de entrega.
+- `server/afiliados/base.ts`: coluna `afiliadoComissoes.validaEm` e tabela `afiliadoCampanhaEscolhas` (criadas em runtime).
+- `server/routers/afiliados.ts`: `campanha`, `escolherPremio`, `admin.campanha`, `admin.salvarCampanha`, `admin.statusPremio`.
+- Telas: `Afiliados.tsx` (#campanha), `AfiliadoPainel.tsx` + `CampanhaPainel.tsx`, `AdminCampanha.tsx`, `/afiliados/campanha` (regulamento).
+- Testes: `campanhaRegras.test.ts` (34) e `campanha.integracao.test.ts` (17, exige `TEST_DATABASE_URL`): 199/200/290/299/300, resgate simultâneo, estornos, empates, metas simultâneas, orçamento.
+
+**Pendências antes de ligar:** revisão jurídica do regulamento (Lei 5.768/71, Código de Ética do Psicólogo, tributos sobre prêmio), dados do organizador, modelo exato e custo do iPhone (admin), R$ 13 mil por passagem é só referência interna. Pix no lugar da passagem não existe. Não há "fixar resultado" ao encerrar: o ranking é ao vivo e determinístico.
+
+**Como reverter:** desligar a campanha no admin (some tudo do público). Revert do merge não apaga a tabela nem a coluna, que são inofensivas.

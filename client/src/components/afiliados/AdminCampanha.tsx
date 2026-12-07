@@ -88,7 +88,7 @@ export function AdminCampanha() {
             <span>Confirmo que o regulamento foi revisado por advogado (inclusive prêmios por meta de vendas, vagas na equipe e tributos), que o orçamento foi aprovado e que o modelo do iPhone está certo. Ao ligar, os 12 meses começam agora.</span>
           </label>
         )}
-        <div className="space-y-1.5"><Label htmlFor="c-modelo">Modelo exato do iPhone (vai no regulamento)</Label><Input id="c-modelo" maxLength={120} value={f.modeloIphone} onChange={(e) => setF({ ...f, modeloIphone: e.target.value })} placeholder="Modelo, armazenamento e cor" /></div>
+        <div className="space-y-1.5"><Label htmlFor="c-modelo">Modelo exato do iPhone (vai no regulamento)</Label><Input id="c-modelo" maxLength={120} value={f.modeloIphone} onChange={(e) => setF({ ...f, modeloIphone: e.target.value })} placeholder="Ex.: iPhone 18 Pro, 256 GB" /></div>
         <div className="grid gap-4 sm:grid-cols-2">
           {num("Meta do iPhone (vendas)", "metaIphone")}
           {num("Meta de Dubai (vendas)", "metaDubai")}

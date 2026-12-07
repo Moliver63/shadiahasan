@@ -169,7 +169,7 @@ describe("configuração", () => {
     expect(lerConfigCampanhaGravada("lixo").ativa).toBe(false);
   });
   it("não liga sem o modelo do iPhone", () => {
-    expect(validarConfigCampanha({ ...CONFIG_CAMPANHA_PADRAO, ativa: true, inicio: "2026-12-07T00:00:00Z", fim: "2027-12-07T00:00:00Z" })).toMatch(/modelo/i);
+    expect(validarConfigCampanha({ ...CONFIG_CAMPANHA_PADRAO, modeloIphone: "", ativa: true, inicio: "2026-12-07T00:00:00Z", fim: "2027-12-07T00:00:00Z" })).toMatch(/modelo/i);
   });
   it("Dubai precisa de meta maior que o iPhone", () => {
     expect(validarConfigCampanha({ ...CONFIG_CAMPANHA_PADRAO, metaDubai: 200 })).toMatch(/maior/);

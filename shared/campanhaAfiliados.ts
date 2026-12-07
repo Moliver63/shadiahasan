@@ -36,9 +36,9 @@ export const CONFIG_CAMPANHA_PADRAO: ConfigCampanha = {
   metaIphone: 200,
   metaDubai: 300,
   vagasEquipe: 3,
-  modeloIphone: "",
+  modeloIphone: "iPhone 18 Pro, 256 GB",
   custoPassagemCents: 1_300_000,
-  custoIphoneCents: 0,
+  custoIphoneCents: 1_199_900,
   prazoEntregaDias: 60,
 };
 

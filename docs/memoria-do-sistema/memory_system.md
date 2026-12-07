@@ -1045,6 +1045,6 @@ Pendente: confirmar um envio aceito pelo Resend em produção; `EMAIL_AVISOS_ADM
 - Telas: `Afiliados.tsx` (#campanha), `AfiliadoPainel.tsx` + `CampanhaPainel.tsx`, `AdminCampanha.tsx`, `/afiliados/campanha` (regulamento).
 - Testes: `campanhaRegras.test.ts` (34) e `campanha.integracao.test.ts` (17, exige `TEST_DATABASE_URL`): 199/200/290/299/300, resgate simultâneo, estornos, empates, metas simultâneas, orçamento.
 
-**Pendências antes de ligar:** revisão jurídica do regulamento (Lei 5.768/71, Código de Ética do Psicólogo, tributos sobre prêmio), dados do organizador, modelo exato e custo do iPhone (admin), R$ 13 mil por passagem é só referência interna. Pix no lugar da passagem não existe. Não há "fixar resultado" ao encerrar: o ranking é ao vivo e determinístico.
+**Pendências antes de ligar:** revisão jurídica do regulamento (Lei 5.768/71, Código de Ética do Psicólogo, tributos sobre prêmio), dados do organizador, conferir modelo e custo do iPhone no admin (pré-preenchido com iPhone 18 Pro, 256 GB e R$ 11.999, lançamento de set/2026; atualizar se o preço mudar), R$ 13 mil por passagem é só referência interna. Pix no lugar da passagem não existe. Não há "fixar resultado" ao encerrar: o ranking é ao vivo e determinístico.
 
 **Como reverter:** desligar a campanha no admin (some tudo do público). Revert do merge não apaga a tabela nem a coluna, que são inofensivas.

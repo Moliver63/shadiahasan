@@ -1018,3 +1018,11 @@ Pendente: confirmar um envio aceito pelo Resend em produção; `EMAIL_AVISOS_ADM
 **Aberto:** a foto do avatar vem de `files.manuscdn.com` (CDN externa da Manus). Se sair do ar, o balão perde a imagem; o certo é hospedar no próprio site.
 
 **Como reverter:** reverter o commit.
+
+## Capa do curso Pensamentos Automáticos (07/12/2026)
+
+**O que mudou:** nova capa (foto da Shadia no sofá, título em verde) em `client/public/midia/cursos/pensamentos.jpg`, 1200x1732, usada na página estática de cursos (`server/assets/paginas/cursos.html`). O link ganhou `?v=20261207` para o navegador não mostrar a capa antiga em cache.
+
+**Onde mais a capa existe:** no cadastro do curso (Programa 9, tabela `contentCollections`, campo `coverUrl`, imagem no Cloudinary). Essa é trocada pelo painel admin, em Admin > Coleções, e aparece na vitrine, na página do curso, no painel de afiliados e na página de afiliados. Não é arquivo do repositório.
+
+**Como reverter:** reverter o commit. A capa antiga continua no histórico do git.

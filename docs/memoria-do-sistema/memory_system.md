@@ -1048,3 +1048,8 @@ Pendente: confirmar um envio aceito pelo Resend em produção; `EMAIL_AVISOS_ADM
 **Pendências antes de ligar:** revisão jurídica do regulamento (Lei 5.768/71, Código de Ética do Psicólogo, tributos sobre prêmio), dados do organizador, conferir modelo e custo do iPhone no admin (pré-preenchido com iPhone 18 Pro, 256 GB e R$ 11.999, lançamento de set/2026; atualizar se o preço mudar), R$ 13 mil por passagem é só referência interna. Pix no lugar da passagem não existe. Não há "fixar resultado" ao encerrar: o ranking é ao vivo e determinístico.
 
 **Como reverter:** desligar a campanha no admin (some tudo do público). Revert do merge não apaga a tabela nem a coluna, que são inofensivas.
+
+
+## Preço dos cursos de R$ 57,00 para R$ 99,90 (07/12/2026)
+
+Código Interno, Pensamentos Automáticos e A Vida Responde passaram de R$ 57,00 para **R$ 99,90** (de R$ 197,00 continua). O preço cobrado vem do banco (`contentCollections.priceCents`, ids 2, 8 e 9, editado no admin Comercial); o código só guarda valores de reserva: `shared/catalogoSugerido.ts` (só preenche Programa sem preço) e o mapa `PRECOS` de `server/assets/paginas/cursos.html` (usado se a API pública falhar). A comissão de 20% acompanha o preço (R$ 19,98 por venda). Comissões já geradas não mudam. Anúncios da Meta já publicados com "R$ 57" não podem ter o texto editado: é preciso criar uma nova versão.

@@ -52,7 +52,7 @@ export type ErroPreco = string | null;
 /**
  * Preço de venda obrigatório para vender; o "de" (riscado) é opcional e,
  * quando existe, precisa ser maior que o preço de venda. Assim a tela nunca
- * mostra "de R$ 57 por R$ 197" nem um riscado igual ao preço.
+ * mostra "de R$ 99,90 por R$ 197" nem um riscado igual ao preço.
  */
 export function validarPrecos(precoCentavos: number | null, precoOriginalCentavos: number | null): ErroPreco {
   if (precoCentavos == null) return null; // sem preço = não vende avulso; não é erro

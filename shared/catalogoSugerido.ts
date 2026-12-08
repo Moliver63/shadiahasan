@@ -81,7 +81,7 @@ export const TEXTOS_SUGERIDOS: Record<number, TextoVenda> = {
       "Semana 7: consolidar na rotina o que mudou",
     ].join("\n"),
     ctaText: "Uma aula por semana. Sete semanas para rever o que te trava.",
-    priceCents: 5700,
+    priceCents: 9990,
     originalPriceCents: 19700,
   },
   // Pensamentos Automáticos: introdução + 4 módulos, cerca de 1h45
@@ -108,7 +108,7 @@ export const TEXTOS_SUGERIDOS: Record<number, TextoVenda> = {
       "Módulo 4, Reprogramando a mente: como questionar um pensamento, construir interpretações mais realistas e interromper padrões automáticos",
     ].join("\n"),
     ctaText: "Você não precisa acreditar em tudo o que pensa. Pode aprender a reconhecer seus pensamentos e escolher como responder.",
-    priceCents: 5700,
+    priceCents: 9990,
     originalPriceCents: 19700,
   },
   // A vida responde ao que você pensa: 5 aulas, menos de 40 minutos
@@ -133,7 +133,7 @@ export const TEXTOS_SUGERIDOS: Record<number, TextoVenda> = {
       "Como se organizar por dentro para responder melhor ao que vem de fora",
     ].join("\n"),
     ctaText: "Menos de 40 minutos para mudar o jeito de olhar para o que acontece.",
-    priceCents: 5700,
+    priceCents: 9990,
     originalPriceCents: 19700,
   },
 };

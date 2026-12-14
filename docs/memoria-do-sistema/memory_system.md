@@ -1093,7 +1093,7 @@ O push na `main` não disparou o deploy sozinho; foi iniciado pelo Render (`dep-
 
 **Como reverter:** reverter o commit. A tabela pode ficar; é inofensiva.
 
-## Relatório de desistências e vendas por curso (14/12/2026) — branch `feat/relatorio-desistencias-vendas`, NÃO publicada
+## Relatório de desistências e vendas por curso (14/12/2026) — PUBLICADA em 14/12 (commit 7f8b777)
 
 **Por quê:** a pergunta de desistência foi publicada, mas a tabela `desistenciasCompra` só era criada na primeira resposta, e em 14/12 ela ainda não existia no banco. Não havia tela para ler as respostas nem os pedidos da aula de R$ 19,90 por curso.
 

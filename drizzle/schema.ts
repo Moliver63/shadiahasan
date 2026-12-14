@@ -1152,3 +1152,12 @@ export const programaCompras = pgTable("programaCompras", {
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().notNull(),
 });
+
+/** Por que a pessoa fechou o pagamento sem concluir (anônimo). Ver server/routers/desistencia.ts. */
+export const desistenciasCompra = pgTable("desistenciasCompra", {
+  id: serial("id").primaryKey(),
+  lessonId: integer("lessonId").notNull(),
+  motivo: varchar("motivo", { length: 20 }).notNull(),
+  texto: varchar("texto", { length: 300 }),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});

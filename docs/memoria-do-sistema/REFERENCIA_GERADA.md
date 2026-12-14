@@ -101,6 +101,7 @@ Criadas por `CREATE TABLE IF NOT EXISTS` na primeira chamada (fora do `drizzle/s
 | `contentCollections` | `server/routers/collections.ts` |
 | `courseGroupLessons` | `server/routers/groups.ts` |
 | `courseGroups` | `server/routers/groups.ts` |
+| `desistenciasCompra` | `server/routers/desistencia.ts` |
 | `diarioCartas` | `server/programaVenda.ts` |
 | `diarioRespostas` | `server/programaVenda.ts` |
 | `emailAvisosEnviados` | `server/emailAvisos.ts` |
@@ -128,7 +129,7 @@ Criadas por `CREATE TABLE IF NOT EXISTS` na primeira chamada (fora do `drizzle/s
 
 ## Routers tRPC (`server/routers.ts`)
 
-`acessos`, `admin`, `adminManagement`, `afiliados`, `ai`, `appointments`, `areaAluno`, `auth`, `badges`, `caixaEmail`, `certificados`, `certificates`, `collections`, `comercial`, `community`, `conversoes`, `courseGroups`, `courses`, `ebooks`, `enrollments`, `leads`, `lessons`, `marketing`, `materials`, `messaging`, `plans`, `profile`, `profiles`, `reviews`, `subscriptionManagement`, `subscriptions`, `system`, `testimonials`, `trial`, `videos`
+`acessos`, `admin`, `adminManagement`, `afiliados`, `ai`, `appointments`, `areaAluno`, `auth`, `badges`, `caixaEmail`, `certificados`, `certificates`, `collections`, `comercial`, `community`, `conversoes`, `courseGroups`, `courses`, `desistencia`, `ebooks`, `enrollments`, `leads`, `lessons`, `marketing`, `materials`, `messaging`, `plans`, `profile`, `profiles`, `reviews`, `subscriptionManagement`, `subscriptions`, `system`, `testimonials`, `trial`, `videos`
 
 ## Rotas HTTP do servidor (Express)
 
@@ -243,4 +244,4 @@ Os prefixos (`/api`, `/api/auth`) vêm de `server/_core/index.ts`.
 
 ## Testes
 
-56 arquivos de teste, 469 casos declarados (`it`/`test`). Para o resultado real, rode `pnpm test`.
+56 arquivos de teste, 471 casos declarados (`it`/`test`). Para o resultado real, rode `pnpm test`.

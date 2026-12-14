@@ -230,6 +230,12 @@ html,body{margin:0}img{max-width:100%}
 @media(min-width:820px){.convite{grid-template-columns:300px 1fr;justify-items:start;text-align:left;align-items:center;gap:56px}}
 .garantia{margin:22px auto 0;max-width:620px;text-align:center;font-size:14.5px;color:var(--tx2);border:1px solid var(--line);border-radius:12px;padding:14px 18px}
 .garantia b{display:block;color:var(--tx)}
+.saida .opcoes{display:grid;gap:8px;margin-top:14px}
+.saida .opcoes button,.saida .sair{min-height:48px;width:100%;border-radius:8px;border:1px solid rgba(255,255,255,.22);background:transparent;color:var(--tx);font:500 15px var(--sans);padding:10px 14px;text-align:left;cursor:pointer}
+.saida .sair{margin-top:12px;border:0;text-align:center;color:var(--tx2)}
+.saida textarea{width:100%;margin-top:10px;border-radius:8px;border:1px solid rgba(255,255,255,.22);background:#120e15;color:var(--tx);padding:10px 12px;font:16px var(--sans)}
+.saida .btn{width:100%;margin-top:8px}
+.compra [hidden]{display:none}
 /* compra da aula dentro da própria página */
 .bill.com-curso{min-height:0}
 .bill.com-curso:before{background:linear-gradient(0deg,var(--bg) 0%,rgba(12,9,14,.8) 45%,rgba(12,9,14,.66) 100%)}
@@ -566,6 +572,23 @@ if ('IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: re
   <p class="kicker" id="compraCurso"></p>
   <h2 id="compraTitulo"></h2>
   <p class="det" id="compraDet"></p>
+  <div class="saida" id="saida" hidden>
+    <div class="opcoes" id="saidaOpcoes">
+      <button type="button" data-motivo="caro">Achei caro para uma aula</button>
+      <button type="button" data-motivo="conhecer_antes">Queria conhecer melhor antes de pagar</button>
+      <button type="button" data-motivo="cpf">Não quis informar meu CPF</button>
+      <button type="button" data-motivo="dificuldade">Tive dificuldade ou faltou uma forma de pagar</button>
+      <button type="button" data-motivo="depois">Vou pensar e volto depois</button>
+      <button type="button" data-motivo="outro">Outro motivo</button>
+    </div>
+    <div id="saidaOutro" hidden>
+      <label for="saidaTexto">Conte em poucas palavras</label>
+      <textarea id="saidaTexto" rows="3" maxlength="300" data-clarity-mask="true"></textarea>
+      <p class="dica">Não escreva nome, CPF, telefone ou outros dados pessoais.</p>
+      <button type="button" class="btn btn-fire" id="saidaEnviar">Enviar</button>
+    </div>
+    <button type="button" class="sair" id="saidaFechar">Fechar sem responder</button>
+  </div>
   <form id="compraForm" novalidate>
     <label for="cNome">Nome completo</label>
     <input id="cNome" type="text" autocomplete="name" maxlength="120" data-clarity-mask="true">
@@ -651,6 +674,8 @@ if ('IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: re
     el('compraDet').textContent = [tempo(a.duration) && 'Duração: ' + tempo(a.duration), 'Acesso por ' + info.validDays + ' dias após o pagamento', 'Sem renovação'].filter(Boolean).join(' · ');
     el('cEnviar').textContent = 'Continuar para pagamento · ' + preco(info.priceCents);
     el('cErro').textContent = '';
+    el('compraForm').hidden = false; el('saida').hidden = true; el('compraDet').hidden = false;
+    el('cEnviar').disabled = false;
     dlg.showModal();
     medir('abrir_pagamento', produto(a, info));
   }
@@ -673,7 +698,40 @@ if ('IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: re
     }).catch(function(){ clearTimeout(limite); seguir(); });
   });
 
-  dlg.querySelector('.fechar').addEventListener('click', function(){ dlg.close(); });
+  /* 2. pergunta opcional ao desistir: uma vez por visitante, anônima, e nunca segura a pessoa */
+  var perguntou = false;
+  try { perguntou = !!localStorage.getItem('shadia:perguntaSaida'); } catch (e) {}
+  function registrar(motivo, texto){
+    api('desistencia.registrar', {lessonId:atual.aula.lessonId, motivo:motivo, texto:texto}).catch(function(){});
+  }
+  function tentarFechar(){
+    var enviando = el('cEnviar').disabled;
+    if (perguntou || enviando || !el('saida').hidden) return dlg.close();
+    perguntou = true;
+    try { localStorage.setItem('shadia:perguntaSaida', '1'); } catch (e) {}
+    el('compraForm').hidden = true; el('compraDet').hidden = true; el('saida').hidden = false;
+    el('saidaOpcoes').hidden = false; el('saidaOutro').hidden = true; el('saidaFechar').textContent = 'Fechar sem responder';
+    el('compraCurso').textContent = 'Responder é opcional';
+    el('compraTitulo').textContent = 'O que fez você parar agora?';
+    registrar('mostrada');
+  }
+  function agradecer(){
+    el('saidaOpcoes').hidden = true; el('saidaOutro').hidden = true;
+    el('compraCurso').textContent = '';
+    el('compraTitulo').textContent = 'Obrigado por contar.';
+    el('saidaFechar').textContent = 'Fechar';
+  }
+  el('saidaOpcoes').addEventListener('click', function(ev){
+    var motivo = ev.target.getAttribute && ev.target.getAttribute('data-motivo');
+    if (!motivo) return;
+    if (motivo === 'outro') { el('saidaOpcoes').hidden = true; el('saidaOutro').hidden = false; el('saidaTexto').focus(); return; }
+    registrar(motivo); agradecer();
+  });
+  el('saidaEnviar').addEventListener('click', function(){ registrar('outro', el('saidaTexto').value); agradecer(); });
+  el('saidaFechar').addEventListener('click', function(){ dlg.close(); });
+  dlg.querySelector('.fechar').addEventListener('click', tentarFechar);
+  /* tecla Esc e o botão voltar do Android */
+  dlg.addEventListener('cancel', function(ev){ if (!perguntou && !el('cEnviar').disabled) { ev.preventDefault(); tentarFechar(); } });
   el('cCpf').addEventListener('input', function(){
     this.value = this.value.replace(/\D/g,'').slice(0,11).replace(/(\d{3})(\d)/,'$1.$2').replace(/(\d{3})(\d)/,'$1.$2').replace(/(\d{3})(\d{1,2})$/,'$1-$2');
   });

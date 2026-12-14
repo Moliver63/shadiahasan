@@ -1082,3 +1082,13 @@ O push na `main` não disparou o deploy sozinho; foi iniciado pelo Render (`dep-
 **Conferido:** build, testes com as mesmas falhas antigas, navegador em 390 px e 1280 px com pixels simulados. Não conferido no Gerenciador de Eventos.
 
 **Como reverter:** reverter o commit.
+
+## Pergunta de desistência na /cursos (14/12/2026) — branch `feat/cursos-motivo-desistencia`, NÃO publicada
+
+**O que é:** quando a pessoa fecha o pagamento da aula sem concluir (X ou Esc/voltar), aparece uma vez "O que fez você parar agora?", opcional. Anônimo: sem nome, e-mail, CPF ou IP; o campo aberto tem e-mail e números longos removidos no servidor.
+
+**Onde:** `server/assets/paginas/cursos.html`, `server/routers/desistencia.ts` (`desistencia.registrar`), tabela `desistenciasCompra` (criada em runtime; também em `drizzle/schema.ts`).
+
+**Ler as respostas:** `select motivo, count(*) from "desistenciasCompra" group by 1;` A linha `mostrada` conta quantas vezes a pergunta apareceu. Poucas respostas são pista, não estatística.
+
+**Como reverter:** reverter o commit. A tabela pode ficar; é inofensiva.

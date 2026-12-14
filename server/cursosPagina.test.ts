@@ -59,3 +59,14 @@ test("página /cursos: vídeo sem download antes do toque, garantia só do curso
   assert.ok(html.includes("7 dias para desistir do curso completo"));
   assert.ok(!/black friday/i.test(html));
 });
+
+test("página /cursos: pergunta de desistência é opcional, anônima e tem as seis opções", () => {
+  for (const m of ["caro", "conhecer_antes", "cpf", "dificuldade", "depois", "outro"]) assert.ok(html.includes(`data-motivo="${m}"`), m);
+  assert.ok(html.includes("Fechar sem responder"));
+});
+
+test("desistência: campo aberto perde e-mail, CPF e telefone", async () => {
+  const { limparTexto } = await import("./routers/desistencia");
+  const s = limparTexto("caro, fale com a@b.com, 529.982.247-25 ou (47) 99999-8888");
+  assert.ok(!/@|\d{3}/.test(s), s);
+});

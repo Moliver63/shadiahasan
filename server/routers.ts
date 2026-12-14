@@ -10,6 +10,7 @@ import { materialsRouter } from "./routers/materials";
 import { courseGroupsRouter } from "./routers/groups";
 import { contentCollectionsRouter } from "./routers/collections";
 import { trialRouter } from "./routers/trial";
+import { desistenciaRouter } from "./routers/desistencia";
 import { comercialRouter } from "./routers/comercial";
 import { acessosRouter } from "./routers/acessos";
 import { conversoesRouter } from "./routers/conversoes";
@@ -2086,6 +2087,7 @@ export const appRouter = router({
   courseGroups: courseGroupsRouter,
   collections: contentCollectionsRouter,
   trial: trialRouter,
+  desistencia: desistenciaRouter,
   comercial: comercialRouter,
   afiliados: afiliadosRouter,
   // Gráfico de acessos (GA4, Meta, Clarity) no painel Analytics

@@ -222,6 +222,14 @@ footer{padding:28px 0 calc(28px + env(safe-area-inset-bottom,0px));text-align:ce
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.reveal{opacity:1;transform:none}}
 html,body{margin:0}img{max-width:100%}
+.convite{display:grid;gap:28px;justify-items:center;text-align:center}
+.convite video{width:100%;max-width:300px;aspect-ratio:9/16;object-fit:cover;border-radius:14px;border:1px solid var(--line);background:var(--card)}
+.convite h2{font-size:clamp(32px,4.4vw,54px);margin:10px 0 14px}
+.convite h2 em{color:var(--amber)}
+.convite p:not(.kicker){color:var(--tx2);margin-bottom:22px}
+@media(min-width:820px){.convite{grid-template-columns:300px 1fr;justify-items:start;text-align:left;align-items:center;gap:56px}}
+.garantia{margin:22px auto 0;max-width:620px;text-align:center;font-size:14.5px;color:var(--tx2);border:1px solid var(--line);border-radius:12px;padding:14px 18px}
+.garantia b{display:block;color:var(--tx)}
 /* compra da aula dentro da própria página */
 .bill.com-curso{min-height:0}
 .bill.com-curso:before{background:linear-gradient(0deg,var(--bg) 0%,rgba(12,9,14,.8) 45%,rgba(12,9,14,.66) 100%)}
@@ -260,8 +268,8 @@ html,body{margin:0}img{max-width:100%}
   <div class="wrap">
     <div class="kicker reveal">Cursos da psicóloga Shadia Hasan</div>
     <h1 class="reveal" style="animation-delay:.1s">Escolha por onde <em>começar a se entender</em></h1>
-    <p class="lede reveal" style="animation-delay:.2s">Quatro cursos sobre pensamentos, emoções e escolhas. Leve o curso completo com preço de Black Friday, ou conheça antes com uma aula por R$ 19,90.</p>
-    <div class="badges reveal" style="animation-delay:.28s"><span class="badge">BLACK FRIDAY</span><span>Curso completo</span><span class="dot"></span><span>Pagamento único</span><span class="dot"></span><span>Pix, boleto ou cartão</span></div>
+    <p class="lede reveal" style="animation-delay:.2s">Quatro cursos sobre pensamentos, emoções e escolhas. Leve o curso completo com pagamento único, ou conheça antes com uma aula por R$ 19,90.</p>
+    <div class="badges reveal" style="animation-delay:.28s"><span>Curso completo</span><span class="dot"></span><span>Pagamento único</span><span class="dot"></span><span>Pix, boleto ou cartão</span></div>
     <div class="ctas reveal" style="animation-delay:.36s">
       <a class="btn btn-play" href="#temas"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>Escolher meu tema</a>
       <a class="btn btn-glass" href="#planos">Ver os preços</a>
@@ -277,6 +285,18 @@ html,body{margin:0}img{max-width:100%}
       <p>O número em destaque mostra quantas aulas cada curso tem. Todos têm uma aula de entrada para você experimentar.</p>
     </div>
     <div class="themes" id="themes"></div>
+  </div>
+</section>
+
+<section class="s" id="convite">
+  <div class="wrap convite">
+    <video id="video" controls playsinline preload="none" poster="/midia/shadia-convite-capa.jpg" src="/midia/shadia-convite-720.mp4" aria-label="Convite da Shadia em vídeo"></video>
+    <div>
+      <p class="kicker">Um convite da Shadia</p>
+      <h2>Você não precisa adquirir o curso inteiro <em>para começar</em></h2>
+      <p>Comece por uma aula do tema que mais fala com você, por R$ 19,90.</p>
+      <a class="btn btn-fire" href="#temas">Escolher meu tema</a>
+    </div>
   </div>
 </section>
 
@@ -320,11 +340,12 @@ html,body{margin:0}img{max-width:100%}
 <section class="s" id="planos">
   <div class="wrap">
     <div class="head">
-      <p class="kicker">Oferta de Black Friday</p>
+      <p class="kicker">Curso completo</p>
       <h2>Escolha o curso e pague uma vez só</h2>
       <p>Sem mensalidade. Você compra o curso que faz sentido agora e assiste no seu ritmo, pelo celular ou computador.</p>
     </div>
     <div class="plans" id="precos"></div>
+    <p class="garantia"><b>7 dias para desistir do curso completo.</b> Contados da confirmação do pagamento, com devolução integral. <a href="/terms">Ver os Termos</a></p>
     <p class="fine">Prefere conhecer antes? Comece por uma aula de entrada, por R$ 19,90, em qualquer curso acima.</p>
   </div>
 </section>
@@ -349,6 +370,7 @@ html,body{margin:0}img{max-width:100%}
     <details><summary>Por quanto tempo posso assistir?</summary><p>Por <span data-dias>7</span> dias, contados a partir da confirmação do pagamento.</p></details>
     <details><summary>Preciso ter conta para comprar?</summary><p>Não. Você paga primeiro e a conta é criada quando o pagamento é confirmado. Você recebe o link de acesso.</p></details>
     <details><summary>Como pago?</summary><p>Por Pix, boleto ou cartão.</p></details>
+    <details><summary>E se eu me arrepender do curso completo?</summary><p>Você tem 7 dias, contados da confirmação do pagamento, para desistir e receber o valor de volta. Basta escrever para contato@shadiahasan.com.</p></details>
     <details><summary>O teste renova sozinho?</summary><p>Não. É um pagamento único, sem renovação.</p></details>
     <details><summary>E se eu quiser continuar depois?</summary><p>Você pode comprar o curso completo, com pagamento único e sem mensalidade.</p></details>
   </div>
@@ -385,7 +407,7 @@ var CURSOS = [
    l:["O problema não é o problema","Pensamento cria a postura interna","Corrigir o pensamento não é negar a realidade","Quando você se organiza por dentro, a vida responde"],
    e:"A vida responde ao que você pensa", m:"6 min"}
 ];
-/* Preços por curso (Black Friday). Valores de referência abaixo; se a API pública responder, usa os atuais. */
+/* Preços por curso. Valores de referência abaixo; se a API pública responder, usa os atuais. */
 var PRECOS = {
   "Pensamentos Automáticos":{id:9,p:9990,o:19700},
   "Jornada Permita-se SER LIVRE":{id:1,p:19700,o:59700},
@@ -396,7 +418,7 @@ function brl(c){return 'R$ '+(c/100).toFixed(2).replace('.',',').replace(/\B(?=(
 
 function bfPreco(x){
   var off = x.o && x.o > x.p ? Math.round((1 - x.p/x.o)*100) : null;
-  return '<div class="bf"><span class="bf-tag">Black Friday'+(off?' · '+off+'% off':'')+'</span>'+
+  return '<div class="bf">'+(off?'<span class="bf-tag">'+off+'% off</span>':'')+
     '<div class="bf-row">'+(x.o&&x.o>x.p?'<span class="bf-de">custava <s>'+brl(x.o)+'</s></span>':'')+'<span class="bf-por">'+brl(x.p)+'</span></div>'+
     '<span class="bf-sub">Pagamento único, sem mensalidade</span></div>';
 }
@@ -582,6 +604,16 @@ if ('IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: re
     Array.prototype.forEach.call(bill.querySelectorAll('.reveal'), function(el){ el.classList.remove('reveal'); el.style.animationDelay = ''; });
     if (window.__atribuir) window.__atribuir();
   }
+  function medir(tipo, dados){
+    (window.__medidas = window.__medidas || []).push({tipo:tipo, dados:dados});
+    window.dispatchEvent(new Event('cursos-medida'));
+  }
+  function produto(a, info){ return {id:'lesson:' + a.lessonId, nome:a.courseTitle, valor:info.priceCents/100}; }
+  var video = document.getElementById('video');
+  if (video) {
+    video.addEventListener('play', function(){ medir('video_play', {video_name:'convite_shadia_aula', placement:'cursos'}); }, {once:true});
+    video.addEventListener('ended', function(){ medir('video_complete', {video_name:'convite_shadia_aula', placement:'cursos'}); }, {once:true});
+  }
   if (!dlg || typeof dlg.showModal !== 'function' || !window.fetch) return;
 
   function api(caminho, corpo){
@@ -603,6 +635,7 @@ if ('IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: re
   carregar().then(function(d){
     if (!curso) return;
     var a = d.aulas.filter(function(x){ return slug(x.courseTitle) === slug(curso.t); })[0];
+    if (a) medir('ver_curso', produto(a, d.info));
     if (a) document.querySelector('#inicio .lede').textContent = 'Aula “' + a.lessonTitle + '”' + (a.duration ? ' · ' + tempo(a.duration) : '') + '. ' + curso.d;
   }).catch(function(){});
 
@@ -619,7 +652,7 @@ if ('IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: re
     el('cEnviar').textContent = 'Continuar para pagamento · ' + preco(info.priceCents);
     el('cErro').textContent = '';
     dlg.showModal();
-    if (window.gtag) window.gtag('event', 'cursos_modal_aberto', {item_id:'lesson:' + a.lessonId, item_name:a.courseTitle});
+    medir('abrir_pagamento', produto(a, info));
   }
 
   document.addEventListener('click', function(ev){

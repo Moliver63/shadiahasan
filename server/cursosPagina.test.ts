@@ -53,3 +53,9 @@ test("página /cursos: a aula é comprada na própria página, com o link antigo
   // o script da compra precisa vir depois de CURSOS
   assert.ok(html.indexOf("var CURSOS") < html.indexOf("function compraNaPagina"));
 });
+
+test("página /cursos: vídeo sem download antes do toque, garantia só do curso completo, sem Black Friday", () => {
+  assert.ok(html.includes('preload="none"') && html.includes("shadia-convite-720.mp4"));
+  assert.ok(html.includes("7 dias para desistir do curso completo"));
+  assert.ok(!/black friday/i.test(html));
+});

@@ -68,7 +68,34 @@
     if (carregado || !aceitou()) return;
     carregado = true;
     ga4(); meta(); tiktok(); clarity();
+    medidas();
   }
+
+  // Eventos da pagina (curso visto, pagamento aberto, video). Ficam na memoria
+  // ate o aceite; quem recusa nao envia nada.
+  var vistos = {};
+  function verCurso(p) {
+    if (vistos[p.id]) return;
+    vistos[p.id] = true;
+    if (window.gtag) window.gtag("event", "view_item", { currency: "BRL", value: p.valor, items: [{ item_id: p.id, item_name: p.nome }] });
+    if (window.fbq) window.fbq("track", "ViewContent", { content_ids: [p.id], content_type: "product", content_name: p.nome, value: p.valor, currency: "BRL" });
+    if (window.ttq) window.ttq.track("ViewContent", { content_type: "product", contents: [{ content_id: p.id, content_type: "product", content_name: p.nome }], value: p.valor, currency: "BRL" });
+  }
+  function medidas() {
+    if (!carregado || !window.__medidas) return;
+    var fila = window.__medidas.splice(0);
+    fila.forEach(function (m) {
+      if (m.tipo === "ver_curso") return verCurso(m.dados);
+      if (m.tipo === "abrir_pagamento") {
+        verCurso(m.dados);
+        if (window.gtag) window.gtag("event", "cursos_modal_aberto", { item_id: m.dados.id, item_name: m.dados.nome });
+        if (window.fbq) window.fbq("trackCustom", "AbriuPagamento", { content_ids: [m.dados.id], content_name: m.dados.nome });
+        return;
+      }
+      if (window.gtag) window.gtag("event", m.tipo, m.dados);
+    });
+  }
+  window.addEventListener("cursos-medida", medidas);
 
   // Cliques que levam a compra (so GA4)
   document.addEventListener("click", function (e) {
@@ -109,7 +136,7 @@
       window.dispatchEvent(new Event("cookie-consent-updated"));
       if (sim) {
         // Se o navegador bloquear o armazenamento, o aceite vale para esta visita.
-        if (!carregado) { carregado = true; ga4(); meta(); tiktok(); clarity(); }
+        if (!carregado) { carregado = true; ga4(); meta(); tiktok(); clarity(); medidas(); }
       }
     }
     caixa.querySelector(".sim").addEventListener("click", function () { responder(true); });

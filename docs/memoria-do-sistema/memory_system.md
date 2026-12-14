@@ -1071,3 +1071,14 @@ O push na `main` não disparou o deploy sozinho; foi iniciado pelo Render (`dep-
 **Conferido:** build; `tsc` e testes com as mesmas falhas antigas de antes; 390 px com toque emulado, banco local e Asaas falso. Não conferido em aparelho real, no navegador do Instagram/Facebook nem com o Asaas real.
 
 **Como reverter:** reverter o commit.
+
+## /cursos: vídeo, garantia, rastreio e fim do selo de Black Friday (14/12/2026) — branch `feat/cursos-video-garantia-rastreio`, NÃO publicada
+
+- Selo e textos de Black Friday retirados. O "% off" e o preço riscado continuam (confirmar com a Shadia que o preço "de" é real).
+- Vídeo-convite (o mesmo da home) na `/cursos`, com `preload="none"`.
+- Garantia de 7 dias escrita só para o **curso completo**, que é o que os Termos dizem. A aula de R$ 19,90 não é citada.
+- Rastreio: `view_item`/`ViewContent` ao chegar por `?curso=` ou abrir o pagamento; `cursos_modal_aberto` (GA4) e `AbriuPagamento` (Meta). Fila `window.__medidas`, enviada por `rastreio-cursos.js` só depois do aceite.
+
+**Conferido:** build, testes com as mesmas falhas antigas, navegador em 390 px e 1280 px com pixels simulados. Não conferido no Gerenciador de Eventos.
+
+**Como reverter:** reverter o commit.

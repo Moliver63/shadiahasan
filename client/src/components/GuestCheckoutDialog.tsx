@@ -40,6 +40,7 @@ export default function GuestCheckoutDialog({ open, onOpenChange, lessonId, pric
   const [cpf, setCpf] = useState("");
   const [aceitaNovidades, setAceitaNovidades] = useState(false);
   const comprar = trpc.trial.guestCheckout.useMutation();
+  const aula = trpc.trial.entryLessons.useQuery().data?.find((e) => e.lessonId === lessonId);
 
   const emailLimpo = email.trim().toLowerCase();
   const pronto = nome.trim().length >= 3 && nome.trim().split(/\s+/).length >= 2 && emailOk(emailLimpo) && isValidCpfCnpj(onlyDigits(cpf));
@@ -63,7 +64,7 @@ export default function GuestCheckoutDialog({ open, onOpenChange, lessonId, pric
       // Mesma aba: no navegador do Facebook, abrir aba nova se perde com facilidade
       window.location.assign(`/compra/aguardando#t=${r.token}`);
     } catch (error: any) {
-      toast.error(error?.message || "Não foi possível gerar o Pix. Tente de novo.");
+      toast.error(error?.message || "Não foi possível gerar o pagamento. Tente de novo.");
     }
   };
 
@@ -71,9 +72,9 @@ export default function GuestCheckoutDialog({ open, onOpenChange, lessonId, pric
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[92vh] overflow-y-auto sm:max-w-md">
         <DialogHeader>
-          <DialogTitle className="text-2xl">Assistir esta aula por {formatBRL(priceCents)}</DialogTitle>
+          <DialogTitle className="text-2xl">{aula ? `Assistir a aula “${aula.lessonTitle}”` : "Assistir esta aula"} por {formatBRL(priceCents)}</DialogTitle>
           <DialogDescription className="text-base">
-            Pagamento único, sem renovação. A aula fica liberada por {validDays} dias assim que o Pix cair.
+            {aula ? `Curso ${aula.courseTitle}. ` : ""}{aula?.duration ? `Duração: ${Math.max(1, Math.round(aula.duration / 60))} min. ` : ""}Pagamento único, sem renovação. Acesso por {validDays} dias após a confirmação do pagamento.
           </DialogDescription>
         </DialogHeader>
 
@@ -117,18 +118,19 @@ export default function GuestCheckoutDialog({ open, onOpenChange, lessonId, pric
               value={cpf}
               onChange={(e) => setCpf(formatCpf(e.target.value))}
             />
-            <p className="text-xs text-muted-foreground">O banco exige o CPF para emitir o Pix.</p>
+            <p className="text-xs text-muted-foreground">Exigido para emitir a cobrança.</p>
           </div>
 
           <AutorizacaoEmail id="guestNovidades" marcada={aceitaNovidades} onChange={setAceitaNovidades} />
 
-          <Button type="submit" size="lg" className="h-14 w-full text-base" disabled={!pronto || comprar.isPending}>
-            {comprar.isPending ? "Gerando o Pix..." : `Gerar Pix de ${formatBRL(priceCents)}`}
+          <Button type="submit" size="lg" className="h-auto min-h-14 w-full whitespace-normal py-3 text-base" disabled={!pronto || comprar.isPending}>
+            {comprar.isPending ? "Preparando o pagamento..." : `Continuar para pagamento · ${formatBRL(priceCents)}`}
           </Button>
 
           <p className="flex items-center justify-center gap-1.5 text-center text-xs text-muted-foreground">
             <Lock className="h-3.5 w-3.5" /> Você não precisa criar senha agora.
           </p>
+          <p className="text-center text-xs text-muted-foreground">Na próxima tela você paga com Pix ou abre a fatura para pagar com cartão ou boleto.</p>
           <p className="text-center text-sm">
             Já tem conta?{" "}
             <a href={getLoginUrl()} onClick={() => guardarIntencao(lessonId)} className="font-medium text-purple-700 underline">Entrar</a>

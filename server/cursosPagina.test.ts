@@ -44,3 +44,12 @@ test("página /cursos: IDs de rastreio fora do formato não entram no HTML", asy
   const saida = comRastreio("<body></body>", env);
   assert.ok(saida.includes("/rastreio-cursos.js") && !saida.includes("x()"));
 });
+
+test("página /cursos: a aula é comprada na própria página, com o link antigo de reserva", () => {
+  assert.ok(html.includes('id="compra"'));
+  assert.ok(html.includes("trial.guestCheckout"));
+  assert.ok(html.includes("params.get('curso')"));
+  assert.ok(html.includes("return seguir();"));
+  // o script da compra precisa vir depois de CURSOS
+  assert.ok(html.indexOf("var CURSOS") < html.indexOf("function compraNaPagina"));
+});

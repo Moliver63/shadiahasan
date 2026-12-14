@@ -1053,3 +1053,19 @@ Pendente: confirmar um envio aceito pelo Resend em produção; `EMAIL_AVISOS_ADM
 ## Preço dos cursos de R$ 57,00 para R$ 99,90 (07/12/2026)
 
 Código Interno, Pensamentos Automáticos e A Vida Responde passaram de R$ 57,00 para **R$ 99,90** (de R$ 197,00 continua). O preço cobrado vem do banco (`contentCollections.priceCents`, ids 2, 8 e 9, editado no admin Comercial); o código só guarda valores de reserva: `shared/catalogoSugerido.ts` (só preenche Programa sem preço) e o mapa `PRECOS` de `server/assets/paginas/cursos.html` (usado se a API pública falhar). A comissão de 20% acompanha o preço (R$ 19,98 por venda). Comissões já geradas não mudam. Anúncios da Meta já publicados com "R$ 57" não podem ter o texto editado: é preciso criar uma nova versão.
+
+## Compra da aula dentro da /cursos (14/12/2026) — branch `fix/compra-direta-cursos`, NÃO publicada
+
+**Por quê:** o clique em "aula de R$ 19,90" saía de `/cursos` para a home, que abre em branco, e o pagamento nem sempre aparecia.
+
+**O que mudou:**
+- `server/assets/paginas/cursos.html`: o pagamento abre na própria página (`<dialog id="compra">`, chama `trial.guestCheckout`). Título com a aula e o preço; duração e dias de acesso. O link antigo para a home continua no HTML e é usado se a API falhar, demorar mais de 5 s, a pessoa estiver logada ou o curso não tiver aula.
+- `/cursos?curso=<slug>` mostra o curso e o botão na primeira tela. **Os anúncios precisam apontar para esse endereço**: `pensamentos-automaticos`, `jornada-permita-se-ser-livre`, `jornada-do-codigo-interno`, `a-vida-responde-ao-que-voce-pensa`.
+- three.js passou a carregar depois, sem segurar a página.
+- `GuestCheckoutDialog.tsx`: botão "Continuar para pagamento", aviso de Pix, cartão ou boleto, título com aula, curso e duração.
+
+**Atenção:** as regras de identificadores com consentimento de `lib/metaAttribution.ts` estão repetidas no script da página. Mudou lá, mude aqui.
+
+**Conferido:** build; `tsc` e testes com as mesmas falhas antigas de antes; 390 px com toque emulado, banco local e Asaas falso. Não conferido em aparelho real, no navegador do Instagram/Facebook nem com o Asaas real.
+
+**Como reverter:** reverter o commit.

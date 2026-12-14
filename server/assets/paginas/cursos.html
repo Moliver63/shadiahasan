@@ -222,6 +222,24 @@ footer{padding:28px 0 calc(28px + env(safe-area-inset-bottom,0px));text-align:ce
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.reveal{opacity:1;transform:none}}
 html,body{margin:0}img{max-width:100%}
+/* compra da aula dentro da própria página */
+.bill.com-curso{min-height:0}
+.bill.com-curso:before{background:linear-gradient(0deg,var(--bg) 0%,rgba(12,9,14,.8) 45%,rgba(12,9,14,.66) 100%)}
+.bill.com-curso h1{font-size:clamp(34px,6vw,72px);max-width:16ch}
+.bill.com-curso .wrap{padding-top:96px;padding-bottom:40px}
+.compra{width:min(460px,calc(100vw - 24px));max-height:calc(100vh - 24px);overflow:auto;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--tx);padding:22px}
+.compra::backdrop{background:rgba(6,4,8,.75)}
+.compra h2{font-size:28px;margin:6px 40px 8px 0}
+.compra .det{color:var(--tx2);font-size:14px;margin-bottom:14px}
+.compra label{display:block;font-weight:600;font-size:14px;margin:12px 0 4px}
+.compra input[type=text],.compra input[type=email]{width:100%;height:48px;border-radius:8px;border:1px solid rgba(255,255,255,.22);background:#120e15;color:var(--tx);padding:0 12px;font:16px var(--sans)}
+.compra .dica{font-size:12.5px;color:var(--tx2);margin-top:4px;overflow-wrap:anywhere}
+.compra .aceite{display:flex;gap:10px;align-items:flex-start;font-weight:400;font-size:13px;color:var(--tx2)}
+.compra .aceite input{width:20px;height:20px;flex:0 0 auto}
+.compra .erro{color:#ffb4a2;font-size:14px;margin-top:10px}
+.compra button[type=submit]{width:100%;margin-top:14px}
+.compra button[type=submit]:disabled{opacity:.6}
+.compra .fechar{position:absolute;top:10px;right:10px;width:44px;height:44px;border:0;background:transparent;color:var(--tx);font-size:26px;cursor:pointer}
 </style>
 </head>
 <body>
@@ -346,7 +364,7 @@ html,body{margin:0}img{max-width:100%}
 </main>
 <footer>Shadia Hasan · shadiahasan.com</footer>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
 <script>
 /* Prazo do teste: valor da última compra real (7 dias). Confirmar com TRIAL_VALID_DAYS em produção. */
 var DIAS_DE_ACESSO = 7;
@@ -449,9 +467,16 @@ if ('IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: re
 })();
 
 /* constelação 3D de pensamentos */
-(function(){
+(function iniciar3D(){
   var canvas = document.getElementById('gl');
-  if (!window.THREE || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  /* a biblioteca 3D é só enfeite: carrega depois, sem segurar os cursos e o botão de compra */
+  if (!window.THREE) {
+    var s = document.createElement('script'); s.async = true;
+    s.src = 'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';
+    s.onload = function(){ if (window.THREE) iniciar3D(); };
+    document.head.appendChild(s); return;
+  }
   var R = new THREE.WebGLRenderer({canvas:canvas, alpha:true, antialias:true});
   R.setPixelRatio(Math.min(devicePixelRatio,2));
   var sc = new THREE.Scene(), cam = new THREE.PerspectiveCamera(55,1,.1,100); cam.position.set(0,0,9);
@@ -512,6 +537,173 @@ if ('IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: re
     };
     window.__atribuir();
   } catch (e) {}
+})();
+</script>
+<dialog class="compra" id="compra" aria-labelledby="compraTitulo">
+  <button type="button" class="fechar" aria-label="Fechar">&times;</button>
+  <p class="kicker" id="compraCurso"></p>
+  <h2 id="compraTitulo"></h2>
+  <p class="det" id="compraDet"></p>
+  <form id="compraForm" novalidate>
+    <label for="cNome">Nome completo</label>
+    <input id="cNome" type="text" autocomplete="name" maxlength="120" data-clarity-mask="true">
+    <p class="dica">É o nome que sai no seu certificado.</p>
+    <label for="cEmail">Seu e-mail</label>
+    <input id="cEmail" type="email" inputmode="email" autocomplete="email" autocapitalize="none" maxlength="254" data-clarity-mask="true">
+    <p class="dica" id="cConfira" data-clarity-mask="true"></p>
+    <label for="cCpf">CPF</label>
+    <input id="cCpf" type="text" inputmode="numeric" autocomplete="off" placeholder="000.000.000-00" maxlength="14" data-clarity-mask="true">
+    <p class="dica">Exigido para emitir a cobrança.</p>
+    <label class="aceite"><input type="checkbox" id="cNov"><span>Quero receber novidades, conteúdos e ofertas da Shadia Hasan por e-mail. Posso cancelar quando quiser. <a href="/privacy" target="_blank" rel="noopener">Política de privacidade</a></span></label>
+    <p class="erro" id="cErro" role="alert"></p>
+    <button type="submit" class="btn btn-fire" id="cEnviar"></button>
+    <p class="dica">Na próxima tela você paga com Pix ou abre a fatura para pagar com cartão ou boleto.</p>
+    <p class="dica">Já tem conta? <a href="/login" id="cEntrar">Entrar</a></p>
+  </form>
+</dialog>
+<script>
+/* Compra da aula de R$ 19,90 sem sair de /cursos. Se algo faltar (API fora, aluno logado,
+   navegador antigo), o clique segue o link de sempre para a oferta da home. */
+(function compraNaPagina(){
+  var dlg = document.getElementById('compra');
+  var params = new URLSearchParams(location.search);
+  var pedido = slug(params.get('curso') || params.get('comprar') || '');
+  var curso = CURSOS.filter(function(c){ return slug(c.t) === pedido; })[0];
+
+  /* 1. anúncio de um curso: o curso e o botão aparecem na primeira tela */
+  if (curso) {
+    var bill = document.getElementById('inicio');
+    bill.classList.add('com-curso');
+    bill.querySelector('.kicker').textContent = 'Aula de entrada do curso';
+    bill.querySelector('h1').textContent = curso.t;
+    bill.querySelector('.lede').textContent = curso.e + ' · ' + curso.m + '. ' + curso.d;
+    bill.querySelector('.badges').innerHTML = '<span>Pagamento único</span><span class="dot"></span><span>Sem assinatura</span><span class="dot"></span><span>Pix, boleto ou cartão</span>';
+    bill.querySelector('.ctas').innerHTML = '<a class="btn btn-fire" href="/?comprar=' + slug(curso.t) + '#experimente-uma-aula">Assistir a aula por R$\u00a019,90</a><a class="btn btn-glass" href="#planos">Ver o curso completo</a>';
+    Array.prototype.forEach.call(bill.querySelectorAll('.reveal'), function(el){ el.classList.remove('reveal'); el.style.animationDelay = ''; });
+    if (window.__atribuir) window.__atribuir();
+  }
+  if (!dlg || typeof dlg.showModal !== 'function' || !window.fetch) return;
+
+  function api(caminho, corpo){
+    return fetch('/api/trpc/' + caminho, corpo ? {method:'POST', credentials:'include', headers:{'content-type':'application/json'}, body:JSON.stringify({json:corpo})} : {credentials:'include'})
+      .then(function(r){ return r.json(); })
+      .then(function(j){
+        if (j.error) { var e = j.error.json || j.error; throw new Error(e.message || 'erro'); }
+        return j.result.data.json;
+      });
+  }
+  var dados = null;
+  function carregar(){
+    if (!dados) dados = Promise.all([api('trial.info'), api('trial.entryLessons'), api('auth.me')])
+      .then(function(r){ return {info:r[0], aulas:r[1], usuario:r[2]}; })
+      .catch(function(e){ dados = null; throw e; });
+    return dados;
+  }
+  /* o nome e a duração da aula no destaque vêm do cadastro, não do texto fixo da página */
+  carregar().then(function(d){
+    if (!curso) return;
+    var a = d.aulas.filter(function(x){ return slug(x.courseTitle) === slug(curso.t); })[0];
+    if (a) document.querySelector('#inicio .lede').textContent = 'Aula “' + a.lessonTitle + '”' + (a.duration ? ' · ' + tempo(a.duration) : '') + '. ' + curso.d;
+  }).catch(function(){});
+
+  function preco(c){ return 'R$\u00a0' + (c/100).toFixed(2).replace('.', ','); }
+  function tempo(s){ if (!s) return ''; var m = Math.max(1, Math.round(s/60)); return m < 60 ? m + ' min' : Math.floor(m/60) + 'h' + ('0' + (m%60)).slice(-2); }
+  function el(id){ return document.getElementById(id); }
+  var atual = null;
+
+  function abrir(a, info){
+    atual = {aula:a, info:info};
+    el('compraCurso').textContent = a.courseTitle;
+    el('compraTitulo').textContent = 'Assistir a aula “' + a.lessonTitle + '” por ' + preco(info.priceCents);
+    el('compraDet').textContent = [tempo(a.duration) && 'Duração: ' + tempo(a.duration), 'Acesso por ' + info.validDays + ' dias após o pagamento', 'Sem renovação'].filter(Boolean).join(' · ');
+    el('cEnviar').textContent = 'Continuar para pagamento · ' + preco(info.priceCents);
+    el('cErro').textContent = '';
+    dlg.showModal();
+    if (window.gtag) window.gtag('event', 'cursos_modal_aberto', {item_id:'lesson:' + a.lessonId, item_name:a.courseTitle});
+  }
+
+  document.addEventListener('click', function(ev){
+    var link = ev.target && ev.target.closest && ev.target.closest('a[href*="comprar="]');
+    if (!link || ev.ctrlKey || ev.metaKey) return;
+    ev.preventDefault();
+    var destino = link.getAttribute('href');
+    var alvo = slug(new URL(destino, location.origin).searchParams.get('comprar') || '');
+    var seguiu = false;
+    var seguir = function(){ if (!seguiu) { seguiu = true; location.href = destino; } };
+    var limite = setTimeout(seguir, 5000);
+    carregar().then(function(d){
+      clearTimeout(limite);
+      if (seguiu) return;
+      var a = d.aulas.filter(function(x){ return slug(x.courseTitle) === alvo; })[0];
+      if (!a || !d.info.enabled || !d.info.compraSemConta || d.usuario) return seguir();
+      if (!dlg.open) abrir(a, d.info);
+    }).catch(function(){ clearTimeout(limite); seguir(); });
+  });
+
+  dlg.querySelector('.fechar').addEventListener('click', function(){ dlg.close(); });
+  el('cCpf').addEventListener('input', function(){
+    this.value = this.value.replace(/\D/g,'').slice(0,11).replace(/(\d{3})(\d)/,'$1.$2').replace(/(\d{3})(\d)/,'$1.$2').replace(/(\d{3})(\d{1,2})$/,'$1-$2');
+  });
+  el('cEmail').addEventListener('input', function(){
+    var v = this.value.trim().toLowerCase();
+    el('cConfira').textContent = /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/.test(v) ? 'Confira: o acesso vai para ' + v : '';
+  });
+  el('cEntrar').addEventListener('click', function(){
+    try { localStorage.setItem('shadia:trialIntent', JSON.stringify({lessonId:atual.aula.lessonId, em:Date.now()})); } catch (e) {}
+  });
+
+  function cookie(n){ var m = document.cookie.match(new RegExp('(?:^|;\\s*)' + n + '=([^;]*)')); return m ? decodeURIComponent(m[1]) : undefined; }
+  /* mesmas regras de client/src/lib/metaAttribution.ts: identificadores só com o aceite */
+  function atribuicao(){
+    var ok = false; try { ok = JSON.parse(localStorage.getItem('cookie-consent') || 'null').analytics === true; } catch (e) {}
+    var a = {landingUrl: location.href.slice(0,2048)};
+    [['utm_source','utmSource',128],['utm_medium','utmMedium',128],['utm_campaign','utmCampaign',191],['utm_content','utmContent',191],['utm_term','utmTerm',191]].forEach(function(c){
+      var v = params.get(c[0]); if (v) a[c[1]] = v.slice(0,c[2]);
+    });
+    if (!ok) return a;
+    a.tiktokConsent = true;
+    var fbclid = params.get('fbclid');
+    a.fbp = cookie('_fbp'); a.fbc = cookie('_fbc') || (fbclid ? 'fb.1.' + Date.now() + '.' + fbclid : undefined);
+    a.ttp = cookie('_ttp'); a.ttclid = params.get('ttclid') || undefined;
+    var ga = /^GA\d\.\d+\.(\d+\.\d+)$/.exec(cookie('_ga') || '');
+    if (ga) {
+      a.ga4ClientId = ga[1];
+      var id = ((window.__rastreio || {}).ga4 || '').replace(/^G-/,'');
+      var ses = /^GS\d\.\d+\.s?(\d{6,20})/.exec(cookie('_ga_' + id) || '');
+      if (ses) a.ga4SessionId = ses[1];
+    }
+    return a;
+  }
+
+  function cpfValido(c){
+    if (c.length !== 11 || /^(\d)\1+$/.test(c)) return false;
+    return [9,10].every(function(n){ var s = 0; for (var i=0;i<n;i++) s += +c[i]*(n+1-i); return (s*10)%11%10 === +c[n]; });
+  }
+
+  el('compraForm').addEventListener('submit', function(ev){
+    ev.preventDefault();
+    var nome = el('cNome').value.trim(), email = el('cEmail').value.trim().toLowerCase(), cpf = el('cCpf').value.replace(/\D/g,'');
+    var erro = nome.split(/\s+/).length < 2 ? 'Digite nome e sobrenome.'
+      : !/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/.test(email) ? 'Confira o e-mail digitado.'
+      : !cpfValido(cpf) ? 'CPF inválido. Confira os números.' : '';
+    el('cErro').textContent = erro;
+    if (erro) return;
+    var botao = el('cEnviar'), rotulo = botao.textContent;
+    botao.disabled = true; botao.textContent = 'Preparando o pagamento...';
+    var id = 'lesson:' + atual.aula.lessonId, valor = atual.info.priceCents/100, evento = 'ic.' + Date.now() + '.' + Math.random().toString(36).slice(2);
+    if (window.gtag) window.gtag('event','begin_checkout',{currency:'BRL', value:valor, items:[{item_id:id, item_name:atual.aula.courseTitle}]});
+    if (window.fbq) window.fbq('track','InitiateCheckout',{content_ids:[id], content_type:'product', content_name:atual.aula.courseTitle, value:valor, currency:'BRL'},{eventID:evento});
+    if (window.ttq) window.ttq.track('InitiateCheckout',{content_type:'product', contents:[{content_id:id, content_type:'product', content_name:atual.aula.courseTitle}], value:valor, currency:'BRL'},{event_id:evento});
+    api('trial.guestCheckout', {lessonId:atual.aula.lessonId, nome:nome, email:email, cpfCnpj:cpf, aceitaNovidades:el('cNov').checked, atribuicao:atribuicao()})
+      .then(function(r){
+        try { localStorage.setItem('shadia:compraSemConta', JSON.stringify({token:r.token, em:Date.now()})); } catch (e) {}
+        location.assign('/compra/aguardando#t=' + r.token);
+      })
+      .catch(function(e){
+        el('cErro').textContent = e.message && e.message !== 'Failed to fetch' ? e.message : 'Não foi possível gerar o pagamento. Tente de novo.';
+        botao.disabled = false; botao.textContent = rotulo;
+      });
+  });
 })();
 </script>
 </body>

@@ -47,6 +47,7 @@
 | `PORT` | `server/_core/index.ts` | sim |
 | `RESEND_API_KEY` | `server/_core/email.ts`, `server/routers/caixaEmail.ts` | sim |
 | `RESEND_WEBHOOK_SECRET` | `server/routers/caixaEmail.ts`, `server/routes/resend-webhook.ts` | **não** |
+| `RESUMO_DIARIO_DESLIGADO` | `server/relatorioVendas.ts` | **não** |
 | `SITE_URL` | `server/_core/emailLayout.ts` | sim |
 | `STRIPE_PRICE_BASICO` | `shared/stripe-config.ts` | sim |
 | `STRIPE_PRICE_PREMIUM` | `shared/stripe-config.ts` | sim |
@@ -69,7 +70,7 @@
 | `VITE_META_PIXEL_ID` | `client/src/components/Analytics.tsx`, `client/src/components/analytics/PainelMarketing.tsx` e mais 1 | **não** |
 | `VITE_TIKTOK_PIXEL_ID` | `client/src/lib/tiktokPixel.ts` | **não** |
 
-61 variáveis; 24 sem entrada no `.env.example`. Variáveis do Render que não estão no código (ou o contrário) aparecem aqui como diferença a investigar.
+62 variáveis; 25 sem entrada no `.env.example`. Variáveis do Render que não estão no código (ou o contrário) aparecem aqui como diferença a investigar.
 
 ## Tabelas criadas em tempo de execução
 
@@ -101,7 +102,7 @@ Criadas por `CREATE TABLE IF NOT EXISTS` na primeira chamada (fora do `drizzle/s
 | `contentCollections` | `server/routers/collections.ts` |
 | `courseGroupLessons` | `server/routers/groups.ts` |
 | `courseGroups` | `server/routers/groups.ts` |
-| `desistenciasCompra` | `server/routers/desistencia.ts` |
+| `desistenciasCompra` | `server/relatorioVendas.ts` |
 | `diarioCartas` | `server/programaVenda.ts` |
 | `diarioRespostas` | `server/programaVenda.ts` |
 | `emailAvisosEnviados` | `server/emailAvisos.ts` |
@@ -244,4 +245,4 @@ Os prefixos (`/api`, `/api/auth`) vêm de `server/_core/index.ts`.
 
 ## Testes
 
-56 arquivos de teste, 471 casos declarados (`it`/`test`). Para o resultado real, rode `pnpm test`.
+57 arquivos de teste, 475 casos declarados (`it`/`test`). Para o resultado real, rode `pnpm test`.

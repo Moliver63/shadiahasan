@@ -1054,7 +1054,9 @@ Pendente: confirmar um envio aceito pelo Resend em produção; `EMAIL_AVISOS_ADM
 
 Código Interno, Pensamentos Automáticos e A Vida Responde passaram de R$ 57,00 para **R$ 99,90** (de R$ 197,00 continua). O preço cobrado vem do banco (`contentCollections.priceCents`, ids 2, 8 e 9, editado no admin Comercial); o código só guarda valores de reserva: `shared/catalogoSugerido.ts` (só preenche Programa sem preço) e o mapa `PRECOS` de `server/assets/paginas/cursos.html` (usado se a API pública falhar). A comissão de 20% acompanha o preço (R$ 19,98 por venda). Comissões já geradas não mudam. Anúncios da Meta já publicados com "R$ 57" não podem ter o texto editado: é preciso criar uma nova versão.
 
-## Compra da aula dentro da /cursos (14/12/2026) — branch `fix/compra-direta-cursos`, NÃO publicada
+## Compra da aula dentro da /cursos (14/12/2026) — PUBLICADA em 14/12 (commit a740499)
+
+O push na `main` não disparou o deploy sozinho; foi iniciado pelo Render (`dep-dcg62u5bedkc73bg5kq0`). Conferir o Auto-Deploy antes da próxima publicação. Os quatro cursos foram conferidos contra o banco (nome, aula de entrada, duração, aulas e preço) e testados localmente.
 
 **Por quê:** o clique em "aula de R$ 19,90" saía de `/cursos` para a home, que abre em branco, e o pagamento nem sempre aparecia.
 

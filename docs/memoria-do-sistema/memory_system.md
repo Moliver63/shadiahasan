@@ -1072,7 +1072,7 @@ O push na `main` não disparou o deploy sozinho; foi iniciado pelo Render (`dep-
 
 **Como reverter:** reverter o commit.
 
-## /cursos: vídeo, garantia, rastreio e fim do selo de Black Friday (14/12/2026) — branch `feat/cursos-video-garantia-rastreio`, NÃO publicada
+## /cursos: vídeo, garantia, rastreio e fim do selo de Black Friday (14/12/2026) — PUBLICADA em 14/12
 
 - Selo e textos de Black Friday retirados. O "% off" e o preço riscado continuam (confirmar com a Shadia que o preço "de" é real).
 - Vídeo-convite (o mesmo da home) na `/cursos`, com `preload="none"`.

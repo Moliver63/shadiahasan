@@ -1083,7 +1083,7 @@ O push na `main` não disparou o deploy sozinho; foi iniciado pelo Render (`dep-
 
 **Como reverter:** reverter o commit.
 
-## Pergunta de desistência na /cursos (14/12/2026) — branch `feat/cursos-motivo-desistencia`, NÃO publicada
+## Pergunta de desistência na /cursos (14/12/2026) — PUBLICADA em 14/12
 
 **O que é:** quando a pessoa fecha o pagamento da aula sem concluir (X ou Esc/voltar), aparece uma vez "O que fez você parar agora?", opcional. Anônimo: sem nome, e-mail, CPF ou IP; o campo aberto tem e-mail e números longos removidos no servidor.
 

@@ -4,12 +4,12 @@
  * (/cursos). Anônimo: não guarda nome, e-mail, CPF, IP nem sessão.
  */
 import { z } from "zod";
-import { sql } from "drizzle-orm";
-import { publicProcedure, router } from "../_core/trpc";
+import { adminProcedure, publicProcedure, router } from "../_core/trpc";
 import { getDb } from "../db";
 import { desistenciasCompra } from "../../drizzle/schema";
+import { MOTIVOS_DESISTENCIA, apagarDesistencia, garantirTabelaDesistencias, periodoDosUltimosDias, relatorioCompleto } from "../relatorioVendas";
 
-export const MOTIVOS = ["mostrada", "caro", "conhecer_antes", "cpf", "dificuldade", "depois", "outro"] as const;
+export const MOTIVOS = MOTIVOS_DESISTENCIA;
 
 /** Tira e-mail e sequências longas de números (CPF, telefone, cartão) do campo aberto. */
 export function limparTexto(texto: string): string {
@@ -31,8 +31,6 @@ function dentroDoTeto(agora = Date.now()): boolean {
   return ++usados <= TETO_POR_HORA;
 }
 
-let tabelaPronta: Promise<unknown> | null = null;
-
 export const desistenciaRouter = router({
   registrar: publicProcedure
     .input(z.object({
@@ -43,17 +41,19 @@ export const desistenciaRouter = router({
     .mutation(async ({ input }) => {
       const d = await getDb();
       if (!d || !dentroDoTeto()) return { ok: false };
-      tabelaPronta ??= d.execute(sql`
-        CREATE TABLE IF NOT EXISTS "desistenciasCompra" (
-          "id" serial PRIMARY KEY,
-          "lessonId" integer NOT NULL,
-          "motivo" varchar(20) NOT NULL,
-          "texto" varchar(300),
-          "createdAt" timestamp NOT NULL DEFAULT now()
-        )`).catch((e) => { tabelaPronta = null; throw e; });
-      await tabelaPronta;
+      if (!(await garantirTabelaDesistencias())) return { ok: false };
       const texto = input.motivo === "outro" && input.texto ? limparTexto(input.texto) : "";
       await d.insert(desistenciasCompra).values({ lessonId: input.lessonId, motivo: input.motivo, texto: texto || null });
       return { ok: true };
     }),
+
+  /** Painel /admin/comercial: desistências, aula de R$ 19,90 e curso completo por curso. */
+  relatorio: adminProcedure
+    .input(z.object({ dias: z.number().int().min(0).max(365).default(7) }).optional())
+    .query(async ({ input }) => relatorioCompleto(periodoDosUltimosDias(input?.dias ?? 7))),
+
+  /** Apaga uma resposta (ex.: teste do próprio admin). */
+  apagar: adminProcedure
+    .input(z.object({ id: z.number().int().positive() }))
+    .mutation(async ({ input }) => ({ apagada: await apagarDesistencia(input.id) })),
 });

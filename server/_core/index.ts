@@ -150,6 +150,9 @@ async function startServer() {
       import('../asaas').then((m) => m.recoverAsaasEvents()).catch(() => undefined);
     }, 20_000);
 
+    // Tabela da pergunta de desistência da /cursos (antes só nascia na 1ª resposta) e resumo diário às 8h
+    import('../relatorioVendas').then((m) => { void m.garantirTabelaDesistencias(); m.iniciarResumoDiario(); }).catch(() => undefined);
+
     // Sequência de e-mails de boas-vindas (a cada 5 min; só envia entre 8h e 20h e só se estiver ativa)
     import('../marketingSequencia').then((m) => m.iniciarAgendadorSequencia()).catch(() => undefined);
 

@@ -1092,3 +1092,20 @@ O push na `main` não disparou o deploy sozinho; foi iniciado pelo Render (`dep-
 **Ler as respostas:** `select motivo, count(*) from "desistenciasCompra" group by 1;` A linha `mostrada` conta quantas vezes a pergunta apareceu. Poucas respostas são pista, não estatística.
 
 **Como reverter:** reverter o commit. A tabela pode ficar; é inofensiva.
+
+## Relatório de desistências e vendas por curso (14/12/2026) — branch `feat/relatorio-desistencias-vendas`, NÃO publicada
+
+**Por quê:** a pergunta de desistência foi publicada, mas a tabela `desistenciasCompra` só era criada na primeira resposta, e em 14/12 ela ainda não existia no banco. Não havia tela para ler as respostas nem os pedidos da aula de R$ 19,90 por curso.
+
+**O que faz:**
+- Cria `desistenciasCompra` ao iniciar o servidor (`garantirTabelaDesistencias`, `CREATE TABLE IF NOT EXISTS`), e de novo antes de gravar se a primeira tentativa falhar.
+- Card "Pedidos e desistências por curso" em `/admin/comercial` (`client/src/components/programa/FunilVendasCard.tsx`): período (24 h, 7, 30 dias, tudo); aula de R$ 19,90 por curso (criados, pagos, aguardando, forma dos pagos, receita); curso completo por programa; desistências por motivo e por curso; lista das respostas com botão Apagar (para tirar teste).
+- E-mail diário com o resumo do dia anterior a partir das 8h de São Paulo, para `EMAIL_AVISOS_ADMIN` (o mesmo dos avisos de venda). Roda a cada 15 min e manda uma vez por dia, com trava em `emailAvisosEnviados` (chave `resumo-diario:AAAA-MM-DD`). Desligar: `RESUMO_DIARIO_DESLIGADO=1`.
+
+**Onde:** `server/relatorioVendas.ts` (consultas, resumo, e-mail), `server/routers/desistencia.ts` (`desistencia.relatorio` e `desistencia.apagar`, só admin), gancho em `server/_core/index.ts`, testes em `server/relatorioVendas.test.ts`.
+
+**Fontes:** aula = `trialPasses` (+ `payment_history.paymentMethod` pela cobrança Asaas); curso completo = `programaCompras` com `origem='asaas'`. Datas em UTC no banco, períodos calculados no fuso de São Paulo.
+
+**Atenção:** quem está logado não vê a janela de pagamento da /cursos, então também não vê a pergunta de desistência. Para testar, use uma janela anônima.
+
+**Reverter:** reverter o commit da branch. A tabela pode ficar; não tem dado pessoal.

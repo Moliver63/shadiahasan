@@ -780,7 +780,7 @@ Os planos estavam gravados com UTF-8 lido como Latin-1 ("BÃ¡sico"). `shared/ac
 
 **Achado que mudou o desenho:** os produtos que a Shadia vende (Permita-se Ser Livre, Jornada do Código Interno, Pensamentos Automáticos, A vida responde ao que você pensa) são **Programas** (`contentCollections` 1, 2, 9 e 8), não cursos. Os cursos por trás ("Módulo 1", "Semana 3") estão em rascunho de propósito. Por isso a venda avulsa é **por Programa**, e `courses.allowIndividualPurchase` / `course_purchases` (vazia em produção) continuam sem uso. Títulos não foram renomeados: o produto chamado "3 Pensamentos Automáticos" no pedido é "Pensamentos Automáticos" no banco, com introdução + 4 módulos.
 
-**Modelo comercial** (`siteSettings.modeloComercial`, padrão `assinatura`): tela `/admin/comercial` (menu "Comercial") e o mesmo cartão em `/admin/settings` ("Modelo de Comercialização"). `assinatura` = como antes. `avulso` = Programas com preço mostram preço riscado + promocional e "Quero começar". Trocar o modelo **não** cancela assinatura, não revoga compra e não altera cobrança. Toda troca vai para `siteSettingsHistory`. Cache de 15 s em memória, limpo ao gravar. Formas de pagamento da compra avulsa: `siteSettings.metodosPagamentoAvulso` (JSON; padrão Pix e cartão, boleto desligado).
+**Modelo comercial** (`siteSettings.modeloComercial`, padrão `assinatura`): tela `/admin/comercial` (menu "Comercial") e o mesmo cartão em `/admin/settings` ("Modelo de Comercialização"). `assinatura` = como antes. `avulso` = Programas com preço mostram preço riscado + promocional e "Quero começar". Trocar o modelo **não** cancela assinatura, não revoga compra e não altera cobrança. Toda troca vai para `siteSettingsHistory`. Cache de 15 s em memória, limpo ao gravar. Formas de pagamento da compra avulsa: `siteSettings.metodosPagamentoAvulso` (JSON; padrão Pix, cartão e boleto desde 15/12/2026; antes o boleto vinha desligado).
 
 **Preço e textos do Programa:** colunas novas em `contentCollections` (`priceCents`, `originalPriceCents`, `headline`, `salesDescription`, `forWhom`, `learnings`, `ctaText`), criadas por `ALTER TABLE ... ADD COLUMN IF NOT EXISTS` em `garantirColunasComerciais` (chamada pelo `ensureSchema` do router de coleções, antes de qualquer `select()`). Edição em Agrupamentos, botão de etiqueta (`VendaProgramaDialog`). Validação no servidor (`validarPrecos`, `shared/comercial.ts`): R$ 5 a R$ 10.000, original maior que o de venda. "Usar sugerido" carrega textos de `shared/catalogoSugerido.ts` (escritos a partir das aulas reais e da Hotmart; só sugere se id E título batem). **Nada é gravado sozinho em produção**: o admin revisa e salva.
 
@@ -1160,3 +1160,20 @@ O push na `main` não disparou o deploy sozinho; foi iniciado pelo Render (`dep-
 **Como reverter:** reverter o commit.
 
 **Publicado em 15/12/2026** a pedido do Michel. O Render não atualizou sozinho com o push; o deploy foi disparado pela API. Conferido no ar: a página abre, o vídeo toca a partir dos capítulos e o sitemap lista a página.
+
+## Ajustes de conversão da auditoria de 15/12 (15/12/2026) — PUBLICADA em 15/12
+
+Pedido do Michel ("Pode fazer") sobre a auditoria de conversão de 15/12. Preço, oferta e anúncios não mudaram.
+
+- **InitiateCheckout na abertura do pagamento.** Na `/cursos`, o evento saía só depois de nome, e-mail e CPF, e o Gerenciador de Eventos mostrava zero. Agora `abrir_pagamento` (fila `window.__medidas`) manda `InitiateCheckout` (Meta e TikTok, com `eventID`) e `begin_checkout` + `cursos_modal_aberto` (GA4). O envio do formulário manda `AddPaymentInfo` (Meta e TikTok) e `add_payment_info` (GA4). O evento customizado `AbriuPagamento` saiu. O diálogo do curso completo (`ProgramaCheckoutDialog`) segue a mesma regra: `trackInitiateCheckout` ao abrir e `trackAddPaymentInfo` (novo, em `Analytics.tsx`) ao confirmar. Tudo continua só com o aceite dos cookies. A Purchase segue vindo do servidor.
+- **CPF.** O Asaas só cria o cliente e a cobrança (Pix, boleto ou cartão) com CPF, então ele não pode ficar para depois. Em vez de mover o campo, os dois modais explicam isso em uma linha.
+- **`?comprar=` na `/cursos` abre o pagamento.** Quem chega por um botão de compra de outra página cai direto no modal da aula. Logado, curso fora do ar ou API fora: fica a página com o curso em destaque. O parâmetro sai da barra de endereço depois de abrir.
+- **Botão de compra na `/neuroplasticidade`.** "Assistir a aula por R$ 19,90" logo abaixo do título do vídeo e no bloco do curso, levando a `/cursos?curso=pensamentos-automaticos&comprar=pensamentos-automaticos`. O clique no GA4 (`cursos_clique_comprar`) passa a classificar como `aula_teste` qualquer link com `comprar=`.
+- **Boleto no curso completo.** As páginas prometem "Pix, boleto ou cartão" e o modal do curso completo só tinha Pix e cartão, porque o padrão de `metodosPagamentoAvulso` era boleto desligado e nunca houve valor gravado. O padrão (`METODOS_PADRAO`) agora liga o boleto. Para desligar: `/admin/comercial`, formas de pagamento.
+- **`/collections/9` em branco: não reproduzido.** O log de 15/12 às 16h48 mostra a visita da auditoria (iPhone) carregando a página, os arquivos e os dados de `collections.getById` sem erro, e o componente renderiza normalmente com os dados reais num teste. Nada foi mudado. Se voltar a acontecer, pedir um print e o horário.
+
+**Conferido:** build, testes com as mesmas falhas antigas (`comprarDireto.test.ts`, 2; e as 5 de auth/cursos), testes novos em `cursosPagina.test.ts` e `neuroplasticidadePagina.test.ts`.
+
+**Como conferir o InitiateCheckout:** Gerenciador de Eventos da Meta, pixel do site, aba Testar eventos. Abrir `https://shadiahasan.com/cursos?curso=pensamentos-automaticos`, aceitar os cookies e tocar em "Assistir a aula por R$ 19,90". O `InitiateCheckout` aparece ao abrir o pagamento, antes de preencher nada.
+
+**Como reverter:** reverter o commit.

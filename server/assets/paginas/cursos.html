@@ -614,7 +614,7 @@ if ('IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: re
     <p class="dica" id="cConfira" data-clarity-mask="true"></p>
     <label for="cCpf">CPF</label>
     <input id="cCpf" type="text" inputmode="numeric" autocomplete="off" placeholder="000.000.000-00" maxlength="14" data-clarity-mask="true">
-    <p class="dica">Exigido para emitir a cobrança.</p>
+    <p class="dica">O Asaas, que emite o Pix, o boleto e a cobrança no cartão, só gera o pagamento com o CPF de quem paga.</p>
     <label class="aceite"><input type="checkbox" id="cNov"><span>Quero receber novidades, conteúdos e ofertas da Shadia Hasan por e-mail. Posso cancelar quando quiser. <a href="/privacy" target="_blank" rel="noopener">Política de privacidade</a></span></label>
     <p class="erro" id="cErro" role="alert"></p>
     <button type="submit" class="btn btn-fire" id="cEnviar"></button>
@@ -803,10 +803,8 @@ if ('IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: re
     if (erro) return;
     var botao = el('cEnviar'), rotulo = botao.textContent;
     botao.disabled = true; botao.textContent = 'Preparando o pagamento...';
-    var id = 'lesson:' + atual.aula.lessonId, valor = atual.info.priceCents/100, evento = 'ic.' + Date.now() + '.' + Math.random().toString(36).slice(2);
-    if (window.gtag) window.gtag('event','begin_checkout',{currency:'BRL', value:valor, items:[{item_id:id, item_name:atual.aula.courseTitle}]});
-    if (window.fbq) window.fbq('track','InitiateCheckout',{content_ids:[id], content_type:'product', content_name:atual.aula.courseTitle, value:valor, currency:'BRL'},{eventID:evento});
-    if (window.ttq) window.ttq.track('InitiateCheckout',{content_type:'product', contents:[{content_id:id, content_type:'product', content_name:atual.aula.courseTitle}], value:valor, currency:'BRL'},{event_id:evento});
+    /* InitiateCheckout sai na abertura do pagamento (abrir); aqui é o AddPaymentInfo */
+    medir('dados_pagamento', produto(atual.aula, atual.info));
     api('trial.guestCheckout', {lessonId:atual.aula.lessonId, nome:nome, email:email, cpfCnpj:cpf, aceitaNovidades:el('cNov').checked, atribuicao:atribuicao()})
       .then(function(r){
         try { localStorage.setItem('shadia:compraSemConta', JSON.stringify({token:r.token, em:Date.now()})); } catch (e) {}
@@ -817,6 +815,16 @@ if ('IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: re
         botao.disabled = false; botao.textContent = rotulo;
       });
   });
+
+  /* 3. quem chega por um botão de compra de outra página (?comprar=curso) já cai no pagamento.
+     Logado, curso fora do ar ou API fora: fica a página com o curso em destaque, como antes. */
+  var chegouComprando = slug(params.get('comprar') || '');
+  if (chegouComprando) carregar().then(function(d){
+    var a = d.aulas.filter(function(x){ return slug(x.courseTitle) === chegouComprando; })[0];
+    if (!a || !d.info.enabled || !d.info.compraSemConta || d.usuario || dlg.open) return;
+    abrir(a, d.info);
+    try { var u = new URL(location.href); u.searchParams.delete('comprar'); history.replaceState(history.state, '', u.pathname + u.search + u.hash); } catch (e) {}
+  }).catch(function(){});
 })();
 </script>
 </body>

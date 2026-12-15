@@ -81,17 +81,37 @@
     if (window.fbq) window.fbq("track", "ViewContent", { content_ids: [p.id], content_type: "product", content_name: p.nome, value: p.valor, currency: "BRL" });
     if (window.ttq) window.ttq.track("ViewContent", { content_type: "product", contents: [{ content_id: p.id, content_type: "product", content_name: p.nome }], value: p.valor, currency: "BRL" });
   }
+  // Abrir o pagamento e o InitiateCheckout. Antes de 15/12/2026 ele so saia
+  // depois de nome, e-mail e CPF, e o Gerenciador de Eventos mostrava zero:
+  // nao dava para saber se a pessoa nem abria o pagamento ou se travava no
+  // formulario. Agora a abertura e o InitiateCheckout, e o envio dos dados e o
+  // AddPaymentInfo.
+  function eventId(prefixo) { return prefixo + "." + Date.now() + "." + Math.random().toString(36).slice(2); }
+  function itens(p) { return { content_ids: [p.id], content_type: "product", content_name: p.nome, value: p.valor, currency: "BRL" }; }
+  function itensTikTok(p) { return { content_type: "product", contents: [{ content_id: p.id, content_type: "product", content_name: p.nome }], value: p.valor, currency: "BRL" }; }
+  function iniciarCompra(p) {
+    verCurso(p);
+    var id = eventId("ic");
+    if (window.gtag) {
+      window.gtag("event", "begin_checkout", { currency: "BRL", value: p.valor, items: [{ item_id: p.id, item_name: p.nome }] });
+      window.gtag("event", "cursos_modal_aberto", { item_id: p.id, item_name: p.nome });
+    }
+    if (window.fbq) window.fbq("track", "InitiateCheckout", itens(p), { eventID: id });
+    if (window.ttq) window.ttq.track("InitiateCheckout", itensTikTok(p), { event_id: id });
+  }
+  function dadosPagamento(p) {
+    var id = eventId("api");
+    if (window.gtag) window.gtag("event", "add_payment_info", { currency: "BRL", value: p.valor, items: [{ item_id: p.id, item_name: p.nome }] });
+    if (window.fbq) window.fbq("track", "AddPaymentInfo", itens(p), { eventID: id });
+    if (window.ttq) window.ttq.track("AddPaymentInfo", itensTikTok(p), { event_id: id });
+  }
   function medidas() {
     if (!carregado || !window.__medidas) return;
     var fila = window.__medidas.splice(0);
     fila.forEach(function (m) {
       if (m.tipo === "ver_curso") return verCurso(m.dados);
-      if (m.tipo === "abrir_pagamento") {
-        verCurso(m.dados);
-        if (window.gtag) window.gtag("event", "cursos_modal_aberto", { item_id: m.dados.id, item_name: m.dados.nome });
-        if (window.fbq) window.fbq("trackCustom", "AbriuPagamento", { content_ids: [m.dados.id], content_name: m.dados.nome });
-        return;
-      }
+      if (m.tipo === "abrir_pagamento") return iniciarCompra(m.dados);
+      if (m.tipo === "dados_pagamento") return dadosPagamento(m.dados);
       if (window.gtag) window.gtag("event", m.tipo, m.dados);
     });
   }
@@ -102,7 +122,7 @@
     var a = e.target && e.target.closest && e.target.closest('a[href^="/collections/"], a[href*="comprar="]');
     if (!a || !aceitou() || !window.gtag) return;
     var u = new URL(a.getAttribute("href"), location.origin);
-    window.gtag("event", "cursos_clique_comprar", { destino: u.pathname, tipo: u.pathname === "/" ? "aula_teste" : "curso_completo" });
+    window.gtag("event", "cursos_clique_comprar", { destino: u.pathname, tipo: u.searchParams.has("comprar") ? "aula_teste" : "curso_completo" });
   }, true);
 
   function aviso() {

@@ -74,8 +74,8 @@ function sendMeta(...args: unknown[]) {
   if (hasAnalyticsConsent()) window.fbq?.(...args);
 }
 
-/** TikTok: só com consentimento, e só ViewContent/InitiateCheckout/PageView. Purchase vem do servidor. */
-function sendTikTok(evento: "ViewContent" | "InitiateCheckout", params: Record<string, unknown>, eventId?: string) {
+/** TikTok: só com consentimento, e só ViewContent/InitiateCheckout/AddPaymentInfo/PageView. Purchase vem do servidor. */
+function sendTikTok(evento: "ViewContent" | "InitiateCheckout" | "AddPaymentInfo", params: Record<string, unknown>, eventId?: string) {
   if (hasAnalyticsConsent() && TIKTOK_PIXEL_ID) tiktokTrack(evento, params, eventId);
 }
 
@@ -281,8 +281,8 @@ export function trackViewContent(produto: ProdutoRastreado) {
 }
 
 /**
- * Início de pagamento. Dispare no clique que leva ao pagamento, nunca na
- * abertura da página de vendas.
+ * Início de pagamento. Dispare no clique que leva ao pagamento (o botão de
+ * compra que abre o diálogo de pagamento), nunca na abertura da página de vendas.
  *
  * Devolve o `eventId` usado, para quem chamou mandar o mesmo identificador ao
  * servidor e a Meta não contar o evento duas vezes.
@@ -313,6 +313,49 @@ export function trackInitiateCheckout({
   );
   sendTikTok(
     "InitiateCheckout",
+    {
+      content_type: "product",
+      contents: [{ content_id: contentId, content_type: "product", ...(contentName ? { content_name: contentName } : {}) }],
+      value,
+      currency,
+    },
+    eventId,
+  );
+  return eventId;
+}
+
+/**
+ * Dados de pagamento enviados (nome, e-mail, CPF e forma de pagamento).
+ * Desde 15/12/2026 o InitiateCheckout dos diálogos de compra sai na abertura
+ * do pagamento; este evento marca quem passou do formulário, para separar
+ * "não abriu o pagamento" de "abriu e travou nos dados".
+ */
+export function trackAddPaymentInfo({
+  contentId,
+  contentName,
+  value,
+  currency = "BRL",
+}: ProdutoRastreado): string {
+  const eventId = novoEventId("api");
+  sendGA4("event", "add_payment_info", {
+    currency,
+    value,
+    items: [{ item_id: contentId, item_name: contentName }],
+  });
+  sendMeta(
+    "track",
+    "AddPaymentInfo",
+    {
+      content_ids: [contentId],
+      content_type: "product",
+      ...(contentName ? { content_name: contentName } : {}),
+      value,
+      currency,
+    },
+    { eventID: eventId },
+  );
+  sendTikTok(
+    "AddPaymentInfo",
     {
       content_type: "product",
       contents: [{ content_id: contentId, content_type: "product", ...(contentName ? { content_name: contentName } : {}) }],

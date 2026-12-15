@@ -14,7 +14,12 @@ export const MODELO_PADRAO: ModeloComercial = "assinatura";
 export type MetodoPagamento = "pix" | "cartao" | "boleto";
 export const METODOS: MetodoPagamento[] = ["pix", "cartao", "boleto"];
 export type MetodosAtivos = Record<MetodoPagamento, boolean>;
-export const METODOS_PADRAO: MetodosAtivos = { pix: true, cartao: true, boleto: false };
+/**
+ * Boleto ligado por padrão desde 15/12/2026: as páginas de venda prometem
+ * "Pix, boleto ou cartão" e o modal do curso completo não oferecia boleto.
+ * O admin ainda desliga qualquer forma em Comercial.
+ */
+export const METODOS_PADRAO: MetodosAtivos = { pix: true, cartao: true, boleto: true };
 
 export const NOME_METODO: Record<MetodoPagamento, string> = {
   pix: "Pix",

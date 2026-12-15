@@ -65,3 +65,9 @@ test("canonical, indexável, e leva ao curso Pensamentos Automáticos", () => {
   assert.match(html, /href="\/cursos\?curso=pensamentos-automaticos"/);
   assert.match(html, /preload="none"/);
 });
+
+test("botão de compra da aula: no topo e no bloco do curso, abrindo o pagamento em /cursos", () => {
+  const compra = html.match(/href="\/cursos\?curso=pensamentos-automaticos&amp;comprar=pensamentos-automaticos"/g) || [];
+  assert.ok(compra.length >= 2, `esperava 2 botões de compra, achei ${compra.length}`);
+  assert.ok(html.indexOf("compra-topo") < html.indexOf('id="t-duas"'), "o primeiro botão precisa vir antes do resto da página");
+});

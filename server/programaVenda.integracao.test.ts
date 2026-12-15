@@ -233,7 +233,9 @@ descrever("venda avulsa de Programas (Postgres real)", () => {
     await expect(m.pv.salvarPrecosPrograma(ids.p1, 19700, 19700)).rejects.toThrow(/maior que o preço/);
     await expect(m.pv.salvarPrecosPrograma(ids.p1, 100, null)).rejects.toThrow(/entre/);
     await m.pv.definirModeloComercial("avulso", ids.admin);
-    await expect(checkout({ metodo: "boleto" })).rejects.toThrow(/forma de pagamento/); // boleto vem desligado
+    await m.pv.definirMetodosPagamento({ pix: true, cartao: true, boleto: false }, ids.admin);
+    await expect(checkout({ metodo: "boleto" })).rejects.toThrow(/forma de pagamento/); // boleto desligado pelo admin
+    await m.pv.definirMetodosPagamento({ pix: true, cartao: true, boleto: true }, ids.admin);
     await expect(m.pv.definirMetodosPagamento({ pix: false, cartao: false, boleto: false }, ids.admin)).rejects.toThrow(/ao menos uma/);
   });
 

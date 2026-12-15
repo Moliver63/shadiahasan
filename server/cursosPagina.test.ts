@@ -81,3 +81,14 @@ test("desistência: campo aberto perde e-mail, CPF e telefone", async () => {
   const s = limparTexto("caro, fale com a@b.com, 529.982.247-25 ou (47) 99999-8888");
   assert.ok(!/@|\d{3}/.test(s), s);
 });
+
+test("pagamento: InitiateCheckout na abertura, AddPaymentInfo no envio e ?comprar= abre o pagamento", () => {
+  const rastreio = fs.readFileSync(path.resolve("client/public/rastreio-cursos.js"), "utf8");
+  assert.match(rastreio, /abrir_pagamento"\) return iniciarCompra/);
+  assert.match(rastreio, /fbq\("track", "InitiateCheckout"/);
+  assert.match(rastreio, /fbq\("track", "AddPaymentInfo"/);
+  assert.ok(!/fbq\('track','InitiateCheckout'/.test(html), "o envio do formulário não pode repetir o InitiateCheckout");
+  assert.match(html, /medir\('dados_pagamento'/);
+  assert.match(html, /params\.get\('comprar'\)/);
+  assert.match(html, /só gera o pagamento com o CPF/);
+});

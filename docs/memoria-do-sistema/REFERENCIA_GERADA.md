@@ -162,6 +162,7 @@ Criadas por `CREATE TABLE IF NOT EXISTS` na primeira chamada (fora do `drizzle/s
 | GET | `/marketing/sair` | `server/routes/marketing.ts` |
 | POST | `/marketing/sair` | `server/routes/marketing.ts` |
 | GET | `/me` | `server/auth/routes.ts` |
+| GET | `/neuroplasticidade` | `server/routes/neuroplasticidadePagina.ts` |
 | GET | `/presentes/:collectionId/:arquivo` | `server/routes/presentes.ts` |
 | GET | `/presentes/diario` | `server/routes/diarioOnline.ts` |
 | POST | `/stripe/webhook` | `server/routes/stripe-webhook.ts` |
@@ -234,6 +235,7 @@ Os prefixos (`/api`, `/api/auth`) vêm de `server/_core/index.ts`.
 | `/minha-area` | `MinhaArea` | logado |
 | `/my-courses` | `MyCourses` | logado |
 | `/my-subscription` | `MySubscription` | logado |
+| `/neuroplasticidade` | `PaginaDoServidor` | público |
 | `/presentes/diario` | `PaginaDoServidor` | público |
 | `/pricing` | `Pricing` | público |
 | `/privacy` | `Privacy` | público |
@@ -245,4 +247,4 @@ Os prefixos (`/api`, `/api/auth`) vêm de `server/_core/index.ts`.
 
 ## Testes
 
-57 arquivos de teste, 476 casos declarados (`it`/`test`). Para o resultado real, rode `pnpm test`.
+58 arquivos de teste, 481 casos declarados (`it`/`test`). Para o resultado real, rode `pnpm test`.

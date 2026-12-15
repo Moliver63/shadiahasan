@@ -60,6 +60,17 @@ test("página /cursos: vídeo sem download antes do toque, garantia só do curso
   assert.ok(!/black friday/i.test(html));
 });
 
+test("página /cursos: vídeo da neuroplasticidade sem download antes do toque, antes do curso completo", () => {
+  const tag = html.match(/<video id="videoNeuro"[^>]*>/)?.[0] ?? "";
+  assert.ok(tag.includes('preload="none"') && !tag.includes("autoplay") && tag.includes("playsinline"), tag);
+  for (const ref of ["/midia/shadia-neuroplasticidade-540.mp4", "/midia/shadia-neuroplasticidade-capa.jpg"]) {
+    assert.ok(tag.includes(ref), ref);
+    assert.ok(fs.existsSync(path.resolve("client/public" + ref)), `falta ${ref}`);
+  }
+  assert.ok(html.indexOf('id="entender"') < html.indexOf('id="planos"'));
+  assert.ok(html.includes("neuroplasticidade_shadia"));
+});
+
 test("página /cursos: pergunta de desistência é opcional, anônima e tem as seis opções", () => {
   for (const m of ["caro", "conhecer_antes", "cpf", "dificuldade", "depois", "outro"]) assert.ok(html.includes(`data-motivo="${m}"`), m);
   assert.ok(html.includes("Fechar sem responder"));

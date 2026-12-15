@@ -1109,3 +1109,20 @@ O push na `main` não disparou o deploy sozinho; foi iniciado pelo Render (`dep-
 **Atenção:** quem está logado não vê a janela de pagamento da /cursos, então também não vê a pergunta de desistência. Para testar, use uma janela anônima.
 
 **Reverter:** reverter o commit da branch. A tabela pode ficar; não tem dado pessoal.
+
+## Vídeo da neuroplasticidade na /cursos (15/12/2026) — branch `feat/video-neuroplasticidade-cursos`, NÃO publicada
+
+**Por quê:** a análise de vendas de 15/12 mostrou tráfego dos anúncios chegando à `/cursos` e nenhuma venda do curso completo. O vídeo da Shadia (reel de 2min09) diz que compreender um padrão traz consciência e que a mudança vem da prática, e termina com "conheça meus cursos". Por isso ele fica logo antes de "Escolha o curso e pague uma vez só": responde "por que o curso completo e não só uma aula". O vídeo-convite (aula de R$ 19,90) continua onde estava.
+
+**O que mudou**
+- `client/public/midia/shadia-neuroplasticidade-540.mp4`: 540x960, H.264 + AAC, ~7,3 MB, `faststart`. Feito do arquivo enviado pelo Michel (720x1280, 10,1 MB), com `ffmpeg` em duas passadas (380 kbps de vídeo, 64 kbps de áudio).
+- `client/public/midia/shadia-neuroplasticidade-capa.jpg`: capa (quadro de 0:33, com a rede de neurônios), ~42 KB.
+- `server/assets/paginas/cursos.html`: seção `#entender` antes de `#planos`, reaproveitando o estilo `.convite` (com `.inv`: texto à esquerda e vídeo à direita no desktop). `preload="none"`, sem autoplay: até o toque só baixa a capa.
+- Medição: `video_play` e `video_complete` com `video_name: neuroplasticidade_shadia` e `placement: cursos`, pela mesma fila `window.__medidas` (só depois do aceite). Quando um vídeo toca, o outro pausa.
+- Teste novo em `server/cursosPagina.test.ts`.
+
+**Atenção:** o vídeo foi feito para o Instagram e, perto do fim (~1:58), a Shadia diz "entre no link que está aqui na bio". Na página o botão logo abaixo faz esse papel. Se incomodar, pedir à Shadia uma versão sem essa frase.
+
+**Conferido:** os testes de `cursosPagina.test.ts` que rodam sem dependências instaladas (os 2 que falham já falhavam antes, por import de módulo); sintaxe dos scripts da página. Não conferido em navegador nem em aparelho real.
+
+**Como reverter:** reverter o commit.

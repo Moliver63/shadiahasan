@@ -78,6 +78,7 @@ Criadas por `CREATE TABLE IF NOT EXISTS` na primeira chamada (fora do `drizzle/s
 
 | Tabela | Criada em |
 |---|---|
+| `acessosCortesia` | `server/cortesias.ts` |
 | `afiliadoAtribuicoes` | `server/afiliados/base.ts` |
 | `afiliadoAuditoria` | `server/afiliados/base.ts` |
 | `afiliadoCampanhaEscolhas` | `server/afiliados/base.ts` |
@@ -247,4 +248,4 @@ Os prefixos (`/api`, `/api/auth`) vêm de `server/_core/index.ts`.
 
 ## Testes
 
-58 arquivos de teste, 483 casos declarados (`it`/`test`). Para o resultado real, rode `pnpm test`.
+59 arquivos de teste, 488 casos declarados (`it`/`test`). Para o resultado real, rode `pnpm test`.

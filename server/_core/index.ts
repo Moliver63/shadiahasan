@@ -98,6 +98,8 @@ async function startServer() {
   // Página de vendas dos cursos (pública)
   const cursosPagina = await import('../routes/cursosPagina');
   app.use(cursosPagina.default);
+  const neuroplasticidadePagina = await import('../routes/neuroplasticidadePagina');
+  app.use(neuroplasticidadePagina.default);
   // Presente do Programa (PDF do Diário), só para quem tem o programa
   const presentes = await import('../routes/presentes');
   app.use('/api', presentes.default);

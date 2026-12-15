@@ -135,6 +135,7 @@ function Router() {
       {/* Páginas do servidor: só caem aqui se um service worker antigo interceptar */}
       <Route path={"/diario"} component={PaginaDoServidor} />
       <Route path={"/cursos"} component={PaginaDoServidor} />
+      <Route path={"/neuroplasticidade"} component={PaginaDoServidor} />
       <Route path={"/presentes/diario"} component={PaginaDoServidor} />
       <Route path={"/avaliacao/:token"} component={PaginaDoServidor} />
       <Route path={"/courses"} component={Courses} />

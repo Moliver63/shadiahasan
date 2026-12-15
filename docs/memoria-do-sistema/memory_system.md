@@ -1136,3 +1136,25 @@ O push na `main` não disparou o deploy sozinho; foi iniciado pelo Render (`dep-
 **O que mudou:** o cabeçalho da `server/assets/paginas/cursos.html` passou a usar `/logo-site-white.png` (a mesma do cabeçalho das outras páginas no tema escuro), com 50 px de altura no celular e 70 px no computador (cabeçalho de 64 px e 84 px). Saiu o nome escrito ao lado, porque a logo já traz o nome. No computador, o topo com `?curso=` ganhou 16 px a mais de respiro para não ficar sob o cabeçalho.
 
 **Como reverter:** reverter o commit.
+
+## Página própria do vídeo: /neuroplasticidade (15/12/2026) — branch `feat/pagina-neuroplasticidade`, NÃO publicada
+
+**Por quê:** o Michel quer que o vídeo da neuroplasticidade apareça no Google. Na `/cursos` o vídeo é só uma parte da página de vendas, e o Google só mostra um vídeo em destaque quando ele é o conteúdo principal da página. Daí uma página só dele, no endereço que o Michel escolheu.
+
+**O que mudou**
+- `server/assets/paginas/neuroplasticidade.html`: página estática com a mesma paleta, fontes e cabeçalho da `/cursos`. O vídeo é o primeiro conteúdo (mesmo arquivo e capa da `/cursos`, `preload="none"`), com capítulos clicáveis, os dois cartões do vídeo (Compreender x Desenvolver), a transcrição visível, o bloco do curso Pensamentos Automáticos (`/cursos?curso=pensamentos-automaticos`) e o aviso de que não substitui acompanhamento.
+- Dados para o Google (`ld+json`): `VideoObject` com capa, data, duração (PT2M9S), `contentUrl`, transcrição e capítulos (`Clip` com `?t=`), mais `WebPage`, `BreadcrumbList`, `Person` e `Organization`. Meta tags `og:`/`twitter:` com imagem de compartilhamento nova `client/public/midia/shadia-neuroplasticidade-og.jpg` (1200x630, quadro de 0:33).
+- `?t=33` abre o vídeo naquele trecho (é o que os links de capítulo do Google usam). `utm_*` e `fbclid` da entrada seguem para os links da `/cursos`.
+- Medição: `video_play`, `video_complete` e `video_capitulo` com `video_name: neuroplasticidade_shadia` e `placement: pagina_neuroplasticidade`, pela fila `window.__medidas` da `/cursos` (rastreio via `comRastreio`, só depois do aceite).
+- `server/routes/neuroplasticidadePagina.ts` (rota GET, registrada em `server/_core/index.ts`), `PAGINAS_FIXAS` do sitemap, rota `PaginaDoServidor` em `client/src/App.tsx` e `navigateFallbackDenylist` em `vite.config.ts`.
+- Teste novo: `server/neuroplasticidadePagina.test.ts`.
+
+**Transcrição:** feita a partir das legendas gravadas no próprio vídeo, quadro a quadro, sem ouvir o áudio (nenhum serviço externo recebeu o vídeo). Dois pontos a conferir ouvindo: a legenda pula a palavra "pessoa" em "Imagine uma pessoa que..." (foi completada), e no fim ("entre no link que está aqui na bio, disponível") pode faltar uma palavra.
+
+**Data:** `uploadDate` ficou 15/12/2026 9h. Se o reel saiu no Instagram em outra data, trocar no `ld+json` e no texto "Publicado em".
+
+**Depois de publicar:** no Google Search Console, inspecionar `https://shadiahasan.com/neuroplasticidade` e pedir indexação; o sitemap já lista a página.
+
+**Conferido:** o teste novo (5 de 5) com `node --test`, o HTML sem tags abertas e a sintaxe do script. Não conferido em navegador nem em aparelho real. `REFERENCIA_GERADA.md` não foi mexida (é gerada no push para a main).
+
+**Como reverter:** reverter o commit.

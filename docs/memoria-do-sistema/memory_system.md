@@ -1126,3 +1126,13 @@ O push na `main` não disparou o deploy sozinho; foi iniciado pelo Render (`dep-
 **Conferido:** os testes de `cursosPagina.test.ts` que rodam sem dependências instaladas (os 2 que falham já falhavam antes, por import de módulo); sintaxe dos scripts da página. Não conferido em navegador nem em aparelho real.
 
 **Como reverter:** reverter o commit.
+
+**Publicado em 15/12/2026** a pedido do Michel, junto com o ajuste da logo abaixo.
+
+## Logo da /cursos no tamanho das outras páginas (15/12/2026)
+
+**Por quê:** o Michel achou a logo da /cursos pequena demais. Ela usava `/midia/cursos/logo.png` (1500x1500, com muita margem em volta) em 38x38 px, então a árvore e o nome ficavam minúsculos.
+
+**O que mudou:** o cabeçalho da `server/assets/paginas/cursos.html` passou a usar `/logo-site-white.png` (a mesma do cabeçalho das outras páginas no tema escuro), com 50 px de altura no celular e 70 px no computador (cabeçalho de 64 px e 84 px). Saiu o nome escrito ao lado, porque a logo já traz o nome. No computador, o topo com `?curso=` ganhou 16 px a mais de respiro para não ficar sob o cabeçalho.
+
+**Como reverter:** reverter o commit.

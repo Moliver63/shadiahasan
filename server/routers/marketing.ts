@@ -4,10 +4,11 @@
  */
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
-import { adminProcedure, publicProcedure, router } from "../_core/trpc";
+import { adminProcedure, protectedProcedure, publicProcedure, router } from "../_core/trpc";
 import { enviarEmail } from "../_core/email";
 import {
-  contatoPendente, criarLimitador, emailValido, listarContatos, marcarConfirmacao, ORIGENS, podeReenviarConfirmacao, registrarContato, resumoContatos, ROTULO_ORIGEM, TEXTO_CONSENTIMENTO,
+  contatoPendente, criarLimitador, descadastrarPorEmail, emailValido, interessadosPorPrograma, listarContatos, marcarConfirmacao, ORIGENS, podeReenviarConfirmacao,
+  programaAtivo, registrarContato, resumoContatos, ROTULO_ORIGEM, situacaoDoEmail, TEXTO_CONSENTIMENTO,
 } from "../marketing";
 import { montarEmailCampanha, montarEmailConfirmacao } from "../marketingEmail";
 import { calcularResultado, PERFIS } from "../../shared/autoavaliacao";
@@ -27,9 +28,9 @@ function ipDe(req: any): string {
 }
 
 /** Manda o e-mail de confirmação sem nunca falhar a chamada (a tela responde igual de qualquer jeito). */
-export async function mandarConfirmacao(email: string, nome: string | null | undefined, token: string, resultado?: { titulo: string; resumo: string }) {
+export async function mandarConfirmacao(email: string, nome: string | null | undefined, token: string, resultado?: { titulo: string; resumo: string }, curso?: string) {
   try {
-    const m = montarEmailConfirmacao({ email, nome, token, resultado });
+    const m = montarEmailConfirmacao({ email, nome, token, resultado, curso });
     const r = await enviarEmail({ para: email, assunto: m.assunto, html: m.html, texto: m.texto, departamento: "psicologa" });
     if (r.success) return true;
     console.warn(`[Marketing] confirmação não enviada: ${r.error}`);
@@ -45,7 +46,7 @@ export async function mandarConfirmacao(email: string, nome: string | null | und
  * Usado por cadastro e compra da aula (caixa marcada = autorização). Nunca lança:
  * falha aqui não pode atrapalhar conta nem pagamento.
  */
-export async function registrarAutorizacao(p: { email: string; nome?: string | null; origem: "cadastro" | "compra-aula" | "compra-programa" | "diario-gratis" | "super-avaliacao"; userId?: number | null }) {
+export async function registrarAutorizacao(p: { email: string; nome?: string | null; origem: "cadastro" | "compra-aula" | "compra-programa" | "diario-gratis" | "super-avaliacao"; userId?: number | null; programaId?: number | null }) {
   try {
     const r = await registrarContato(p);
     if (r.enviarConfirmacao && r.token) await mandarConfirmacao(p.email, p.nome, r.token);
@@ -54,7 +55,13 @@ export async function registrarAutorizacao(p: { email: string; nome?: string | n
   }
 }
 
-const segmentoSchema = z.object({ origens: z.array(origemSchema).max(10), semAssinatura: z.boolean() });
+const segmentoSchema = z.object({
+  origens: z.array(origemSchema).max(10),
+  semAssinatura: z.boolean(),
+  /** Só quem pediu aviso ou comprou destes Programas. Vazio = todos. */
+  programas: z.array(z.number().int().positive()).max(20).optional(),
+});
+const limiteAvisoPorEmail = criarLimitador(3, 60 * 60 * 1000);
 const conteudoSchema = z.object({
   nome: z.string().max(160),
   assunto: z.string().max(200),
@@ -116,7 +123,62 @@ export const marketingRouter = router({
       return { ok: true };
     }),
 
+  /**
+   * "Me avise das novidades deste curso" (/cursos e página do Programa). Mesma regra das outras
+   * origens: caixa desmarcada, dupla confirmação, resposta igual exista o e-mail ou não.
+   * Guarda também o curso, para mandar aviso só a quem se interessou por ele.
+   */
+  avisarCurso: publicProcedure
+    .input(z.object({
+      email: z.string().max(254),
+      nome: z.string().max(120).optional(),
+      aceito: z.literal(true),
+      programaId: z.number().int().positive(),
+      utmSource: z.string().max(100).optional(),
+      utmCampaign: z.string().max(150).optional(),
+    }))
+    .mutation(async ({ input, ctx }) => {
+      if (!emailValido(input.email)) throw new TRPCError({ code: "BAD_REQUEST", message: "Confira o e-mail digitado." });
+      const email = input.email.trim().toLowerCase();
+      if (!limitePorIp(ipDe(ctx.req)) || !limiteAvisoPorEmail(email)) {
+        throw new TRPCError({ code: "TOO_MANY_REQUESTS", message: "Muitas tentativas. Tente de novo mais tarde." });
+      }
+      const programa = await programaAtivo(input.programaId);
+      if (!programa) throw new TRPCError({ code: "NOT_FOUND", message: "Curso não encontrado." });
+      const r = await registrarContato({
+        email, nome: input.nome, origem: "aviso-curso", programaId: programa.id,
+        utmSource: input.utmSource, utmCampaign: input.utmCampaign,
+      });
+      if (r.enviarConfirmacao && r.token) await mandarConfirmacao(email, input.nome, r.token, undefined, programa.titulo);
+      return { ok: true };
+    }),
+
+  /** Minha Área: a conta recebe as novidades? */
+  minhaInscricao: protectedProcedure.query(async ({ ctx }) => ({
+    situacao: ctx.user.email ? await situacaoDoEmail(ctx.user.email) : ("nenhum" as const),
+    texto: TEXTO_CONSENTIMENTO,
+  })),
+
+  /** Minha Área: marcar (manda o link de confirmação ao e-mail da conta) ou desmarcar (vale na hora). */
+  alterarMinhaInscricao: protectedProcedure
+    .input(z.object({ receber: z.boolean() }))
+    .mutation(async ({ input, ctx }) => {
+      const email = ctx.user.email;
+      if (!email) throw new TRPCError({ code: "BAD_REQUEST", message: "Sua conta não tem e-mail cadastrado." });
+      if (!input.receber) {
+        await descadastrarPorEmail(email);
+        return { situacao: await situacaoDoEmail(email) };
+      }
+      if (!limitePorIp(ipDe(ctx.req))) throw new TRPCError({ code: "TOO_MANY_REQUESTS", message: "Muitas tentativas. Tente de novo mais tarde." });
+      const r = await registrarContato({ email, nome: ctx.user.name ?? null, origem: "minha-area", userId: ctx.user.id });
+      if (r.enviarConfirmacao && r.token) await mandarConfirmacao(email.trim().toLowerCase(), ctx.user.name, r.token);
+      return { situacao: await situacaoDoEmail(email) };
+    }),
+
   // ── Admin ────────────────────────────────────────────────────────────────
+  /** Interessados por curso (ativos e aguardando confirmação). */
+  interessados: adminProcedure.query(async () => await interessadosPorPrograma()),
+
   resumo: adminProcedure.query(async () => {
     const r = await resumoContatos();
     return { ...r, porOrigem: r.porOrigem.map((o) => ({ ...o, rotulo: (ROTULO_ORIGEM as Record<string, string>)[o.origem] ?? o.origem })) };
@@ -155,7 +217,7 @@ export const marketingRouter = router({
     .input(conteudoSchema.extend({ id: z.number().int().positive().nullish(), segmento: segmentoSchema }))
     .mutation(async ({ input, ctx }) => {
       try {
-        const id = await salvarCampanha({ ...input, origens: input.segmento.origens, semAssinatura: input.segmento.semAssinatura, criadoPor: ctx.user.id });
+        const id = await salvarCampanha({ ...input, origens: input.segmento.origens, semAssinatura: input.segmento.semAssinatura, programas: input.segmento.programas ?? [], criadoPor: ctx.user.id });
         return { id };
       } catch (e) {
         return paraTrpc(e);

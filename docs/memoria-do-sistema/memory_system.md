@@ -1109,3 +1109,15 @@ O push na `main` não disparou o deploy sozinho; foi iniciado pelo Render (`dep-
 **Atenção:** quem está logado não vê a janela de pagamento da /cursos, então também não vê a pergunta de desistência. Para testar, use uma janela anônima.
 
 **Reverter:** reverter o commit da branch. A tabela pode ficar; não tem dado pessoal.
+
+## Interessados por curso (15/12/2026), branch `feat/interessados-por-curso`, NÃO publicada
+
+Objetivo: guardar quem demonstrou interesse num curso (Programa), com autorização LGPD, para avisar depois de nova turma, novidade ou promoção só quem pediu aquele curso.
+
+- **Tabela `marketingInteresses`** (criada em `garantirTabelasMarketing`): `contatoId`, `programaId`, `origem`, `utmSource`, `utmCampaign`, `criadoEm`, `atualizadoEm`, única por (`contatoId`, `programaId`). Um contato pode ter vários cursos. A primeira origem fica; pedir de novo só renova `atualizadoEm`.
+- **`marketingContatos.origem` continua sendo a origem da última autorização** (prova LGPD do que a pessoa aceitou). O histórico de cursos fica em `marketingInteresses`.
+- **Origens novas**: `aviso-curso` ("Pediu aviso de um curso") e `minha-area` ("Minha Área do aluno").
+- **Onde o interesse é gravado**: botão "Me avise de novidades e promoções deste curso" em `/cursos` (cada curso e depois da resposta de desistência, que segue anônima) e na página do Programa (`AvisoDoPrograma`); compra de aula sem conta (`trial.guestCheckout`, curso descoberto por `programaDaAula`) e compra de programa sem conta (`comercial`), sempre que a caixa de novidades vier marcada.
+- **Rotas tRPC**: `marketing.avisarCurso` (pública, limite por IP e 3 pedidos/hora por e-mail, exige Programa ativo e `aceito: true`, manda a confirmação citando o curso), `marketing.minhaInscricao` e `marketing.alterarMinhaInscricao` (Minha Área: marcar manda o link de confirmação; desmarcar cancela na hora), `marketing.interessados` (admin, confirmados e aguardando por Programa).
+- **Campanhas**: `marketingCampanhas.programas` (texto "9,1"); o segmento filtra com `EXISTS` em `marketingInteresses`. Em `/admin/campanhas`, "Somente quem pediu aviso destes cursos".
+- Continua valendo: caixa sempre desmarcada, dupla confirmação, texto único em `TEXTO_CONSENTIMENTO` (cliente e servidor iguais, um teste confere), link de cancelamento em todo envio.

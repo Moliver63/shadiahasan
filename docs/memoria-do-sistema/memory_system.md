@@ -1137,7 +1137,7 @@ O push na `main` não disparou o deploy sozinho; foi iniciado pelo Render (`dep-
 
 **Como reverter:** reverter o commit.
 
-## Página própria do vídeo: /neuroplasticidade (15/12/2026) — branch `feat/pagina-neuroplasticidade`, NÃO publicada
+## Página própria do vídeo: /neuroplasticidade (15/12/2026) — PUBLICADA em 15/12 (commit 42e741e)
 
 **Por quê:** o Michel quer que o vídeo da neuroplasticidade apareça no Google. Na `/cursos` o vídeo é só uma parte da página de vendas, e o Google só mostra um vídeo em destaque quando ele é o conteúdo principal da página. Daí uma página só dele, no endereço que o Michel escolheu.
 
@@ -1158,3 +1158,5 @@ O push na `main` não disparou o deploy sozinho; foi iniciado pelo Render (`dep-
 **Conferido:** o teste novo (5 de 5) com `node --test`, o HTML sem tags abertas e a sintaxe do script. Não conferido em navegador nem em aparelho real. `REFERENCIA_GERADA.md` não foi mexida (é gerada no push para a main).
 
 **Como reverter:** reverter o commit.
+
+**Publicado em 15/12/2026** a pedido do Michel. O Render não atualizou sozinho com o push; o deploy foi disparado pela API. Conferido no ar: a página abre, o vídeo toca a partir dos capítulos e o sitemap lista a página.

@@ -5,6 +5,8 @@
  * devolve dado de quem comprou.
  */
 import { randomInt } from "node:crypto";
+import { liberarBrindeAfiliado, temDireitoAoBrinde } from "../cortesias";
+import { BRINDE_AFILIADO } from "../../shared/brindeAfiliado";
 import { sql } from "drizzle-orm";
 import { isValidCpfCnpj, onlyDigits } from "../../shared/br-document";
 import { linkDoPrograma, proximoPagamento, VERSAO_TERMOS_AFILIADOS, type StatusComissao, type TipoMaterial } from "../../shared/afiliados";
@@ -200,9 +202,14 @@ export async function painel(userId: number, dias: number) {
       FROM "afiliadoMateriais" m LEFT JOIN "contentCollections" c ON c."id" = m."collectionId"
      WHERE m."ativo" = 1 ORDER BY m."id" DESC`) : [];
   const documentos = { ...(await situacaoDoAfiliado(a.id)), obrigatorio: cfg.exigirDocumentos };
+  // Presente de cadastro: confere aqui também, para quem enviou antes dele existir
+  // ou se a liberação no envio falhou. Idempotente.
+  const brindeAula = temDireitoAoBrinde(a.status, documentos.situacao) ? await liberarBrindeAfiliado(userId) : null;
+  const brinde = BRINDE_AFILIADO.ativo ? { nome: BRINDE_AFILIADO.nome, botao: BRINDE_AFILIADO.botao, aulaId: brindeAula } : null;
   return {
     afiliado: a,
     documentos,
+    brinde,
     programaLigado: cfg.ativo,
     regras: { percentual: cfg.percentual, saqueMinimoCents: cfg.saqueMinimoCents, diasLiberacao: cfg.diasLiberacao, janelaDias: cfg.janelaDias, proximoPagamento: proximoPagamento(cfg.diaPagamento) },
     metricas: {

@@ -1177,3 +1177,21 @@ Pedido do Michel ("Pode fazer") sobre a auditoria de conversão de 15/12. Preço
 **Como conferir o InitiateCheckout:** Gerenciador de Eventos da Meta, pixel do site, aba Testar eventos. Abrir `https://shadiahasan.com/cursos?curso=pensamentos-automaticos`, aceitar os cookies e tocar em "Assistir a aula por R$ 19,90". O `InitiateCheckout` aparece ao abrir o pagamento, antes de preencher nada.
 
 **Como reverter:** reverter o commit.
+
+## Presente de cadastro para afiliados (15/12/2026) — PUBLICADO em 15/12
+
+**Por quê:** pedido do Michel (15/12), depois de ver que ninguém se cadastrou como afiliado desde a campanha. Quem conclui o cadastro de afiliado e envia os documentos ganha, de graça e sem prazo, o áudio de reprogramação da Jornada do Código Interno. Decisão dele: só o áudio, sem a aula em vídeo.
+
+**Regra:** libera no **envio dos documentos**, sem esperar a aprovação. Cadastro bloqueado não recebe. Se a equipe pedir novo envio, o presente continua.
+
+**Onde:**
+- `shared/brindeAfiliado.ts`: o que é o presente (Programa 2, primeiro item = lição 33 "Semana 1", 14 min) e os textos. **Para trocar o presente, mude só este arquivo.** `ativo: false` tira o anúncio e para de liberar; quem já ganhou continua com acesso.
+- `server/cortesias.ts`: tabela `acessosCortesia` (criada em tempo de execução, única por usuário e aula), `liberarBrindeAfiliado` (idempotente), `temCortesia`, `cortesiasDoAluno`.
+- **Separado de `trialPasses` de propósito:** aquela tabela é venda (relatório de vendas, conversões da Meta e do GA4, cliente do Asaas reaproveitado no checkout). Presente não pode cair nesses lugares.
+- Liberação: `afiliados/documentos.ts` (depois do envio) e `afiliados/contas.ts` (`painel`, de novo a cada abertura, para quem enviou antes do presente existir ou se a primeira tentativa falhou).
+- Acesso: `routers/videos.ts` (`checkUserHasAccess`, `getPlaybackUrl` e `checkAccess` aceitam a cortesia como o teste pago, sem prazo e sem trilha).
+- Telas: topo da `/afiliados` e ao lado do formulário (`Presente`), painel do afiliado (`PresenteCadastro`, abas Visão geral e Documentos), Minha Área (cartão "Presente de afiliado" com "Ouvir o áudio" e "Conhecer o curso completo", que leva a `/collections/2`).
+
+**Testes:** `server/cortesias.test.ts` e casos novos em `server/areaAluno.test.ts`. Sem banco local nesta sessão: o SQL de inserção não rodou em teste; a consulta das aulas do presente foi conferida em produção (só leitura).
+
+**Como reverter:** `ativo: false` em `shared/brindeAfiliado.ts`, ou reverter o commit (a tabela `acessosCortesia` pode ficar).

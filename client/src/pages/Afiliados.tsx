@@ -1,7 +1,7 @@
 /** /afiliados — apresentação do programa, simulador e cadastro. */
 import { useEffect, useState } from "react";
 import { Link } from "wouter";
-import { Check, Link2, Megaphone, Plane, Smartphone, Trophy, UserRound, Wallet } from "lucide-react";
+import { Check, Gift, Link2, Megaphone, Plane, Smartphone, Trophy, UserRound, Wallet } from "lucide-react";
 import { toast } from "sonner";
 import type { inferRouterOutputs } from "@trpc/server";
 import type { AppRouter } from "../../../server/routers";
@@ -14,6 +14,7 @@ import { BOTAO, BOTAO_CHEIO, BOTAO_CLARO, BOTAO_VERDE, Cabecalho, CAMPO, Carrega
 import { formatarReais } from "@shared/comercial";
 import { valorDaComissao } from "@shared/afiliados";
 import { isValidCpfCnpj, onlyDigits } from "@shared/br-document";
+import { BRINDE_AFILIADO } from "@shared/brindeAfiliado";
 
 const H2 = `${SERIF} text-3xl font-semibold text-[#0B3354] md:text-[40px]`;
 
@@ -121,6 +122,7 @@ function Conteudo({ data }: { data: Publico }) {
               <p className="max-w-xl text-sm text-[#DCE6EE]">Cadastro gratuito{data.aprovacao === "manual" ? ", com análise antes da liberação do link" : ""}. Saque por Pix a partir de {minimo}. Os ganhos dependem das suas vendas.</p>
             </>
           )}
+          <Presente />
           <div className="flex flex-wrap gap-3">
             <a href="#cadastro" className={`${BOTAO} bg-[#E8C98A] font-bold text-[#0B3354] hover:bg-[#f0d6a2]`}>Quero ser afiliado</a>
             <Link href="/afiliados/painel" className={`${BOTAO} border border-white text-white hover:bg-white/10`}>Já sou afiliado</Link>
@@ -296,6 +298,7 @@ function Cadastro({ ligado }: { ligado: boolean }) {
         <img src="/logo-site-white.png" alt="" width={640} height={523} className="w-32 sm:w-40" />
         <h2 className={`${SERIF} text-3xl font-semibold leading-tight md:text-[40px]`}>Faça seu cadastro de afiliado</h2>
         <p className="text-[#DCE6EE]">O cadastro usa a sua conta do site. Depois do cadastro, o painel pede um documento com foto e um comprovante de endereço. Os dados para pagamento só são pedidos no primeiro saque.</p>
+        <Presente />
       </div>
       {loading || (user && eu.isLoading) ? (
         <div className={caixa}><Carregando /></div>
@@ -313,7 +316,7 @@ function Cadastro({ ligado }: { ligado: boolean }) {
       ) : eu.data ? (
         <div className={`${caixa} flex flex-col justify-center gap-4`} role="status">
           <p className="text-lg font-semibold">
-            {eu.data.status === "pendente" ? "Cadastro recebido. Se ainda não enviou seus documentos, envie pelo painel. Você será avisado por e-mail." : eu.data.status === "ativo" ? "Seu cadastro está ativo." : "Seu cadastro não está ativo no momento."}
+            {eu.data.status === "pendente" ? `Cadastro recebido. Se ainda não enviou seus documentos, envie pelo painel. Você será avisado por e-mail.${BRINDE_AFILIADO.ativo ? " Seu presente é liberado assim que os documentos chegam." : ""}` : eu.data.status === "ativo" ? "Seu cadastro está ativo." : "Seu cadastro não está ativo no momento."}
           </p>
           <div className="flex flex-wrap gap-3">
             {eu.data.status === "pendente" && <Link href="/afiliados/painel#documentos" className={BOTAO_VERDE}>Enviar documentos</Link>}
@@ -338,5 +341,19 @@ function Cadastro({ ligado }: { ligado: boolean }) {
         </form>
       )}
     </section>
+  );
+}
+
+/** Presente de cadastro (shared/brindeAfiliado.ts). Aparece no topo e ao lado do formulário. */
+function Presente() {
+  if (!BRINDE_AFILIADO.ativo) return null;
+  return (
+    <div className="flex max-w-xl items-start gap-3 rounded-2xl border border-[#E8C98A]/60 bg-[#E8C98A]/10 p-4 text-[#F5ECD9]">
+      <Gift className="mt-0.5 h-5 w-5 shrink-0 text-[#E8C98A]" aria-hidden="true" />
+      <div className="flex flex-col gap-1">
+        <p className="font-semibold leading-snug text-[#E8C98A]">{BRINDE_AFILIADO.chamada}</p>
+        <p className="text-sm leading-relaxed">É de graça. O áudio fica liberado na sua Minha Área assim que você concluir o cadastro e enviar seus documentos.</p>
+      </div>
+    </div>
   );
 }

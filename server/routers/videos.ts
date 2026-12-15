@@ -42,6 +42,7 @@ import {
 } from "../cloudflare-stream";
 import { getLearningPathLessonAccess } from "../learning-path";
 import { hasActiveTrialPass } from "../trial";
+import { temCortesia } from "../cortesias";
 import { cursosDosProgramasComprados, temCompraDaAula } from "../programaVenda";
 
 // ─── Admin procedure ──────────────────────────────────────────────────────────
@@ -95,6 +96,9 @@ export async function checkUserHasAccess(
 
   // Teste pago de 1 aula (R$ 19,90): libera SÓ aquela aula, dentro da validade
   if (lesson.id && (await hasActiveTrialPass(userId, lesson.id))) return true;
+
+  // Aula ganhada de presente (ex.: presente de cadastro de afiliado): libera SÓ aquela aula, sem prazo
+  if (lesson.id && (await temCortesia(userId, lesson.id))) return true;
 
   // Compra avulsa de um Programa que contém esta aula: direito próprio, independe de plano
   if (lesson.id && (await temCompraDaAula(userId, lesson.id))) {
@@ -724,7 +728,7 @@ export const videosRouter = router({
       }
 
       // Quem pagou o teste de 1 aula assiste direto, sem esperar a liberação da trilha
-      const hasTrial = !isAdmin && (await hasActiveTrialPass(ctx.user.id, lesson.id));
+      const hasTrial = !isAdmin && ((await hasActiveTrialPass(ctx.user.id, lesson.id)) || (await temCortesia(ctx.user.id, lesson.id)));
 
       if (!isAdmin && !hasTrial) {
         const pathAccess = await getLearningPathLessonAccess(
@@ -797,7 +801,7 @@ export const videosRouter = router({
         return { hasAccess: true, reason: "admin" as const };
       }
 
-      if (await hasActiveTrialPass(ctx.user.id, input.lessonId)) {
+      if ((await hasActiveTrialPass(ctx.user.id, input.lessonId)) || (await temCortesia(ctx.user.id, input.lessonId))) {
         return { hasAccess: true, reason: "trial" as const };
       }
 

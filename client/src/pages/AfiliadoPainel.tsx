@@ -82,6 +82,7 @@ export default function AfiliadoPainel() {
         </div>
         <Aviso d={d} />
         {aba !== "documentos" && <PedirDocumentos d={d} />}
+        {(aba === "visao" || aba === "documentos") && <PresenteCadastro d={d} />}
         {aba === "visao" && campanhaLigada(camp.data) && <CampanhaResumo d={camp.data} />}
         {aba === "visao" && <Visao d={d} dias={dias} setDias={setDias} />}
         {aba === "campanha" && camp.data && <CampanhaPainel d={camp.data} />}
@@ -372,6 +373,22 @@ function Suporte() {
         <Link href="/contact" className={BOTAO_CHEIO}>Falar com a equipe</Link>
         <Link href="/afiliados/termos" className={BOTAO_CLARO}>Ler os termos</Link>
       </div>
+    </div>
+  );
+}
+
+/** Presente de cadastro: liberado depois do envio dos documentos (server/cortesias.ts). */
+function PresenteCadastro({ d }: { d: Painel }) {
+  if (!d.brinde) return null;
+  const liberado = d.brinde.aulaId != null;
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#E8C98A] bg-white p-5">
+      <p className="max-w-lg text-sm text-[#24303A]">
+        {liberado
+          ? <>Seu presente está liberado: <span className="font-semibold">{d.brinde.nome}</span>. Ele fica na sua Minha Área, sem prazo para ouvir.</>
+          : <>Ao enviar seus documentos, você ganha <span className="font-semibold">{d.brinde.nome}</span>, liberado na sua Minha Área.</>}
+      </p>
+      {liberado && <Link href={`/lesson/${d.brinde.aulaId}`} className={BOTAO_VERDE}>{d.brinde.botao}</Link>}
     </div>
   );
 }

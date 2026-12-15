@@ -16,6 +16,7 @@ import {
 import { Link } from "wouter";
 import { Layers } from "lucide-react";
 import { useVendaAvulsa } from "@/hooks/useVendaAvulsa";
+import { BRINDE_AFILIADO } from "@shared/brindeAfiliado";
 
 const brl = (centavos: number) => (centavos / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const data = (d: Date | string | null | undefined) =>
@@ -204,7 +205,24 @@ export default function MinhaArea() {
                   </Card>
                 )}
 
-                {testesVisiveis.map((t) => (
+                {testesVisiveis.map((t) => t.presente ? (
+                  <Card key={`presente-${t.aulaId}`} className="border-[#E8C98A]">
+                    <CardHeader className="pb-2">
+                      <CardTitle className="flex items-center justify-between gap-2 text-lg">
+                        {BRINDE_AFILIADO.titulo}
+                        <Badge variant="outline" className="border-emerald-200 bg-emerald-100 text-emerald-800">Liberado</Badge>
+                      </CardTitle>
+                    </CardHeader>
+                    <CardContent className="space-y-2 text-sm text-muted-foreground">
+                      <p className="font-medium text-foreground">{BRINDE_AFILIADO.descricao}</p>
+                      <p>{t.aulaTitulo}. Sem prazo para ouvir.</p>
+                      <div className="flex flex-wrap gap-2 pt-2">
+                        <Button asChild size="sm"><Link href={`/lesson/${t.aulaId}`}><PlayCircle className="mr-2 h-4 w-4" /> {BRINDE_AFILIADO.botao}</Link></Button>
+                        <Button asChild size="sm" variant="outline"><Link href={`/collections/${BRINDE_AFILIADO.programaId}`}>{BRINDE_AFILIADO.botaoCompra}</Link></Button>
+                      </div>
+                    </CardContent>
+                  </Card>
+                ) : (
                   <Card key={t.aulaId}>
                     <CardHeader className="pb-2">
                       <CardTitle className="flex items-center justify-between gap-2 text-lg">
@@ -267,6 +285,7 @@ export default function MinhaArea() {
                         <div className="flex items-start justify-between gap-2">
                           <Link href={`/courses/${c.slug}`} className="font-semibold hover:underline">{c.titulo}</Link>
                           {c.origem === "teste" && <Badge variant="outline">Teste de 1 aula</Badge>}
+                          {c.origem === "presente" && <Badge variant="outline">Presente</Badge>}
                           {c.progresso >= 100 && <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-600" />}
                         </div>
                         {c.origem === "matricula" && (

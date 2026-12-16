@@ -31,7 +31,7 @@ export function preheaderDe(texto: string): string {
   return limpo.length > 100 ? `${limpo.slice(0, 99).trimEnd()}…` : limpo;
 }
 
-export function montarEmailConfirmacao(p0: { email: string; nome?: string | null; token: string; base?: string; resultado?: { titulo: string; resumo: string } }): EmailMontado {
+export function montarEmailConfirmacao(p0: { email: string; nome?: string | null; token: string; base?: string; resultado?: { titulo: string; resumo: string }; curso?: string }): EmailMontado {
   const base = p0.base ?? siteUrl();
   const link = urlConfirmar(base, p0.token);
   const corpo =
@@ -39,7 +39,9 @@ export function montarEmailConfirmacao(p0: { email: string; nome?: string | null
     (p0.resultado
       ? p(`Seu resultado na autoavaliação de comunicação: <strong>${escapar(p0.resultado.titulo)}</strong>. ${escapar(p0.resultado.resumo)}`) +
         p(`Para receber os próximos conteúdos da Shadia em <strong>${escapar(p0.email)}</strong>, confirme abaixo.`)
-      : p(`Alguém pediu para receber as novidades da Shadia Hasan em <strong>${escapar(p0.email)}</strong>. Se foi você, confirme abaixo.`)) +
+      : p0.curso
+        ? p(`Alguém pediu para ser avisado sobre o curso <strong>${escapar(p0.curso)}</strong> (novas turmas, novidades e promoções) e receber as novidades da Shadia Hasan em <strong>${escapar(p0.email)}</strong>. Se foi você, confirme abaixo.`)
+        : p(`Alguém pediu para receber as novidades da Shadia Hasan em <strong>${escapar(p0.email)}</strong>. Se foi você, confirme abaixo.`)) +
     botao("Confirmar minha inscrição", link) +
     linkReserva(link) +
     pequeno("Se não foi você, ignore este e-mail. Sem a confirmação, nada será enviado.");

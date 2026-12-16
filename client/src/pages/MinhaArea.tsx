@@ -17,6 +17,7 @@ import { Link } from "wouter";
 import { Layers } from "lucide-react";
 import { useVendaAvulsa } from "@/hooks/useVendaAvulsa";
 import { BRINDE_AFILIADO } from "@shared/brindeAfiliado";
+import { NovidadesMinhaArea } from "@/components/NovidadesMinhaArea";
 
 const brl = (centavos: number) => (centavos / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const data = (d: Date | string | null | undefined) =>
@@ -381,6 +382,12 @@ export default function MinhaArea() {
                   )}
                 </CardContent>
               </Card>
+            </section>
+
+            {/* Novidades por e-mail (autorização LGPD, com dupla confirmação) */}
+            <section className="space-y-3">
+              <h2 className="text-xl font-semibold">Novidades por e-mail</h2>
+              <NovidadesMinhaArea />
             </section>
           </>
         )}

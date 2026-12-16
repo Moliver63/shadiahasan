@@ -22,6 +22,7 @@ import { JsonLd } from "@/components/JsonLd";
 import PrecoPrograma from "@/components/programa/PrecoPrograma";
 import ProgramaCheckoutDialog from "@/components/programa/ProgramaCheckoutDialog";
 import { BarraDeCompra } from "@/components/programa/BarraDeCompra";
+import { AvisoDoPrograma } from "@/components/programa/AvisoDoPrograma";
 import { linhas, paragrafos, precoVendavel } from "@shared/comercial";
 import { trackEvent, trackViewContent } from "@/components/Analytics";
 
@@ -388,6 +389,7 @@ export default function CollectionDetail() {
               <section className="rounded-2xl bg-primary/[0.06] border p-6 md:p-10 text-center space-y-5">
                 <p className="font-serif text-2xl md:text-3xl font-semibold text-balance">{col.ctaText || "Comece no seu ritmo, hoje."}</p>
                 <div className="max-w-sm mx-auto"><Acao /></div>
+                <div className="max-w-sm mx-auto"><AvisoDoPrograma programaId={id} titulo={col.title} /></div>
               </section>
             )}
           </div>

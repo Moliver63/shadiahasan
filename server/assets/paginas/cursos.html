@@ -257,6 +257,9 @@ html,body{margin:0}img{max-width:100%}
 .compra .erro{color:#ffb4a2;font-size:14px;margin-top:10px}
 .compra button[type=submit]{width:100%;margin-top:14px}
 .compra button[type=submit]:disabled{opacity:.6}
+.avise{background:none;border:0;color:var(--tx2);font:500 13.5px var(--sans);text-decoration:underline;text-underline-offset:3px;cursor:pointer;padding:8px 0;min-height:44px;width:100%}
+.avise:hover{color:var(--tx)}
+.compra .ok{color:var(--tx2);font-size:15px;line-height:1.55;margin-top:6px}
 .compra .fechar{position:absolute;top:10px;right:10px;width:44px;height:44px;border:0;background:transparent;color:var(--tx);font-size:26px;cursor:pointer}
 </style>
 </head>
@@ -455,7 +458,8 @@ document.getElementById('themes').innerHTML = CURSOS.map(function(c){
     '<details class="ex"><summary>O que você vai ver</summary><ul>'+c.l.map(function(x){return '<li>'+x+'</li>';}).join('')+'</ul></details></div>'+
     '<div class="entry">'+(x?bfPreco(x):'')+(x?'<a class="btn btn-fire" href="/collections/'+x.id+'">Comprar curso completo · '+brl(x.p)+'</a>':'')+
       '<a class="btn btn-outline" href="/?comprar='+slug(c.t)+'#experimente-uma-aula">Ou teste uma aula por R$\u00a019,90</a>'+
-      '<small>Aula de entrada: <b>'+c.e+'</b> ('+c.m+')</small></div>'+
+      '<small>Aula de entrada: <b>'+c.e+'</b> ('+c.m+')</small>'+
+      (x?'<button type="button" class="avise" data-avise="'+x.id+'" data-curso="'+c.t+'">Me avise de novidades e promoções deste curso</button>':'')+'</div>'+
   '</article>';
 }).join('');
 if (window.__atribuir) window.__atribuir();
@@ -622,6 +626,83 @@ if ('IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: re
     <p class="dica">Já tem conta? <a href="/login" id="cEntrar">Entrar</a></p>
   </form>
 </dialog>
+<dialog class="compra" id="aviso" aria-labelledby="avisoTitulo">
+  <button type="button" class="fechar" aria-label="Fechar">&times;</button>
+  <p class="kicker" id="avisoCurso"></p>
+  <h2 id="avisoTitulo">Quer ser avisado deste curso?</h2>
+  <p class="det" id="avisoDet">Mandamos um e-mail quando houver novidade, nova turma ou promoção. Sem compromisso.</p>
+  <form id="avisoForm" novalidate>
+    <label for="aNome">Seu nome <span style="font-weight:400;color:var(--tx3)">(opcional)</span></label>
+    <input id="aNome" type="text" autocomplete="given-name" maxlength="120" data-clarity-mask="true">
+    <label for="aEmail">Seu e-mail</label>
+    <input id="aEmail" type="email" inputmode="email" autocomplete="email" autocapitalize="none" maxlength="254" data-clarity-mask="true">
+    <label class="aceite"><input type="checkbox" id="aNov"><span>Quero receber novidades, conteúdos e ofertas da Shadia Hasan por e-mail. Posso cancelar quando quiser. <a href="/privacy" target="_blank" rel="noopener">Política de privacidade</a></span></label>
+    <p class="erro" id="aErro" role="alert"></p>
+    <button type="submit" class="btn btn-fire" id="aEnviar">Quero ser avisado</button>
+    <p class="dica">Você recebe um e-mail para confirmar. Sem a confirmação, nada é enviado.</p>
+  </form>
+  <div id="avisoOk" hidden>
+    <p class="ok">Pronto. Enviamos um link para o seu e-mail. Clique nele para confirmar e começar a receber os avisos.</p>
+    <button type="button" class="btn btn-fire" id="avisoFechar" style="width:100%;margin-top:14px">Fechar</button>
+  </div>
+</dialog>
+<script>
+/* "Me avise deste curso" (15/12/2026): guarda o interesse no curso, com autorização (caixa desmarcada)
+   e dupla confirmação por e-mail. Usa o mesmo texto de consentimento do resto do site. */
+(function avisoDeCurso(){
+  var dlg = document.getElementById('aviso');
+  if (!dlg || typeof dlg.showModal !== 'function' || !window.fetch) {
+    document.addEventListener('click', function(ev){ var b = ev.target.closest && ev.target.closest('[data-avise]'); if (b) location.href = '/collections/' + b.getAttribute('data-avise'); });
+    return;
+  }
+  function el(id){ return document.getElementById(id); }
+  var params = new URLSearchParams(location.search);
+  var programaId = null;
+  window.__abrirAviso = function(id, titulo){
+    programaId = Number(id);
+    el('avisoCurso').textContent = titulo || '';
+    el('avisoForm').hidden = false; el('avisoOk').hidden = true; el('aErro').textContent = '';
+    el('aEnviar').disabled = false; el('aEnviar').textContent = 'Quero ser avisado';
+    if (!dlg.open) dlg.showModal();
+    (window.__medidas = window.__medidas || []).push({tipo:'aviso_curso_aberto', dados:{id:'programa:' + id, nome:titulo}});
+    window.dispatchEvent(new Event('cursos-medida'));
+  };
+  document.addEventListener('click', function(ev){
+    var b = ev.target.closest && ev.target.closest('[data-avise]');
+    if (!b) return;
+    ev.preventDefault();
+    window.__abrirAviso(b.getAttribute('data-avise'), b.getAttribute('data-curso'));
+  });
+  dlg.querySelector('.fechar').addEventListener('click', function(){ dlg.close(); });
+  el('avisoFechar').addEventListener('click', function(){ dlg.close(); });
+  el('avisoForm').addEventListener('submit', function(ev){
+    ev.preventDefault();
+    var email = el('aEmail').value.trim().toLowerCase();
+    var erro = !/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/.test(email) ? 'Confira o e-mail digitado.'
+      : !el('aNov').checked ? 'Para receber os avisos, marque a caixa de autorização.' : '';
+    el('aErro').textContent = erro;
+    if (erro || !programaId) return;
+    var botao = el('aEnviar');
+    botao.disabled = true; botao.textContent = 'Enviando...';
+    var corpo = {email:email, aceito:true, programaId:programaId};
+    var nome = el('aNome').value.trim(); if (nome) corpo.nome = nome;
+    var us = params.get('utm_source'), uc = params.get('utm_campaign');
+    if (us) corpo.utmSource = us.slice(0,100); if (uc) corpo.utmCampaign = uc.slice(0,150);
+    fetch('/api/trpc/marketing.avisarCurso', {method:'POST', credentials:'include', headers:{'content-type':'application/json'}, body:JSON.stringify({json:corpo})})
+      .then(function(r){ return r.json(); })
+      .then(function(j){
+        if (j.error) { var e = j.error.json || j.error; throw new Error(e.message || 'erro'); }
+        el('avisoForm').hidden = true; el('avisoOk').hidden = false;
+        (window.__medidas = window.__medidas || []).push({tipo:'aviso_curso_pedido', dados:{id:'programa:' + programaId}});
+        window.dispatchEvent(new Event('cursos-medida'));
+      })
+      .catch(function(e){
+        el('aErro').textContent = e.message && e.message !== 'Failed to fetch' ? e.message : 'Não foi possível enviar agora. Tente de novo.';
+        botao.disabled = false; botao.textContent = 'Quero ser avisado';
+      });
+  });
+})();
+</script>
 <script>
 /* Compra da aula de R$ 19,90 sem sair de /cursos. Se algo faltar (API fora, aluno logado,
    navegador antigo), o clique segue o link de sempre para a oferta da home. */
@@ -742,6 +823,16 @@ if ('IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: re
     el('compraCurso').textContent = '';
     el('compraTitulo').textContent = 'Obrigado por contar.';
     el('saidaFechar').textContent = 'Fechar';
+    /* convite opcional: a resposta segue anônima; o aviso é um pedido separado, com autorização */
+    var c = CURSOS.filter(function(x){ return slug(x.t) === slug(atual.aula.courseTitle); })[0];
+    var p = c && PRECOS[c.t];
+    if (p && window.__abrirAviso && !el('saidaAviso')) {
+      var b = document.createElement('button');
+      b.type = 'button'; b.id = 'saidaAviso'; b.className = 'btn btn-outline'; b.style.width = '100%'; b.style.marginTop = '12px';
+      b.textContent = 'Me avise de promoções deste curso';
+      b.addEventListener('click', function(){ dlg.close(); window.__abrirAviso(p.id, c.t); });
+      el('saida').insertBefore(b, el('saidaFechar'));
+    }
   }
   el('saidaOpcoes').addEventListener('click', function(ev){
     var motivo = ev.target.getAttribute && ev.target.getAttribute('data-motivo');

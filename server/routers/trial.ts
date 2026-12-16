@@ -23,6 +23,7 @@ import { getSessionCookieOptions } from "../_core/cookies";
 import { assinarSessao } from "../_core/sessionCookie";
 import { ga4ServidorConfigurado } from "../ga4";
 import { registrarAutorizacao } from "./marketing";
+import { programaDaAula } from "../marketing";
 import { CompraSemContaError, compraSemContaLigada, criarCompraDeConvidado, normalizarEmail, reenviarLinkDaCompra, statusDaCompra } from "../trialGuest";
 
 const TRINTA_DIAS_S = 30 * 24 * 60 * 60;
@@ -158,7 +159,9 @@ export const trialRouter = router({
         });
         if (input.aceitaNovidades === true) {
           // Em segundo plano: o link de confirmação nunca atrasa nem derruba a compra.
-          void registrarAutorizacao({ email: input.email, nome: input.nome, origem: "compra-aula" });
+          // O curso de interesse é o Programa da aula comprada (para avisos só desse curso).
+          void programaDaAula(input.lessonId).then((programaId) =>
+            registrarAutorizacao({ email: input.email, nome: input.nome, origem: "compra-aula", programaId }));
         }
         return compra;
       } catch (e) {

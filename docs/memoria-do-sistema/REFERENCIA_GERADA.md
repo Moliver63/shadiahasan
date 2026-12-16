@@ -115,6 +115,7 @@ Criadas por `CREATE TABLE IF NOT EXISTS` na primeira chamada (fora do `drizzle/s
 | `marketingCampanhas` | `server/marketing.ts` |
 | `marketingContatos` | `server/marketing.ts` |
 | `marketingEnvios` | `server/marketing.ts` |
+| `marketingInteresses` | `server/marketing.ts` |
 | `marketingSequenciaEnvios` | `server/marketingSequencia.ts` |
 | `marketingSequenciaPassos` | `server/marketingSequencia.ts` |
 | `marketingSequencias` | `server/marketingSequencia.ts` |
@@ -248,4 +249,4 @@ Os prefixos (`/api`, `/api/auth`) vêm de `server/_core/index.ts`.
 
 ## Testes
 
-59 arquivos de teste, 488 casos declarados (`it`/`test`). Para o resultado real, rode `pnpm test`.
+59 arquivos de teste, 492 casos declarados (`it`/`test`). Para o resultado real, rode `pnpm test`.

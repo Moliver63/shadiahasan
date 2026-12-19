@@ -109,6 +109,8 @@ Criadas por `CREATE TABLE IF NOT EXISTS` na primeira chamada (fora do `drizzle/s
 | `emailAvisosEnviados` | `server/emailAvisos.ts` |
 | `emailCaixas` | `server/caixaEmail.ts` |
 | `emailEnviados` | `server/caixaEmail.ts` |
+| `emailModelos` | `server/caixaEmailExtras.ts` |
+| `emailRascunhos` | `server/caixaEmailExtras.ts` |
 | `emailRecebidos` | `server/caixaEmail.ts` |
 | `leads` | `server/routers.ts` |
 | `linksDeAcesso` | `server/linkDeAcesso.ts` |
@@ -249,4 +251,4 @@ Os prefixos (`/api`, `/api/auth`) vêm de `server/_core/index.ts`.
 
 ## Testes
 
-59 arquivos de teste, 492 casos declarados (`it`/`test`). Para o resultado real, rode `pnpm test`.
+60 arquivos de teste, 499 casos declarados (`it`/`test`). Para o resultado real, rode `pnpm test`.

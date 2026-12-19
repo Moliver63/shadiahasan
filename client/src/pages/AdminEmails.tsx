@@ -1,25 +1,18 @@
 import DashboardLayout from "@/components/DashboardLayout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import { trpc } from "@/lib/trpc";
 import GerenciarCaixas from "@/components/GerenciarCaixas";
+import ComporEmailDialog, { type DadosCompor } from "@/components/caixa/ComporEmailDialog";
+import GerenciarModelos from "@/components/caixa/GerenciarModelos";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 import {
   Archive,
   ArchiveRestore,
   ArrowLeft,
+  FileText,
   Forward,
   Inbox,
   Mail,
@@ -37,12 +30,13 @@ import {
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
-type Pasta = "entrada" | "arquivadas" | "enviados" | "lixeira";
+type Pasta = "entrada" | "arquivadas" | "enviados" | "rascunhos" | "lixeira";
 
 const PASTAS: Array<{ id: Pasta; rotulo: string; icone: typeof Inbox }> = [
   { id: "entrada", rotulo: "Entrada", icone: Inbox },
   { id: "arquivadas", rotulo: "Arquivadas", icone: Archive },
   { id: "enviados", rotulo: "Enviados", icone: Send },
+  { id: "rascunhos", rotulo: "Rascunhos", icone: PenLine },
   { id: "lixeira", rotulo: "Lixeira", icone: Trash2 },
 ];
 
@@ -133,12 +127,9 @@ export default function AdminEmails() {
   const [pasta, setPasta] = useState<Pasta>("entrada");
   const [selecionado, setSelecionado] = useState<number | null>(null);
   const [busca, setBusca] = useState("");
-  const [respondendo, setRespondendo] = useState(false);
-  const [resposta, setResposta] = useState("");
-  const [encaminharAberto, setEncaminharAberto] = useState(false);
-  const [encaminharPara, setEncaminharPara] = useState("");
-  const [novoAberto, setNovoAberto] = useState(false);
-  const [novo, setNovo] = useState({ para: "", assunto: "", corpo: "", caixaId: 0 });
+  /** Diálogo de composição aberto (novo, responder ou encaminhar). */
+  const [compor, setCompor] = useState<DadosCompor | null>(null);
+  const [modelosAberto, setModelosAberto] = useState(false);
   /** null = todas as caixas */
   const [caixaId, setCaixaId] = useState<number | null>(null);
   const [gerenciarAberto, setGerenciarAberto] = useState(false);
@@ -146,11 +137,14 @@ export default function AdminEmails() {
   const status = trpc.caixaEmail.status.useQuery();
   const caixas = trpc.caixaEmail.caixas.useQuery();
   const naoLidas = trpc.caixaEmail.contarNaoLidas.useQuery(undefined, { refetchInterval: 60_000 });
+  const pastaDeRecebidos = pasta === "enviados" || pasta === "rascunhos" ? "entrada" : pasta;
   const recebidos = trpc.caixaEmail.listar.useQuery(
-    { pasta: pasta === "enviados" ? "entrada" : pasta, caixaId },
-    { enabled: pasta !== "enviados", refetchInterval: pasta === "entrada" ? 60_000 : false },
+    { pasta: pastaDeRecebidos, caixaId },
+    { enabled: pasta !== "enviados" && pasta !== "rascunhos", refetchInterval: pasta === "entrada" ? 60_000 : false },
   );
   const enviados = trpc.caixaEmail.listarEnviados.useQuery({ caixaId }, { enabled: pasta === "enviados" });
+  const rascunhos = trpc.caixaEmail.listarRascunhos.useQuery({ caixaId });
+  const enviadosHoje = trpc.caixaEmail.enviadosHoje.useQuery(undefined, { refetchInterval: 60_000 });
   const listaCaixas = caixas.data ?? [];
   const caixaAtual = listaCaixas.find((c) => c.id === caixaId) ?? null;
   const caixaPadrao = listaCaixas.find((c) => c.padrao) ?? listaCaixas[0] ?? null;
@@ -159,7 +153,7 @@ export default function AdminEmails() {
     (listaCaixas.find((c) => c.id === id) ?? caixaPadrao)?.enderecoCompleto ?? "contato@shadiahasan.com";
   const mensagem = trpc.caixaEmail.obter.useQuery(
     { id: selecionado ?? 0 },
-    { enabled: pasta !== "enviados" && selecionado !== null },
+    { enabled: pasta !== "enviados" && pasta !== "rascunhos" && selecionado !== null },
   );
 
   const atualizar = async () => {
@@ -168,6 +162,8 @@ export default function AdminEmails() {
       utils.caixaEmail.contarNaoLidas.invalidate(),
       utils.caixaEmail.listarEnviados.invalidate(),
       utils.caixaEmail.obter.invalidate(),
+      utils.caixaEmail.enviadosHoje.invalidate(),
+      utils.caixaEmail.listarRascunhos.invalidate(),
     ]);
   };
 
@@ -181,14 +177,8 @@ export default function AdminEmails() {
 
   useEffect(() => {
     setSelecionado(null);
-    setRespondendo(false);
     setBusca("");
   }, [pasta, caixaId]);
-
-  useEffect(() => {
-    setRespondendo(false);
-    setResposta("");
-  }, [selecionado]);
 
   const sincronizar = trpc.caixaEmail.sincronizar.useMutation({
     onSuccess: async (r) => {
@@ -212,28 +202,9 @@ export default function AdminEmails() {
     onSuccess: (r) => window.open(r.url, "_blank", "noopener"),
     onError: (e) => toast.error(e.message),
   });
-  const responder = trpc.caixaEmail.responder.useMutation({
+  const excluirRascunho = trpc.caixaEmail.excluirRascunho.useMutation({
     onSuccess: async () => {
-      toast.success("Resposta enviada");
-      setRespondendo(false);
-      setResposta("");
-      await atualizar();
-    },
-    onError: (e) => toast.error(e.message),
-  });
-  const encaminhar = trpc.caixaEmail.encaminhar.useMutation({
-    onSuccess: () => {
-      toast.success("Mensagem encaminhada");
-      setEncaminharAberto(false);
-      setEncaminharPara("");
-    },
-    onError: (e) => toast.error(e.message),
-  });
-  const enviarNovo = trpc.caixaEmail.enviarNovo.useMutation({
-    onSuccess: async () => {
-      toast.success("E-mail enviado");
-      setNovoAberto(false);
-      setNovo({ para: "", assunto: "", corpo: "", caixaId: 0 });
+      toast.success("Rascunho excluído");
       await atualizar();
     },
     onError: (e) => toast.error(e.message),
@@ -254,10 +225,23 @@ export default function AdminEmails() {
       ),
     [enviados.data, termo],
   );
+  const listaRascunhos = useMemo(
+    () =>
+      (rascunhos.data ?? []).filter(
+        (r) => !termo || `${r.para} ${r.assunto} ${r.corpo}`.toLowerCase().includes(termo),
+      ),
+    [rascunhos.data, termo],
+  );
   const enviadoSelecionado = pasta === "enviados" ? (enviados.data ?? []).find((m) => m.id === selecionado) : undefined;
 
-  const carregandoLista = pasta === "enviados" ? enviados.isLoading : recebidos.isLoading;
-  const vazio = pasta === "enviados" ? listaEnviados.length === 0 : listaRecebidos.length === 0;
+  const carregandoLista =
+    pasta === "enviados" ? enviados.isLoading : pasta === "rascunhos" ? rascunhos.isLoading : recebidos.isLoading;
+  const vazio =
+    pasta === "enviados"
+      ? listaEnviados.length === 0
+      : pasta === "rascunhos"
+        ? listaRascunhos.length === 0
+        : listaRecebidos.length === 0;
   const m = mensagem.data;
 
   // ─── Lista ─────────────────────────────────────────────────────────────────
@@ -296,9 +280,62 @@ export default function AdminEmails() {
                   ? "Mensagens enviadas para o e-mail de contato aparecem aqui."
                   : pasta === "enviados"
                     ? "Respostas e e-mails escritos aqui ficam guardados nesta pasta."
-                    : "Pasta vazia."}
+                    : pasta === "rascunhos"
+                      ? "Textos salvos para continuar depois aparecem aqui."
+                      : "Pasta vazia."}
             </p>
           </div>
+        ) : pasta === "rascunhos" ? (
+          <ul className="divide-y">
+            {listaRascunhos.map((r) => (
+              <li key={r.id} className="flex items-stretch hover:bg-muted/60">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setCompor({
+                      modo: r.tipo === "responder" ? "responder" : "novo",
+                      rascunhoId: r.id,
+                      caixaId: r.caixaId,
+                      mensagemOrigemId: r.mensagemOrigemId,
+                      para: r.para,
+                      assunto: r.assunto,
+                      corpo: r.corpo,
+                    })
+                  }
+                  className="min-w-0 flex-1 px-4 py-3 text-left focus-visible:bg-muted/60 focus-visible:outline-none"
+                >
+                  <div className="flex items-baseline justify-between gap-3">
+                    <span className="truncate text-sm font-medium">
+                      {r.tipo === "responder" ? "Resposta para" : "Para"}: {r.para || "(sem destinatário)"}
+                    </span>
+                    <span className="shrink-0 text-xs text-muted-foreground">{dataCurta(r.atualizadoEm)}</span>
+                  </div>
+                  <p className="mt-0.5 truncate text-sm">
+                    {caixaId === null && listaCaixas.length > 1 && r.caixaId && (
+                      <span className="mr-1.5 inline-block rounded bg-muted px-1.5 py-px align-[1px] text-[11px] font-medium text-muted-foreground">
+                        {nomeCaixa(r.caixaId)}
+                      </span>
+                    )}
+                    {r.assunto || "(sem assunto)"}
+                  </p>
+                  <p className="mt-0.5 line-clamp-1 text-xs text-muted-foreground">{r.corpo.replace(/\s+/g, " ")}</p>
+                </button>
+                <button
+                  type="button"
+                  aria-label="Excluir rascunho"
+                  title="Excluir rascunho"
+                  disabled={excluirRascunho.isPending}
+                  onClick={() => {
+                    if (!window.confirm("Excluir este rascunho? Não dá para desfazer.")) return;
+                    excluirRascunho.mutate({ id: r.id });
+                  }}
+                  className="shrink-0 px-3 text-muted-foreground transition-colors hover:text-destructive focus-visible:text-destructive focus-visible:outline-none disabled:opacity-50"
+                >
+                  <Trash2 className="h-4 w-4" />
+                </button>
+              </li>
+            ))}
+          </ul>
         ) : pasta === "enviados" ? (
           <ul className="divide-y">
             {listaEnviados.map((e) => (
@@ -380,7 +417,9 @@ export default function AdminEmails() {
   const leituraVazia = (
     <div className="hidden h-full flex-col items-center justify-center gap-2 text-center md:flex">
       <Mail className="h-10 w-10 text-muted-foreground/40" />
-      <p className="text-sm text-muted-foreground">Selecione uma mensagem para ler</p>
+      <p className="text-sm text-muted-foreground">
+        {pasta === "rascunhos" ? "Clique em um rascunho para continuar escrevendo" : "Selecione uma mensagem para ler"}
+      </p>
     </div>
   );
 
@@ -402,7 +441,7 @@ export default function AdminEmails() {
         </div>
       </div>
     );
-  } else if (pasta !== "enviados" && selecionado !== null) {
+  } else if (pasta !== "enviados" && pasta !== "rascunhos" && selecionado !== null) {
     if (mensagem.isLoading || !m) {
       leitura = (
         <div className="space-y-4 p-5 md:p-8">
@@ -454,10 +493,35 @@ export default function AdminEmails() {
           <div className="flex flex-wrap gap-2">
             {!naLixeira && (
               <>
-                <Button size="sm" onClick={() => setRespondendo(true)}>
+                <Button
+                  size="sm"
+                  onClick={() =>
+                    setCompor({
+                      modo: "responder",
+                      caixaId: m.caixaId,
+                      mensagemOrigemId: m.id,
+                      para: email,
+                      assunto: /^re:/i.test(m.assunto || "") ? (m.assunto as string) : `Re: ${m.assunto || "sua mensagem"}`,
+                      corpo: "",
+                    })
+                  }
+                >
                   <Reply className="mr-1.5 h-4 w-4" /> Responder
                 </Button>
-                <Button size="sm" variant="outline" onClick={() => setEncaminharAberto(true)}>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() =>
+                    setCompor({
+                      modo: "encaminhar",
+                      caixaId: m.caixaId,
+                      mensagemOrigemId: m.id,
+                      para: "",
+                      assunto: m.assunto || "",
+                      corpo: "",
+                    })
+                  }
+                >
                   <Forward className="mr-1.5 h-4 w-4" /> Encaminhar
                 </Button>
                 <Button size="sm" variant="outline" onClick={() => arquivar.mutate({ id: m.id, arquivada: !m.arquivada })}>
@@ -551,34 +615,6 @@ export default function AdminEmails() {
             </div>
           )}
 
-          {respondendo && (
-            <div className="space-y-3 rounded-lg border bg-card p-4">
-              <p className="text-sm text-muted-foreground">
-                Para <span className="text-foreground">{email}</span>. Sai de{" "}
-                <span className="text-foreground">{enderecoCaixa(m.caixaId)}</span> com a assinatura e a mensagem original citada.
-              </p>
-              <Textarea
-                autoFocus
-                value={resposta}
-                onChange={(e) => setResposta(e.target.value)}
-                rows={8}
-                placeholder="Escreva sua resposta"
-                className="min-h-40 text-[15px]"
-              />
-              <div className="flex justify-end gap-2">
-                <Button variant="ghost" onClick={() => setRespondendo(false)}>
-                  Cancelar
-                </Button>
-                <Button
-                  onClick={() => responder.mutate({ id: m.id, corpo: resposta })}
-                  disabled={!resposta.trim() || responder.isPending}
-                >
-                  <Send className="mr-1.5 h-4 w-4" />
-                  {responder.isPending ? "Enviando..." : "Enviar resposta"}
-                </Button>
-              </div>
-            </div>
-          )}
         </div>
       );
     }
@@ -593,15 +629,28 @@ export default function AdminEmails() {
         <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">E-mails</h1>
-            <p className="text-muted-foreground">
-              {caixaAtual
-                ? caixaAtual.enderecoCompleto
-                : listaCaixas.length > 1
-                  ? `Todas as caixas · ${listaCaixas.length} endereços`
-                  : enderecoCaixa(null)}
-            </p>
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+              <p className="text-muted-foreground">
+                {caixaAtual
+                  ? caixaAtual.enderecoCompleto
+                  : listaCaixas.length > 1
+                    ? `Todas as caixas · ${listaCaixas.length} endereços`
+                    : enderecoCaixa(null)}
+              </p>
+              <span
+                className="inline-flex items-center gap-1.5 rounded-full border bg-card px-2.5 py-0.5 text-xs font-medium"
+                title="E-mails enviados hoje por esta caixa (novos e respostas). Encaminhamentos não entram."
+                aria-live="polite"
+              >
+                <Send className="h-3 w-3 text-muted-foreground" />
+                Enviados hoje: {enviadosHoje.data ? enviadosHoje.data.total : "–"}
+              </span>
+            </div>
           </div>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
+            <Button variant="outline" onClick={() => setModelosAberto(true)} title="Textos prontos para reutilizar">
+              <FileText className="mr-2 h-4 w-4" /> Modelos
+            </Button>
             <Button
               variant="outline"
               onClick={() => sincronizar.mutate()}
@@ -612,10 +661,15 @@ export default function AdminEmails() {
               {sincronizar.isPending ? "Buscando..." : "Buscar novas"}
             </Button>
             <Button
-              onClick={() => {
-                setNovo((n) => ({ ...n, caixaId: caixaAtual?.id ?? caixaPadrao?.id ?? 0 }));
-                setNovoAberto(true);
-              }}
+              onClick={() =>
+                setCompor({
+                  modo: "novo",
+                  caixaId: caixaAtual?.id ?? caixaPadrao?.id ?? null,
+                  para: "",
+                  assunto: "",
+                  corpo: "",
+                })
+              }
               disabled={status.data?.resendConfigurado === false}
             >
               <PenLine className="mr-2 h-4 w-4" /> Escrever
@@ -680,6 +734,11 @@ export default function AdminEmails() {
             >
               <Icone className="h-4 w-4" />
               {rotulo}
+              {id === "rascunhos" && (rascunhos.data?.length ?? 0) > 0 && (
+                <span className="rounded-full bg-muted px-1.5 py-0.5 text-[11px] font-semibold leading-none text-muted-foreground">
+                  {rascunhos.data?.length}
+                </span>
+              )}
               {id === "entrada" && contador > 0 && (
                 <span className="rounded-full bg-primary px-1.5 py-0.5 text-[11px] font-semibold leading-none text-primary-foreground">
                   {contador}
@@ -697,103 +756,8 @@ export default function AdminEmails() {
         </div>
       </div>
 
-      <Dialog open={encaminharAberto} onOpenChange={setEncaminharAberto}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Encaminhar mensagem</DialogTitle>
-            <DialogDescription>A mensagem original vai inteira, com os anexos.</DialogDescription>
-          </DialogHeader>
-          <div className="space-y-2">
-            <Label htmlFor="encaminhar-para">Para</Label>
-            <Input
-              id="encaminhar-para"
-              type="email"
-              value={encaminharPara}
-              onChange={(e) => setEncaminharPara(e.target.value)}
-              placeholder="nome@exemplo.com"
-            />
-          </div>
-          <DialogFooter>
-            <Button variant="ghost" onClick={() => setEncaminharAberto(false)}>
-              Cancelar
-            </Button>
-            <Button
-              onClick={() => m && encaminhar.mutate({ id: m.id, para: encaminharPara })}
-              disabled={!m || !/^\S+@\S+\.\S+$/.test(encaminharPara) || encaminhar.isPending}
-            >
-              {encaminhar.isPending ? "Encaminhando..." : "Encaminhar"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      <Dialog open={novoAberto} onOpenChange={setNovoAberto}>
-        <DialogContent className="sm:max-w-xl">
-          <DialogHeader>
-            <DialogTitle>Novo e-mail</DialogTitle>
-            <DialogDescription>Sai com a assinatura da marca. As respostas voltam para a caixa escolhida.</DialogDescription>
-          </DialogHeader>
-          <div className="space-y-4">
-            {listaCaixas.length > 1 && (
-              <div className="space-y-2">
-                <Label>De</Label>
-                <Select value={String(novo.caixaId || caixaPadrao?.id || "")} onValueChange={(v) => setNovo({ ...novo, caixaId: Number(v) })}>
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {listaCaixas.map((c) => (
-                      <SelectItem key={c.id} value={String(c.id)}>
-                        {c.nome} · {c.enderecoCompleto}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-            )}
-            <div className="space-y-2">
-              <Label htmlFor="novo-para">Para</Label>
-              <Input
-                id="novo-para"
-                type="email"
-                value={novo.para}
-                onChange={(e) => setNovo({ ...novo, para: e.target.value })}
-                placeholder="nome@exemplo.com"
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="novo-assunto">Assunto</Label>
-              <Input id="novo-assunto" value={novo.assunto} onChange={(e) => setNovo({ ...novo, assunto: e.target.value })} />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="novo-corpo">Mensagem</Label>
-              <Textarea
-                id="novo-corpo"
-                rows={10}
-                value={novo.corpo}
-                onChange={(e) => setNovo({ ...novo, corpo: e.target.value })}
-                className="min-h-48 text-[15px]"
-              />
-            </div>
-          </div>
-          <DialogFooter>
-            <Button variant="ghost" onClick={() => setNovoAberto(false)}>
-              Cancelar
-            </Button>
-            <Button
-              onClick={() =>
-                enviarNovo.mutate({ para: novo.para, assunto: novo.assunto, corpo: novo.corpo, caixaId: novo.caixaId || undefined })
-              }
-              disabled={
-                !/^\S+@\S+\.\S+$/.test(novo.para) || !novo.assunto.trim() || !novo.corpo.trim() || enviarNovo.isPending
-              }
-            >
-              <Send className="mr-1.5 h-4 w-4" />
-              {enviarNovo.isPending ? "Enviando..." : "Enviar"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      {compor && <ComporEmailDialog dados={compor} caixas={listaCaixas} onFechar={() => setCompor(null)} />}
+      <GerenciarModelos aberto={modelosAberto} onFechar={() => setModelosAberto(false)} />
       <GerenciarCaixas aberto={gerenciarAberto} onFechar={() => setGerenciarAberto(false)} />
     </DashboardLayout>
   );

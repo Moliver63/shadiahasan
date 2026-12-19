@@ -26,6 +26,15 @@ import {
   type Caixa,
 } from "../caixaEmail";
 import { emailRespostaContato, enviarEmail, getResend } from "../_core/email";
+import {
+  contarEnviadosHoje,
+  excluirModelo,
+  excluirRascunho,
+  listarModelos,
+  listarRascunhos,
+  salvarModelo,
+  salvarRascunho,
+} from "../caixaEmailExtras";
 
 async function banco() {
   if (!(await ensureCaixaSchema())) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Banco indisponível." });
@@ -351,4 +360,63 @@ export const caixaEmailRouter = router({
       });
       return { ok: true as const };
     }),
+
+  // ─── Contador, rascunhos e modelos (não enviam nada) ───────────────────────
+
+  /** "Enviados hoje" no topo da caixa: controle do limite diário de envio. */
+  enviadosHoje: adminProcedure.query(async () => ({ total: await contarEnviadosHoje() })),
+
+  /** Rascunhos de quem está logado. */
+  listarRascunhos: adminProcedure
+    .input(z.object({ caixaId: z.number().int().positive().nullable().optional() }).optional())
+    .query(({ ctx, input }) => listarRascunhos(ctx.user.id, input?.caixaId)),
+
+  salvarRascunho: adminProcedure
+    .input(
+      z
+        .object({
+          id: z.number().int().positive().optional(),
+          tipo: z.enum(["novo", "responder"]),
+          caixaId: z.number().int().positive().nullable().optional(),
+          mensagemOrigemId: z.number().int().positive().nullable().optional(),
+          // Rascunho é texto pela metade: sem validar e-mail aqui.
+          para: z.string().trim().max(320),
+          assunto: z.string().max(500),
+          corpo: z.string().max(20000),
+        })
+        .refine((v) => v.tipo !== "responder" || !!v.mensagemOrigemId, "Rascunho de resposta precisa da mensagem de origem.")
+        .refine((v) => !!(v.para.trim() || v.assunto.trim() || v.corpo.trim()), "Rascunho vazio."),
+    )
+    .mutation(async ({ ctx, input }) => {
+      const r = await salvarRascunho(ctx.user.id, input);
+      if (!r) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Não foi possível salvar o rascunho." });
+      return { id: r.id, atualizadoEm: r.atualizadoEm };
+    }),
+
+  excluirRascunho: adminProcedure.input(idInput).mutation(async ({ ctx, input }) => {
+    await excluirRascunho(ctx.user.id, input.id);
+    return { ok: true as const };
+  }),
+
+  listarModelos: adminProcedure.query(() => listarModelos()),
+
+  salvarModelo: adminProcedure
+    .input(
+      z.object({
+        id: z.number().int().positive().optional(),
+        nome: z.string().trim().min(1, "Dê um nome ao modelo.").max(120),
+        assunto: z.string().trim().max(300),
+        corpo: z.string().trim().min(1, "Escreva o texto do modelo.").max(20000),
+      }),
+    )
+    .mutation(async ({ ctx, input }) => {
+      const m = await salvarModelo(ctx.user.id, input);
+      if (!m) throw new TRPCError({ code: "NOT_FOUND", message: "Modelo não encontrado." });
+      return m;
+    }),
+
+  excluirModelo: adminProcedure.input(idInput).mutation(async ({ input }) => {
+    await excluirModelo(input.id);
+    return { ok: true as const };
+  }),
 });

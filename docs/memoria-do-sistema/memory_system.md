@@ -1278,3 +1278,20 @@ Componente `SigaShadia` + `lib/redes.ts` (Instagram e LinkedIn, endereços de `s
 **Testes:** `server/acessoCurso.test.ts` (regra), `server/acessoAulaEntrada.test.ts` (7 dias), e 6 casos novos em `server/programaVenda.integracao.test.ts` (compra nova expira em 12 meses, um dia antes ainda vale, recompra, compra antiga não expira, liberação manual sem prazo, termos). vitest sem banco: mesmas 5 falhas antigas; tsc 56 (igual); build ok.
 
 **Como reverter:** reverter o ramo. A coluna e as tabelas novas podem ficar; sem o código novo, ninguém expira.
+
+## Afiliados: aba "Comissão" e aviso de mudança de regras (26/12/2026) — ramo `afiliados-config-dez26`, NÃO publicado
+
+**Já existia (não foi refeito):** regras em `siteSettings` (`afiliadosConfig`) com histórico em `siteSettingsHistory`, lidas por `lerConfig`/gravadas por `gravarConfig`; `/afiliados`, `/afiliados/termos` e o painel já mostravam os valores do banco; `afiliadoAtribuicoes` (percentual e diasLiberacao) é gravada na CRIAÇÃO da cobrança e a comissão herda, então vendas anteriores nunca mudam.
+
+**O que entrou:**
+- Aba "Comissão" em `/admin/afiliados` (`AdminAfiliados.tsx`, `Comissao`): comissão %, dias de liberação, dia do pagamento e Pix mínimo; mostra desde quando os valores valem; antes de salvar abre uma janela com antes × depois e a data/hora de vigência; histórico (quem, quando, antes → depois).
+- Servidor: `admin.comissao` (leitura) e `admin.salvarComissao` (`adminProcedure`, exige `confirmo: true`, muda só as 4 regras e preserva o resto, recusa "nada mudou" e valores fora dos limites). Os endpoints existentes `config`/`salvarConfig` seguem funcionando na aba "Regras".
+- Aviso ao afiliado: coluna `afiliados.regrasVistasId` (id do histórico visto por último). `painel().avisoRegras` mostra o que mudou desde então (primeira leitura marca o ponto de partida, então quem entra depois não recebe aviso antigo); `afiliados.regrasVistas` (protegida) confirma o "Entendi".
+- Termos: cláusula 8 reescrita (só ela), versão `2026-12-26-b` (`dataDaVersao` ignora o sufixo). Texto antigo × novo em `docs/afiliados-comissao-termos-antigo-novo.md`.
+- Regras puras em `shared/afiliados.ts`: `REGRAS_DA_COMISSAO`, `diferencasDeRegras`, `valorDaRegra`, `dataDaVersao`.
+
+**Pontos de atenção:** percentual próprio de um afiliado não é alterado pela mudança geral; saque mínimo e dia de pagamento valem para pedidos feitos depois da mudança (não são "da venda"); o aviso cobre também a janela de atribuição quando mudada na aba "Regras".
+
+**Testes:** `server/afiliados/comissaoRegras.test.ts` (regras puras e bloqueio de quem não é admin) e 5 casos novos em `afiliados.integracao.test.ts` (venda anterior mantém o %, novos afiliados usam o novo, confirmação e limites, histórico, aviso e saque mínimo). Mesmos números de antes nas suítes gerais; só falham as 13 da campanha, que já falhavam na main.
+
+**Como reverter:** reverter o ramo; a coluna `regrasVistasId` pode ficar.

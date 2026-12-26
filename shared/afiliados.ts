@@ -3,7 +3,13 @@
  * Usadas pelo servidor e pelas telas. Dinheiro sempre em centavos.
  */
 
-export const VERSAO_TERMOS_AFILIADOS = "2026-12-26";
+/** Muda a cada revisão do texto dos termos. Formato AAAA-MM-DD, com sufixo -b, -c... para mais de uma revisão no mesmo dia. */
+export const VERSAO_TERMOS_AFILIADOS = "2026-12-26-b";
+
+/** "2026-12-26-b" vira "26/12/2026". */
+export function dataDaVersao(versao: string): string {
+  return versao.slice(0, 10).split("-").reverse().join("/");
+}
 
 export type AprovacaoAfiliado = "manual" | "automatica";
 
@@ -212,4 +218,39 @@ export function celulaCsv(v: unknown): string {
 
 export function paraCsv(cabecalho: string[], linhas: unknown[][]): string {
   return "﻿" + [cabecalho, ...linhas].map((l) => l.map(celulaCsv).join(";")).join("\r\n");
+}
+
+// ─── Mudança de regras de comissão ───────────────────────────────────────────
+
+/** Regras que mexem no bolso do afiliado. Mudar qualquer uma gera aviso no painel. */
+export const REGRAS_DA_COMISSAO = ["percentual", "janelaDias", "diasLiberacao", "diaPagamento", "saqueMinimoCents"] as const;
+export type RegraDaComissao = (typeof REGRAS_DA_COMISSAO)[number];
+
+export const ROTULO_REGRA: Record<RegraDaComissao, string> = {
+  percentual: "Comissão",
+  janelaDias: "Janela de atribuição",
+  diasLiberacao: "Liberação da comissão",
+  diaPagamento: "Dia do pagamento",
+  saqueMinimoCents: "Saque mínimo",
+};
+
+const reais = (c: number) => `R$ ${(c / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+export function valorDaRegra(regra: RegraDaComissao, c: Pick<ConfigAfiliados, RegraDaComissao>): string {
+  switch (regra) {
+    case "percentual": return `${c.percentual}%`;
+    case "janelaDias": return `${c.janelaDias} dias`;
+    case "diasLiberacao": return `${c.diasLiberacao} dias após o pagamento`;
+    case "diaPagamento": return `até o dia ${c.diaPagamento} de cada mês`;
+    case "saqueMinimoCents": return reais(c.saqueMinimoCents);
+  }
+}
+
+export type DiferencaDeRegra = { regra: RegraDaComissao; rotulo: string; antes: string; depois: string };
+
+/** O que muda entre duas configurações, só nas regras da comissão. Vazio = nada mudou. */
+export function diferencasDeRegras(antes: ConfigAfiliados, depois: ConfigAfiliados): DiferencaDeRegra[] {
+  return REGRAS_DA_COMISSAO.filter((r) => antes[r] !== depois[r]).map((r) => ({
+    regra: r, rotulo: ROTULO_REGRA[r], antes: valorDaRegra(r, antes), depois: valorDaRegra(r, depois),
+  }));
 }

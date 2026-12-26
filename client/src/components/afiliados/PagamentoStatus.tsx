@@ -1,7 +1,8 @@
 /** Regra do pagamento no painel do afiliado: documentos aprovados e Pix no próprio CPF. */
 import { toast } from "sonner";
 import { trpc } from "@/lib/trpc";
-import { BOTAO_CLARO, CARTAO } from "@/components/afiliados/marca";
+import { dataDaVersao, type DiferencaDeRegra } from "@shared/afiliados";
+import { BOTAO_CLARO, CARTAO, dataBR } from "@/components/afiliados/marca";
 import {
   AVISO_RETENCAO, ITENS_DOCUMENTOS, ROTULO_DOCUMENTOS, ROTULO_PIX, type SituacaoDocumentos, type SituacaoPix,
 } from "@shared/afiliadosPagamento";
@@ -62,14 +63,38 @@ export function AvisoTermosNovos({ termos }: { termos: { precisaAceitar: boolean
     onError: (e) => toast.error(e.message),
   });
   if (!termos.precisaAceitar) return null;
-  const data = termos.versaoAtual.split("-").reverse().join("/");
+  const data = dataDaVersao(termos.versaoAtual);
   return (
     <section role="alert" className={`${CARTAO} flex flex-wrap items-center justify-between gap-3 border-[#E0B45A] bg-[#FBF3E4]`}>
       <p className="max-w-2xl text-sm text-[#5A3A08]">
-        Atualizamos os termos do programa de afiliados (versão de {data}). A mudança trata de como o pagamento funciona: para receber comissão, é preciso ter os documentos aprovados e a chave Pix no seu CPF.
+        Atualizamos os termos do programa de afiliados (versão de {data}). Mudou o jeito de receber (documentos aprovados e chave Pix no seu CPF) e entrou o aviso de que a comissão pode mudar, sempre só para vendas futuras e com aviso aqui no painel.
         {" "}<a href="/afiliados/termos" className="font-semibold underline">Ler os termos</a>
       </p>
       <button type="button" className={BOTAO_CLARO} disabled={aceitar.isPending} onClick={() => aceitar.mutate()}>Li e aceito os novos termos</button>
+    </section>
+  );
+}
+
+/** Aviso de que as regras da comissão mudaram. Vale para vendas feitas a partir da data indicada. */
+export function AvisoMudancaRegras({ aviso }: { aviso: { desde: string; diferencas: DiferencaDeRegra[] } | null | undefined }) {
+  const utils = trpc.useUtils();
+  const visto = trpc.afiliados.regrasVistas.useMutation({
+    onSuccess: () => utils.afiliados.painel.invalidate(),
+    onError: (e) => toast.error(e.message),
+  });
+  if (!aviso) return null;
+  return (
+    <section role="alert" className={`${CARTAO} space-y-3 border-[#E0B45A] bg-[#FBF3E4]`} data-testid="aviso-mudanca-regras">
+      <p className="text-sm font-semibold text-[#5A3A08]">As regras da comissão mudaram</p>
+      <ul className="space-y-1 text-sm text-[#5A3A08]">
+        {aviso.diferencas.map((d) => (
+          <li key={d.regra}><strong>{d.rotulo}:</strong> era {d.antes}, agora {d.depois}.</li>
+        ))}
+      </ul>
+      <p className="text-sm text-[#5A3A08]">
+        Vale para vendas feitas a partir de {dataBR(aviso.desde, true)}. As vendas anteriores seguem as regras da época e não mudam.
+      </p>
+      <button type="button" className={BOTAO_CLARO} disabled={visto.isPending} onClick={() => visto.mutate()}>Entendi</button>
     </section>
   );
 }

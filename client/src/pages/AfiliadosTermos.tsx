@@ -4,12 +4,12 @@ import { trpc } from "@/lib/trpc";
 import { SEOHead } from "@/components/SEOHead";
 import { Cabecalho, Carregando, Falha, Fonte, SERIF } from "@/components/afiliados/marca";
 import { formatarReais } from "@shared/comercial";
-import { VERSAO_TERMOS_AFILIADOS } from "@shared/afiliados";
+import { dataDaVersao, VERSAO_TERMOS_AFILIADOS } from "@shared/afiliados";
 import { DIAS_GUARDA_APOS_DECISAO, DIAS_GUARDA_SEM_DECISAO } from "@shared/afiliadosDocumentos";
 
 export default function AfiliadosTermos() {
   const { data, isLoading, error, refetch } = trpc.afiliados.publico.useQuery();
-  const versao = VERSAO_TERMOS_AFILIADOS.split("-").reverse().join("/");
+  const versao = dataDaVersao(VERSAO_TERMOS_AFILIADOS);
   return (
     <div className="min-h-screen bg-[#F5F2EC] text-[#24303A]">
       <Fonte />
@@ -39,7 +39,7 @@ export default function AfiliadosTermos() {
           <Parte titulo="7. Divulgação responsável">
             Identifique o conteúdo como publicidade. É proibido: prometer cura, tratamento ou resultado terapêutico ou financeiro; apresentar os cursos como substitutos de psicoterapia; usar depoimentos inventados; enviar spam; comprar anúncios de busca com o nome Shadia Hasan ou o nome dos cursos; se passar pela Shadia ou por sua equipe; usar cupons ou materiais não autorizados.
           </Parte>
-          <Parte titulo="8. Mudanças e encerramento">Percentual e prazos podem mudar para vendas futuras, com aviso. Cada venda segue as regras válidas quando a cobrança foi criada. Você pode sair do programa quando quiser; comissões já disponíveis e regulares continuam devidas.</Parte>
+          <Parte titulo="8. Mudanças e encerramento">O percentual da comissão, o prazo de liberação, o dia de pagamento e o valor mínimo para saque podem mudar, para todos os afiliados, antigos e novos. A mudança vale somente para vendas feitas a partir da data e da hora em que ela entra em vigor, informadas em aviso no seu painel. Cada venda segue as regras válidas quando a cobrança foi criada, e comissões de vendas anteriores não mudam. Você pode sair do programa quando quiser; comissões já disponíveis e regulares continuam devidas.</Parte>
           <Parte titulo="9. Documentos para receber comissão">
             Para pagar comissões exigimos documento com foto (CNH ou RG), CPF, comprovante de endereço recente e data de nascimento, para confirmar a identidade informada, a maioridade e prevenir fraude. O envio depende da sua autorização. Os arquivos são guardados cifrados, abertos somente pela equipe, com registro de cada acesso. Uma inteligência artificial operada pela empresa Groq pode ler os dados dos arquivos, inclusive fora do Brasil, para apontar o que a equipe deve conferir; segundo os termos da Groq, o conteúdo não é usado para treinar modelos sem permissão e pode ficar registrado por até 30 dias para investigar falhas ou abusos. A análise automática não aprova nem recusa ninguém e não faz reconhecimento facial. Arquivos, data de nascimento e apontamentos são apagados {DIAS_GUARDA_APOS_DECISAO} dias após a decisão (ou {DIAS_GUARDA_SEM_DECISAO} dias após o envio, se não houver decisão); fica registrado apenas o resultado. Cópias de segurança do banco expiram no prazo do provedor de hospedagem. Você pode pedir a exclusão antes disso ou revogar a autorização pela página de contato; sem os documentos aprovados, a conta pode ser aprovada, mas as comissões não são pagas e ficam retidas no saldo.
           </Parte>

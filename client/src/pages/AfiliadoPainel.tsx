@@ -13,7 +13,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { SEOHead } from "@/components/SEOHead";
 import { BOTAO_CHEIO, BOTAO_CLARO, BOTAO_VERDE, Cabecalho, CAMPO, Carregando, CARTAO, dataBR, Falha, Fonte, Selo, SERIF, Vazio } from "@/components/afiliados/marca";
 import { DocumentosAfiliado } from "@/components/afiliados/DocumentosAfiliado";
-import { AvisoPagamento, AvisoTermosNovos, StatusDosDocumentos } from "@/components/afiliados/PagamentoStatus";
+import { AvisoMudancaRegras, AvisoPagamento, AvisoTermosNovos, StatusDosDocumentos } from "@/components/afiliados/PagamentoStatus";
 import { CampanhaPainel, CampanhaResumo, campanhaLigada } from "@/components/afiliados/CampanhaPainel";
 import { formatarReais } from "@shared/comercial";
 import { ROTULO_PIX } from "@shared/afiliadosPagamento";
@@ -84,6 +84,7 @@ export default function AfiliadoPainel() {
         </div>
         <Aviso d={d} />
         <AvisoTermosNovos termos={d.termos} />
+        <AvisoMudancaRegras aviso={d.avisoRegras} />
         {aba !== "documentos" && <AvisoPagamento pagamento={d.pagamento} />}
         {(aba === "visao" || aba === "documentos") && <PresenteCadastro d={d} />}
         {aba === "visao" && campanhaLigada(camp.data) && <CampanhaResumo d={camp.data} />}

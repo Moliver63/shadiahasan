@@ -14,6 +14,7 @@ import { urlCanonica } from "../_core/seo";
 import { AfiliadoError, auditar, cifrar, exigirSchema, hashSeguro, lerConfig, linhas, programaLigado, transacao } from "./base";
 import { programasElegiveis } from "./atribuicao";
 import { situacaoDoAfiliado } from "./documentos";
+import { estadoDoPagamento } from "./pagamento";
 import { saldo, solicitarSaque } from "./saques";
 
 export type Afiliado = {
@@ -64,7 +65,7 @@ export async function cadastrar(
 
   const cfg = await lerConfig();
   // Aprovação automática só para e-mail confirmado e quando documentos não são exigidos
-  const status = cfg.aprovacao === "automatica" && !cfg.exigirDocumentos && usuario.emailVerified === 1 ? "ativo" : "pendente";
+  const status = cfg.aprovacao === "automatica" && usuario.emailVerified === 1 ? "ativo" : "pendente";
   for (let tentativa = 0; tentativa < 8; tentativa++) {
     const codigo = `AF${randomInt(10_000, 100_000)}`;
     const r = await linhas<{ id: number }>(sql`
@@ -126,19 +127,23 @@ export async function salvarPix(userId: number, tipo: TipoChavePix, chave: strin
   const valor = validarChavePix(tipo, chave);
   const nomeTitular = titular.trim().slice(0, 120);
   if (nomeTitular.split(/\s+/).length < 2) throw new AfiliadoError("Informe o nome completo do titular da chave.");
+  // Chave CPF/CNPJ: o sistema compara com o documento do cadastro. Outro tipo de chave não dá para provar daqui: a equipe confirma o titular.
+  let confere = 0;
   if (tipo === "cpf" || tipo === "cnpj") {
     const [d] = await linhas<{ documentoHash: string }>(sql`SELECT "documentoHash" FROM "afiliados" WHERE "id" = ${a.id}`);
     if (hashSeguro(`doc|${valor}`) !== d.documentoHash) throw new AfiliadoError("A chave precisa ser do mesmo CPF/CNPJ do cadastro.");
+    confere = 1;
   }
   await transacao(async (tx) => {
     await linhas(sql`SELECT "id" FROM "afiliados" WHERE "id" = ${a.id} FOR UPDATE`, tx);
     const [aberto] = await linhas(sql`SELECT 1 AS "x" FROM "afiliadoSaques" WHERE "afiliadoId" = ${a.id} AND "status" IN ('solicitado', 'aprovado')`, tx);
     if (aberto) throw new AfiliadoError("A chave não pode mudar com um saque em andamento.", "CONFLICT");
     await linhas(sql`
-      INSERT INTO "afiliadoDadosPagamento" ("afiliadoId", "tipoChave", "chaveCifrada", "chaveFinal", "titular")
-      VALUES (${a.id}, ${tipo}, ${cifrar(valor)}, ${valor.slice(-4)}, ${nomeTitular})
+      INSERT INTO "afiliadoDadosPagamento" ("afiliadoId", "tipoChave", "chaveCifrada", "chaveFinal", "titular", "confereDocumento")
+      VALUES (${a.id}, ${tipo}, ${cifrar(valor)}, ${valor.slice(-4)}, ${nomeTitular}, ${confere})
       ON CONFLICT ("afiliadoId") DO UPDATE SET "tipoChave" = EXCLUDED."tipoChave", "chaveCifrada" = EXCLUDED."chaveCifrada",
-        "chaveFinal" = EXCLUDED."chaveFinal", "titular" = EXCLUDED."titular", "atualizadoEm" = now()`, tx);
+        "chaveFinal" = EXCLUDED."chaveFinal", "titular" = EXCLUDED."titular", "confereDocumento" = EXCLUDED."confereDocumento",
+        "titularConfirmadoEm" = NULL, "titularConfirmadoPor" = NULL, "atualizadoEm" = now()`, tx);
     await auditar({ quem: userId, acao: "pix_alterado", alvoTipo: "afiliado", alvoId: a.id, depois: `${tipo} final ${valor.slice(-4)}` }, tx);
   });
   // Troca de chave é o alvo de quem invade uma conta: o dono é avisado
@@ -201,7 +206,9 @@ export async function painel(userId: number, dias: number) {
     SELECT m."id", m."collectionId", c."title" AS "curso", m."tipo", m."titulo", m."texto", m."url"
       FROM "afiliadoMateriais" m LEFT JOIN "contentCollections" c ON c."id" = m."collectionId"
      WHERE m."ativo" = 1 ORDER BY m."id" DESC`) : [];
-  const documentos = { ...(await situacaoDoAfiliado(a.id)), obrigatorio: cfg.exigirDocumentos };
+  const documentos = await situacaoDoAfiliado(a.id);
+  const pagamento = await estadoDoPagamento(a.id);
+  const [termos] = await linhas<{ termosVersao: string }>(sql`SELECT "termosVersao" FROM "afiliados" WHERE "id" = ${a.id}`);
   // Presente de cadastro: confere aqui também, para quem enviou antes dele existir
   // ou se a liberação no envio falhou. Idempotente.
   const brindeAula = temDireitoAoBrinde(a.status, documentos.situacao) ? await liberarBrindeAfiliado(userId) : null;
@@ -209,6 +216,9 @@ export async function painel(userId: number, dias: number) {
   return {
     afiliado: a,
     documentos,
+    /** Quando o pagamento sai: documentos aceitos e Pix no CPF. Saldo e comissões acumulam de qualquer forma. */
+    pagamento: { liberado: pagamento.liberado, documentos: pagamento.situacaoDocumentos, pix: pagamento.situacaoPix, faltas: pagamento.faltas },
+    termos: { versaoAtual: VERSAO_TERMOS_AFILIADOS, versaoAceita: termos?.termosVersao ?? VERSAO_TERMOS_AFILIADOS, precisaAceitar: (termos?.termosVersao ?? VERSAO_TERMOS_AFILIADOS) !== VERSAO_TERMOS_AFILIADOS },
     brinde,
     programaLigado: cfg.ativo,
     regras: { percentual: cfg.percentual, saqueMinimoCents: cfg.saqueMinimoCents, diasLiberacao: cfg.diasLiberacao, janelaDias: cfg.janelaDias, proximoPagamento: proximoPagamento(cfg.diaPagamento) },
@@ -219,4 +229,15 @@ export async function painel(userId: number, dias: number) {
     },
     serie, vendas: vendasLista, extrato, saques, pix: pix ?? null, cursos, materiais,
   };
+}
+
+/** Quem aceitou uma versão antiga dos termos aceita a nova por aqui. Fica na auditoria. */
+export async function aceitarTermosNovos(userId: number): Promise<void> {
+  const a = await exigirAfiliado(userId);
+  await transacao(async (tx) => {
+    const [antes] = await linhas<{ termosVersao: string }>(sql`SELECT "termosVersao" FROM "afiliados" WHERE "id" = ${a.id} FOR UPDATE`, tx);
+    if (antes?.termosVersao === VERSAO_TERMOS_AFILIADOS) return;
+    await linhas(sql`UPDATE "afiliados" SET "termosVersao" = ${VERSAO_TERMOS_AFILIADOS}, "termosAceitosEm" = now() WHERE "id" = ${a.id}`, tx);
+    await auditar({ quem: userId, acao: "termos_aceitos", alvoTipo: "afiliado", alvoId: a.id, antes: antes?.termosVersao ?? null, depois: VERSAO_TERMOS_AFILIADOS }, tx);
+  });
 }

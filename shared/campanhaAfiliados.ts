@@ -7,7 +7,7 @@
  * Estorno e cancelamento tiram a venda da contagem.
  */
 
-export const VERSAO_REGULAMENTO_CAMPANHA = "2026-12-07-rascunho";
+export const VERSAO_REGULAMENTO_CAMPANHA = "2026-12-26-rascunho";
 
 export type ConfigCampanha = {
   /** Chave geral. Nasce desligada. */

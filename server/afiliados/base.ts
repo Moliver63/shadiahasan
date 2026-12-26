@@ -68,6 +68,13 @@ const TABELAS: SQL[] = [
     "titular" varchar(120) NOT NULL,
     "atualizadoEm" timestamp NOT NULL DEFAULT now()
   )`,
+  // Titularidade da chave: confereDocumento = a chave é o CPF/CNPJ do cadastro (o sistema comparou ao salvar);
+  // titularConfirmado* = a equipe confirmou o titular de uma chave de outro tipo. Trocar a chave zera a confirmação.
+  sql`ALTER TABLE "afiliadoDadosPagamento" ADD COLUMN IF NOT EXISTS "confereDocumento" integer NOT NULL DEFAULT 0`,
+  sql`ALTER TABLE "afiliadoDadosPagamento" ADD COLUMN IF NOT EXISTS "titularConfirmadoEm" timestamp`,
+  sql`ALTER TABLE "afiliadoDadosPagamento" ADD COLUMN IF NOT EXISTS "titularConfirmadoPor" integer`,
+  // Chaves CPF/CNPJ já passavam pela comparação com o cadastro ao serem salvas
+  sql`UPDATE "afiliadoDadosPagamento" SET "confereDocumento" = 1 WHERE "tipoChave" IN ('cpf', 'cnpj') AND "confereDocumento" = 0`,
   sql`CREATE TABLE IF NOT EXISTS "afiliadoCliques" (
     "id" serial PRIMARY KEY,
     "afiliadoId" integer NOT NULL,

@@ -12,6 +12,7 @@ import * as docs from "../afiliados/documentos";
 import { LIMITE_ARQUIVO_BYTES, SLOTS } from "../../shared/afiliadosDocumentos";
 import * as adm from "../afiliados/admin";
 import { aprovarSaque, recusarSaque, registrarPagamento } from "../afiliados/saques";
+import { confirmarTitular } from "../afiliados/pagamento";
 import { informarEstorno } from "../afiliados/comissoes";
 import { valorDaComissao } from "../../shared/afiliados";
 import { excedeuLimite, ipDoPedido } from "../afiliados/limite";
@@ -125,6 +126,9 @@ export const afiliadosRouter = router({
       return docs.enviarDocumentos(ctx.user.id, input);
     })),
 
+  /** Quem aceitou uma versão antiga dos termos aceita a nova. */
+  aceitarTermos: protectedProcedure.mutation(async ({ ctx }) => tratar(() => contas.aceitarTermosNovos(ctx.user.id))),
+
   pedirSaque: protectedProcedure.mutation(async ({ ctx }) => tratar(() => contas.pedirSaque(ctx.user.id))),
 
   admin: router({
@@ -145,6 +149,8 @@ export const afiliadosRouter = router({
       .input(z.object({ verificacaoId: id, aceitar: z.boolean(), motivo: z.string().max(300).nullable() }))
       .mutation(({ ctx, input }) => tratar(() => docs.decidir(input.verificacaoId, input.aceitar, input.motivo, ctx.user.id))),
     apagarDocumentos: adminProcedure.input(z.object({ afiliadoId: id })).mutation(({ ctx, input }) => tratar(() => docs.apagarDocumentos(input.afiliadoId, ctx.user.id))),
+    /** Chave que não é o CPF do cadastro: a equipe confirma o titular antes de pagar. */
+    confirmarTitular: adminProcedure.input(z.object({ afiliadoId: id })).mutation(({ ctx, input }) => tratar(() => confirmarTitular(input.afiliadoId, ctx.user.id))),
     saques: adminProcedure.query(() => tratar(adm.listarSaques)),
     aprovarSaque: adminProcedure.input(z.object({ saqueId: id })).mutation(({ ctx, input }) => tratar(() => aprovarSaque(input.saqueId, ctx.user.id))),
     recusarSaque: adminProcedure
@@ -162,7 +168,6 @@ export const afiliadosRouter = router({
       .input(z.object({
         ativo: z.boolean(), percentual: z.number().int(), janelaDias: z.number().int(), diasLiberacao: z.number().int(),
         saqueMinimoCents: z.number().int(), diaPagamento: z.number().int(), aprovacao: z.enum(["manual", "automatica"]),
-        exigirDocumentos: z.boolean(),
         programas: z.array(id).max(50),
         /** Obrigatório para ligar: parecer ético e orientação contábil recebidos. */
         confirmoPareceres: z.boolean().optional(),

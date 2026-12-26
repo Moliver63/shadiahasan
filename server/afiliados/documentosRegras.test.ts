@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { conferirDocumentos, mesmoNome, slotsObrigatorios, type Declarado, type Leitura, type Slot } from "../../shared/afiliadosDocumentos";
-import { lerConfigGravada } from "../../shared/afiliados";
+import { CONFIG_PADRAO, lerConfigGravada } from "../../shared/afiliados";
 
 const HOJE = "2026-11-30";
 const eu: Declarado = { nome: "Ana Maria Souza", cpf: "11144477735", nascimento: "1990-05-20", tipoIdentidade: "cnh" };
@@ -56,8 +56,9 @@ describe("conferência de documentos", () => {
     expect(slotsObrigatorios("rg")).toContain("identidade_verso");
     expect(slotsObrigatorios("cnh")).not.toContain("identidade_verso");
   });
-  it("configuração gravada antes da exigência passa a exigir", () => {
-    expect(lerConfigGravada(JSON.stringify({ ativo: true, percentual: 20 })).exigirDocumentos).toBe(true);
-    expect(lerConfigGravada(JSON.stringify({ exigirDocumentos: false })).exigirDocumentos).toBe(false);
+  it("configuração antiga com exigirDocumentos continua válida e o campo não existe mais", () => {
+    const c = lerConfigGravada(JSON.stringify({ ativo: true, percentual: 20, exigirDocumentos: true }));
+    expect(c.ativo).toBe(true);
+    expect("exigirDocumentos" in { ...CONFIG_PADRAO }).toBe(false);
   });
 });

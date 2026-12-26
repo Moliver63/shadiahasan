@@ -1,0 +1,25 @@
+# Afiliados: documentos, Pix e retenção do pagamento — texto antigo × novo
+
+Para revisão do advogado. Data da regra: 26/12/2026. Versão dos termos: `2026-11-30` → `2026-12-26`. Versão do regulamento da campanha: `2026-12-07-rascunho` → `2026-12-26-rascunho`.
+
+Só as cláusulas abaixo mudaram. Nenhuma outra cláusula foi alterada. Os valores entre chaves (percentual, dia de pagamento, mínimo) são preenchidos pelo sistema; aqui aparecem com os valores atuais (20%, dia 10, R$ 50,00).
+
+Resumo da regra: a conta pode ser aprovada sem documentos; a comissão acumula; para receber é obrigatório ter enviado e aprovados CNH ou RG, CPF e comprovante de endereço; a chave Pix deve estar no CPF do afiliado (se for outra chave, a equipe confirma o titular); sem isso o pagamento fica retido e o saldo segue para o ciclo seguinte.
+
+## Termos do programa, cláusula 6. Pagamento
+
+| Texto antigo | Texto novo |
+|---|---|
+| O pagamento é feito por Pix, até o dia 10 de cada mês, para pedidos feitos no painel com saldo mínimo de R$ 50,00. A chave precisa ser do próprio titular. Cada pessoa é responsável pelos tributos sobre o que recebe, e documento fiscal pode ser exigido conforme a legislação. | O pagamento é feito por Pix, até o dia 10 de cada mês, para pedidos feitos no painel com saldo mínimo de R$ 50,00. A chave Pix precisa estar no CPF do próprio afiliado, o mesmo dos documentos enviados. Se a chave for o CPF, o sistema confere se é igual; se for outra chave (e-mail, telefone ou aleatória), a equipe confirma o titular antes de pagar. A conta pode ser aprovada sem documentos e a comissão acumula normalmente, mas, para receber, é obrigatório ter enviado e aprovados CNH ou RG, CPF e comprovante de endereço (cláusula 9). Enquanto faltar documento aprovado ou a chave Pix não estiver no seu CPF, o pagamento fica retido e o saldo é mantido para o ciclo seguinte, sem perda. Cada pessoa é responsável pelos tributos sobre o que recebe, e documento fiscal pode ser exigido conforme a legislação. |
+
+## Termos do programa, cláusula 9. Documentos para o cadastro → 9. Documentos para receber comissão
+
+| Texto antigo | Texto novo |
+|---|---|
+| Para aprovar cadastros podemos pedir documento com foto (CNH ou RG), CPF, comprovante de endereço recente e data de nascimento, para confirmar a identidade informada, a maioridade e prevenir fraude. O envio depende da sua autorização. Os arquivos são guardados cifrados, abertos somente pela equipe, com registro de cada acesso. Uma inteligência artificial operada pela empresa Groq pode ler os dados dos arquivos, inclusive fora do Brasil, para apontar o que a equipe deve conferir; segundo os termos da Groq, o conteúdo não é usado para treinar modelos sem permissão e pode ficar registrado por até 30 dias para investigar falhas ou abusos. A análise automática não aprova nem recusa ninguém e não faz reconhecimento facial. Arquivos, data de nascimento e apontamentos são apagados 90 dias após a decisão (ou 180 dias após o envio, se não houver decisão); fica registrado apenas o resultado. Cópias de segurança do banco expiram no prazo do provedor de hospedagem. Você pode pedir a exclusão antes disso ou revogar a autorização pela página de contato; sem os documentos, o cadastro pode não ser aprovado. | Para pagar comissões exigimos documento com foto (CNH ou RG), CPF, comprovante de endereço recente e data de nascimento, para confirmar a identidade informada, a maioridade e prevenir fraude. O envio depende da sua autorização. Os arquivos são guardados cifrados, abertos somente pela equipe, com registro de cada acesso. Uma inteligência artificial operada pela empresa Groq pode ler os dados dos arquivos, inclusive fora do Brasil, para apontar o que a equipe deve conferir; segundo os termos da Groq, o conteúdo não é usado para treinar modelos sem permissão e pode ficar registrado por até 30 dias para investigar falhas ou abusos. A análise automática não aprova nem recusa ninguém e não faz reconhecimento facial. Arquivos, data de nascimento e apontamentos são apagados 90 dias após a decisão (ou 180 dias após o envio, se não houver decisão); fica registrado apenas o resultado. Cópias de segurança do banco expiram no prazo do provedor de hospedagem. Você pode pedir a exclusão antes disso ou revogar a autorização pela página de contato; sem os documentos aprovados, a conta pode ser aprovada, mas as comissões não são pagas e ficam retidas no saldo. |
+
+## Regulamento da campanha, cláusula 2. Quem pode participar
+
+| Texto antigo | Texto novo |
+|---|---|
+| Afiliados maiores de 18 anos, residentes no Brasil, com cadastro ativo e documentos aceitos pela equipe. Participar é gratuito e não exige comprar nenhum curso. | Afiliados maiores de 18 anos, residentes no Brasil, com cadastro ativo e documentos aceitos pela equipe. Participar é gratuito e não exige comprar nenhum curso. A conta pode ser aprovada sem documentos, mas, para receber comissão, é obrigatório ter enviado e aprovados CNH ou RG, CPF e comprovante de endereço, com a chave Pix no CPF do afiliado. Sem isso o pagamento fica retido e o saldo é mantido para o ciclo seguinte. |

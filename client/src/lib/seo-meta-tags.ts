@@ -13,32 +13,32 @@ export interface PageSEO {
 
 export const SEO_META_TAGS: Record<string, PageSEO> = {
   '/': {
-    title: 'Psicologia e Desenvolvimento Humano em Realidade Virtual',
-    description: 'Transforme sua vida através de experiências imersivas em VR. Cursos de psicologia, maturidade emocional e desenvolvimento pessoal com Shadia Hasan.',
-    keywords: 'psicologia, desenvolvimento pessoal, realidade virtual, VR, maturidade emocional, transformação interior, Shadia Hasan',
+    title: 'Shadia Hasan | Psicóloga e cursos de autoconhecimento',
+    description: 'Cursos online da psicóloga Shadia Hasan para entender pensamentos, emoções e escolhas. Comece por uma aula de R$ 19,90.',
+    keywords: 'Shadia Hasan, psicóloga, psicologia, autoconhecimento, cursos online, inteligência emocional, pensamentos automáticos, crescimento pessoal',
   },
   
   '/about': {
     title: 'Sobre Shadia Hasan',
-    description: 'Conheça a trajetória da psicóloga e mentora Shadia Hasan e sua abordagem de maturidade emocional e transformação pessoal através da realidade virtual.',
+    description: 'Conheça a trajetória da psicóloga e mentora Shadia Hasan e sua abordagem de autoconhecimento, maturidade emocional e transformação pessoal.',
     keywords: 'Shadia Hasan, psicóloga, mentora, biografia, trajetória profissional',
   },
   
   '/contact': {
     title: 'Fale Conosco',
-    description: 'Entre em contato com Shadia Hasan para dúvidas, suporte ou informações sobre os programas de desenvolvimento pessoal em realidade virtual.',
+    description: 'Entre em contato com Shadia Hasan para dúvidas, suporte ou informações sobre os cursos de psicologia e autoconhecimento.',
     keywords: 'contato, suporte, atendimento, fale conosco',
   },
   
   '/courses': {
     title: 'Programas e Cursos Online',
-    description: 'Explore nossos programas de desenvolvimento pessoal e psicologia em realidade virtual. Experiências imersivas para transformação interior.',
-    keywords: 'cursos online, programas VR, desenvolvimento pessoal, psicologia online, cursos de psicologia',
+    description: 'Conheça os cursos online de psicologia e autoconhecimento da psicóloga Shadia Hasan sobre pensamentos, emoções e escolhas.',
+    keywords: 'cursos online, programas, desenvolvimento pessoal, psicologia online, cursos de psicologia',
   },
   
   '/faq': {
     title: 'Perguntas Frequentes',
-    description: 'Tire suas dúvidas sobre os programas, plataforma VR, pagamentos e suporte técnico. Respostas para as perguntas mais comuns.',
+    description: 'Tire suas dúvidas sobre os cursos, a plataforma, pagamentos e suporte. Respostas para as perguntas mais comuns.',
     keywords: 'FAQ, perguntas frequentes, dúvidas, ajuda, suporte',
   },
   
@@ -104,7 +104,7 @@ export const SEO_META_TAGS: Record<string, PageSEO> = {
 export function getSEOMetaTags(path: string): PageSEO {
   return SEO_META_TAGS[path] || {
     title: 'Plataforma de Desenvolvimento Pessoal',
-    description: 'Transforme sua vida através de experiências imersivas em realidade virtual com Shadia Hasan.',
-    keywords: 'psicologia, desenvolvimento pessoal, realidade virtual',
+    description: 'Cursos online da psicóloga Shadia Hasan para entender pensamentos, emoções e escolhas. Comece por uma aula de R$ 19,90.',
+    keywords: 'psicologia, desenvolvimento pessoal, autoconhecimento',
   };
 }

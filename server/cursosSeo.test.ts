@@ -105,6 +105,16 @@ describe("/cursos/<slug>", () => {
   });
 });
 
+describe("metadados sem realidade virtual", () => {
+  it("home e demais páginas não citam VR nem Meta Quest nos metadados", () => {
+    const tags = fs.readFileSync(path.resolve("client/src/lib/seo-meta-tags.ts"), "utf8");
+    const index = fs.readFileSync(path.resolve("client/index.html"), "utf8").split("<script")[0];
+    expect(tags).not.toMatch(/realidade virtual|Meta Quest|\bVR\b/i);
+    expect(index).not.toMatch(/realidade virtual|Meta Quest|\bVR\b/i);
+    expect(modelo).not.toContain("A experiência em VR faz parte da jornada");
+  });
+});
+
 describe("robots.txt e sitemap", () => {
   const robots = montarRobots("https://shadiahasan.com");
   it("grupos para Googlebot, Bingbot, GPTBot, ClaudeBot e PerplexityBot, cada um com os bloqueios", () => {

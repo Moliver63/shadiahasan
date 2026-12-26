@@ -41,11 +41,11 @@ Não foram tocados: pagamento (Asaas/Stripe), login, banco (nenhum INSERT/UPDATE
 
 ## TODOs que dependem do Michel e da Shadia
 
-1. **Home (item 1):** escolher título e descrição entre as 2 opções apresentadas e autorizar a gravação em `client/index.html`, `client/src/lib/seo-meta-tags.ts` (rota `/` e texto padrão) e Open Graph/Twitter estáticos. As outras entradas de `seo-meta-tags.ts` (sobre, contato, cursos, FAQ) ainda falam de realidade virtual: mesmo ajuste, se aprovado.
+1. ~~Home e demais metadados~~ **Feito em 26/12 (opção A):** título "Shadia Hasan | Psicóloga e cursos de autoconhecimento"; Sobre, Contato, Cursos e FAQ sem realidade virtual.
 2. **Formação da Shadia:** preencher `FORMACAO_SHADIA` em `shared/credenciais.ts` (curso, instituição, ano, como ela quer). Sem o dado, o bloco não aparece.
-3. **CRP:** `12/27052` já estava publicado no site (rodapé, Termos, Privacidade, página do Programa) e foi usado. Confirmar que é o número a divulgar também em dados estruturados.
+3. ~~CRP~~ `12/27052` confirmado pelo Michel (26/12) para os dados estruturados.
 4. **Depoimentos:** não há nenhum no código novo. Enviar depoimentos reais, com autorização, para entrarem na página de curso (e como `Review` só se forem de fato avaliações verificáveis).
-5. **Texto da seção "Quem conduz" de `/cursos`:** diz "Realidade virtual no método. A experiência em VR faz parte da jornada." A Home já trata o modo imersivo como opcional (Meta Quest). Confirmar qual vale.
+5. ~~Frase de VR em /cursos~~ removida em 26/12 a pedido do Michel.
 6. **Imagem Open Graph por curso** (1200x630) para os quatro cursos.
 7. **Preços de `/cursos/<slug>`:** conferir em produção que os quatro Programas têm `priceCents` (se não, a página sai sem valor).
 8. **Search Console:** após o deploy, reenviar `https://shadiahasan.com/sitemap.xml` e pedir inspeção de `/cursos` e de uma página de curso.

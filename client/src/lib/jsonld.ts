@@ -66,7 +66,7 @@ export function pessoaSchema(): Json {
   if (credenciais.length) out.hasCredential = credenciais;
   // alumniOf só com instituição informada: Univali (graduação) e PUCRS (pós em andamento, a pedido da Shadia).
   const nomes = [...GRADUACOES, ...POS_GRADUACOES].map((x) => x.instituicao).filter((n): n is string => !!n);
-  const instituicoes = [...new Set(nomes)].map((name) => ({ "@type": "CollegeOrUniversity", name }));
+  const instituicoes = Array.from(new Set(nomes)).map((name) => ({ "@type": "CollegeOrUniversity", name }));
   if (instituicoes.length) out.alumniOf = instituicoes;
   out.knowsAbout = [...TEMAS_DE_ESTUDO];
   return out;

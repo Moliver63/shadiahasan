@@ -20,7 +20,7 @@ import { sql } from "drizzle-orm";
 import { slugDoPrograma } from "../shared/afiliados";
 import { CRP_SHADIA, FORMACAO_SHADIA, textoCrp } from "../shared/credenciais";
 import { faqSchema, jsonLdSeguro, pessoaSchema, organizacaoSchema, textoLimpo } from "../client/src/lib/jsonld";
-import { INSTAGRAM_URL, OG_IMAGE, SITE_NOME, SITE_URL } from "../client/src/lib/site";
+import { INSTAGRAM_URL, LINKEDIN_URL, OG_IMAGE, SITE_NOME, SITE_URL } from "../client/src/lib/site";
 
 export type VitrineCurso = {
   id: number;
@@ -399,7 +399,7 @@ export function paginaCurso(c: Curso, todos: Curso[], extras: { scriptAtribuicao
   <section class="b"><h2>Com cuidado</h2><div class="care">Os cursos são conteúdo educativo e de desenvolvimento pessoal. Não substituem acompanhamento médico ou psicológico, e os resultados variam de pessoa para pessoa.</div></section>
   <section class="b"><h2>Outros cursos</h2><ul class="outros">${outros}</ul></section>
 </main>
-<footer><div class="wrap">Shadia Hasan · <a href="/terms">Termos</a> · <a href="/privacy">Privacidade</a> · <a href="${INSTAGRAM_URL}" rel="noopener">Instagram</a></div></footer>
+<footer><div class="wrap">Shadia Hasan · <a href="/terms">Termos</a> · <a href="/privacy">Privacidade</a> · <a href="${INSTAGRAM_URL}" rel="noopener">Instagram</a> · <a href="${LINKEDIN_URL}" rel="noopener">LinkedIn</a></div></footer>
 ${extras.scriptAtribuicao ?? ""}
 </body>
 </html>`;

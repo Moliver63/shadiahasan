@@ -1233,3 +1233,7 @@ Só tela e comportamento da caixa `/admin/emails`. Regras de envio, remetentes, 
 
 ### 26/12/2026: formação e criações da Shadia (ramo `formacao-dez26`)
 Página Sobre ganhou "Formação" e "Criações"; home, uma linha de credencial e as quatro criações principais; Person (JSON-LD) com graduações, pós concluída, `alumniOf` e `knowsAbout`. Dados em `shared/formacao.ts` (só o informado; faltas como TODO). Detalhes e TODOs em `docs/SEO_GEO.md`.
+
+### 26/12/2026: LinkedIn da Shadia (ramo `linkedin-dez26`)
+`LINKEDIN_URL` em `client/src/lib/site.ts`; link/botão na home, Sobre, Contato, Preços e páginas de curso; `sameAs` da Person e da Organization com Instagram + LinkedIn. Detalhes em `docs/SEO_GEO.md`.
+

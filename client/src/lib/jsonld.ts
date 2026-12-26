@@ -2,7 +2,7 @@
  * Dados estruturados (schema.org) que o Google lê para entender quem é o site,
  * quais cursos existem e quais perguntas ele responde. Funções puras, sem React.
  */
-import { INSTAGRAM_URL, LOGO_URL, SITE_NOME, SITE_URL, urlAbsoluta } from "./site";
+import { INSTAGRAM_URL, LINKEDIN_URL, LOGO_URL, SITE_NOME, SITE_URL, urlAbsoluta } from "./site";
 import { textoCrp } from "../../../shared/credenciais";
 import { GRADUACOES, POS_GRADUACOES, TEMAS_DE_ESTUDO } from "../../../shared/formacao";
 
@@ -19,7 +19,7 @@ export function organizacaoSchema(): Json {
     url: SITE_URL,
     logo: LOGO_URL,
     description: "Cursos online de psicologia e autoconhecimento com a psicóloga Shadia Hasan.",
-    sameAs: [INSTAGRAM_URL],
+    sameAs: [INSTAGRAM_URL, LINKEDIN_URL],
     founder: { "@id": PESSOA_ID },
   };
 }
@@ -35,7 +35,7 @@ export function pessoaSchema(): Json {
     jobTitle: "Psicóloga",
     url: SITE_URL,
     image: `${SITE_URL}/midia/cursos/topo.jpg`,
-    sameAs: [INSTAGRAM_URL],
+    sameAs: [INSTAGRAM_URL, LINKEDIN_URL],
     worksFor: { "@id": `${SITE_URL}/#organizacao` },
   };
   const credenciais: Json[] = [];

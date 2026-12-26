@@ -6,6 +6,7 @@ import { Link } from "wouter";
 import { SEOHead } from "@/components/SEOHead";
 import { getSEOMetaTags } from "@/lib/seo-meta-tags";
 import { useVendaAvulsa } from "@/hooks/useVendaAvulsa";
+import { INSTAGRAM_URL, LINKEDIN_URL } from "@/lib/site";
 import {
   APRESENTACAO_SHADIA,
   CARREIRA_ARTISTICA,
@@ -335,12 +336,20 @@ export default function About() {
               <a className="hover:text-primary transition-colors">FAQ</a>
             </Link>
             <a
-              href="https://www.instagram.com/shadia_hasan"
+              href={INSTAGRAM_URL}
               target="_blank"
               rel="noopener noreferrer"
               className="hover:text-primary transition-colors"
             >
               Instagram
+            </a>
+            <a
+              href={LINKEDIN_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hover:text-primary transition-colors"
+            >
+              LinkedIn
             </a>
           </div>
         </div>

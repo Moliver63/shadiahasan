@@ -27,6 +27,7 @@ import { enviarCompraConfirmadaTikTok, registrarAtribuicaoTikTok } from "./tikto
 import { paymentHistory } from "../drizzle/schema";
 import { AsaasError, asaasRequest, ensureAsaasSchema, isAsaasConfigured, todayInSaoPaulo, type AsaasWebhookBody } from "./asaas";
 import { isValidCpfCnpj, onlyDigits } from "../shared/br-document";
+import { situacaoDoAcesso, VERSAO_TERMOS_ALUNO } from "../shared/acessoCurso";
 import {
   BILLING_TYPE, MODELO_PADRAO, METODOS_PADRAO, MODELOS_COMERCIAIS, REF_PROGRAMA, REF_PROGRAMA_CONVIDADO,
   formatarReais, lerRefConvidado, lerRefPrograma, metodosAtivos, precoVendavel, refConvidado, refPrograma, validarPrecos,
@@ -143,6 +144,13 @@ export function garantirSchemaComercial(): Promise<boolean> {
         // Lembretes de pagamento pendente (1 h e 7 h depois), como no teste de 1 aula
         await d.execute(sql`ALTER TABLE "programaConvidados" ADD COLUMN IF NOT EXISTS "remindersSent" integer NOT NULL DEFAULT 0`);
         await d.execute(sql`ALTER TABLE "programaCompras" ADD COLUMN IF NOT EXISTS "remindersSent" integer NOT NULL DEFAULT 0`);
+        // Prazo de acesso (12 meses). Vazio = sem prazo (todas as compras anteriores). A linha única de
+        // `acessoPrazo` guarda o instante em que a regra passou a valer: só compras criadas depois dele ganham data de fim.
+        await d.execute(sql`ALTER TABLE "programaCompras" ADD COLUMN IF NOT EXISTS "acessoAte" timestamp`);
+        await d.execute(sql`CREATE TABLE IF NOT EXISTS "acessoPrazo" ("id" integer PRIMARY KEY DEFAULT 1, "inicio" timestamp NOT NULL DEFAULT now(), "meses" integer NOT NULL DEFAULT 12)`);
+        await d.execute(sql`INSERT INTO "acessoPrazo" ("id") VALUES (1) ON CONFLICT ("id") DO NOTHING`);
+        // Aceite dos Termos de Uso por versão (aviso de "termos novos" para quem já comprou)
+        await d.execute(sql`CREATE TABLE IF NOT EXISTS "termosAlunoAceites" ("userId" integer NOT NULL, "versao" varchar(16) NOT NULL, "aceitoEm" timestamp NOT NULL DEFAULT now(), PRIMARY KEY ("userId", "versao"))`);
         // Respostas do Diário da Transformação online, na conta do aluno (uma linha por aluno)
         await d.execute(sql`
           CREATE TABLE IF NOT EXISTS "diarioRespostas" (
@@ -309,13 +317,33 @@ export async function temCompraDaAula(userId: number, lessonId: number): Promise
     const rows = await consulta(sql`
       SELECT 1 FROM "programaCompras" pc
         JOIN "contentCollectionItems" i ON i."collectionId" = pc."collectionId"
-       WHERE pc."userId" = ${userId} AND pc."status" = 'active' AND i."lessonId" = ${lessonId}
+       WHERE pc."userId" = ${userId} AND pc."status" = 'active' AND (pc."acessoAte" IS NULL OR pc."acessoAte" > now()) AND i."lessonId" = ${lessonId}
        LIMIT 1
     `);
     return rows.length > 0;
   } catch (e) {
     console.warn("[Programa] falha ao checar compra:", e instanceof Error ? e.message : e);
     return false;
+  }
+}
+
+/**
+ * O aluno comprou um Programa com esta aula, mas o acesso de 12 meses já terminou
+ * (e não há outra compra valendo)? Devolve a data em que terminou, para a tela explicar.
+ */
+export async function acessoEncerradoDaAula(userId: number, lessonId: number): Promise<Date | null> {
+  try {
+    if (!(await garantirSchemaComercial())) return null;
+    if (await temCompraDaAula(userId, lessonId)) return null; // comprou de novo: o acesso está valendo
+    const rows = await consulta<{ fim: Date | string }>(sql`
+      SELECT MAX(pc."acessoAte") AS "fim" FROM "programaCompras" pc
+        JOIN "contentCollectionItems" i ON i."collectionId" = pc."collectionId"
+       WHERE pc."userId" = ${userId} AND pc."status" = 'active' AND pc."acessoAte" IS NOT NULL AND pc."acessoAte" <= now() AND i."lessonId" = ${lessonId}
+    `);
+    const fim = rows[0]?.fim;
+    return fim ? new Date(fim) : null;
+  } catch {
+    return null;
   }
 }
 
@@ -327,7 +355,7 @@ export async function cursosDosProgramasComprados(userId: number): Promise<Set<n
       SELECT DISTINCT l."courseId" FROM "programaCompras" pc
         JOIN "contentCollectionItems" i ON i."collectionId" = pc."collectionId"
         JOIN "lessons" l ON l."id" = i."lessonId"
-       WHERE pc."userId" = ${userId} AND pc."status" = 'active'
+       WHERE pc."userId" = ${userId} AND pc."status" = 'active' AND (pc."acessoAte" IS NULL OR pc."acessoAte" > now())
     `);
     return new Set(rows.map((r) => Number(r.courseId)));
   } catch {
@@ -355,7 +383,7 @@ export async function podeReceberPresente(userId: number, role: string | null | 
 export async function programasComprados(userId: number): Promise<number[]> {
   if (!(await garantirSchemaComercial())) return [];
   const rows = await consulta<{ collectionId: number }>(sql`
-    SELECT DISTINCT "collectionId" FROM "programaCompras" WHERE "userId" = ${userId} AND "status" = 'active'
+    SELECT DISTINCT "collectionId" FROM "programaCompras" WHERE "userId" = ${userId} AND "status" = 'active' AND ("acessoAte" IS NULL OR "acessoAte" > now())
   `);
   return rows.map((r) => Number(r.collectionId));
 }
@@ -363,13 +391,15 @@ export async function programasComprados(userId: number): Promise<number[]> {
 export type CompraDoAluno = {
   id: number; collectionId: number; titulo: string; status: string; amountCents: number;
   invoiceUrl: string | null; dueDate: string | null; paidAt: string | null; createdAt: string;
+  /** Fim do acesso. Vazio = sem prazo (compras anteriores à regra dos 12 meses). */
+  acessoAte: string | null;
 };
 
 export async function comprasDoAluno(userId: number): Promise<CompraDoAluno[]> {
   if (!(await garantirSchemaComercial())) return [];
   return consulta<CompraDoAluno>(sql`
     SELECT pc."id", pc."collectionId", c."title" AS "titulo", pc."status", pc."amountCents",
-           pc."invoiceUrl", pc."dueDate", pc."paidAt", pc."createdAt"
+           pc."invoiceUrl", pc."dueDate", pc."paidAt", pc."createdAt", pc."acessoAte"
       FROM "programaCompras" pc LEFT JOIN "contentCollections" c ON c."id" = pc."collectionId"
      WHERE pc."userId" = ${userId} AND pc."status" IN ('active', 'pending', 'refunded', 'revoked')
      ORDER BY pc."createdAt" DESC
@@ -410,12 +440,13 @@ export async function criarCheckoutPrograma(params: {
   const programa = await programaAVenda(params.collectionId, params.metodo, params.cpfCnpj);
   const amountCents = programa.priceCents as number;
 
-  const minhas = await consulta<{ id: number; status: string; asaasPaymentId: string; invoiceUrl: string | null; dueDate: string | null; amountCents: number; billingType: string | null }>(sql`
-    SELECT "id", "status", "asaasPaymentId", "invoiceUrl", "dueDate", "amountCents", "billingType"
+  const minhas = await consulta<{ id: number; status: string; asaasPaymentId: string; invoiceUrl: string | null; dueDate: string | null; amountCents: number; billingType: string | null; acessoAte: Date | string | null }>(sql`
+    SELECT "id", "status", "asaasPaymentId", "invoiceUrl", "dueDate", "amountCents", "billingType", "acessoAte"
       FROM "programaCompras" WHERE "userId" = ${params.userId} AND "collectionId" = ${programa.id}
      ORDER BY "createdAt" DESC
   `);
-  if (minhas.some((c) => c.status === "active")) throw new ProgramaError("Você já tem este programa. É só abrir a Minha Área.", "CONFLICT");
+  // Compra com o prazo vencido não bloqueia: o aluno pode comprar de novo para voltar a assistir
+  if (minhas.some((c) => c.status === "active" && situacaoDoAcesso(c.acessoAte).tipo !== "expirado")) throw new ProgramaError("Você já tem este programa. É só abrir a Minha Área.", "CONFLICT");
 
   // Cobrança pendente de hoje, mesmo valor e mesma forma: reaproveita o link (evita duas faturas)
   const hoje = todayInSaoPaulo();
@@ -638,7 +669,11 @@ async function aplicarEventoPrograma(body: AsaasWebhookBody): Promise<void> {
       }
       // UPDATE condicional: só a primeira das chamadas concorrentes "ganha" a ativação
       const ativadas = await consulta(sql`
-        UPDATE "programaCompras" SET "status" = 'active', "paidAt" = COALESCE("paidAt", now()), "updatedAt" = now()
+        UPDATE "programaCompras" SET "status" = 'active', "paidAt" = COALESCE("paidAt", now()), "updatedAt" = now(),
+               "acessoAte" = CASE
+                 WHEN "acessoAte" IS NULL AND "createdAt" >= (SELECT "inicio" FROM "acessoPrazo" WHERE "id" = 1)
+                   THEN COALESCE("paidAt", now()) + make_interval(months => (SELECT "meses" FROM "acessoPrazo" WHERE "id" = 1))
+                 ELSE "acessoAte" END
          WHERE "id" = ${compra.id} AND "status" <> 'active' RETURNING "id"
       `);
       await db.upsertProviderPayment({
@@ -1423,4 +1458,24 @@ export async function revogarCompra(compraId: number, motivo: string, adminId: n
   if (r.length === 0) throw new ProgramaError("Só dá para revogar uma compra ativa.", "CONFLICT");
   const { sincronizarSemFalhar } = await import("./afiliados/comissoes");
   await sincronizarSemFalhar(String(r[0].asaasPaymentId));
+}
+
+
+// ─── Termos de Uso: aviso de versão nova para quem já comprou ───────────────
+
+export type SituacaoTermosAluno = { versaoAtual: string; aceita: boolean; precisaAceitar: boolean };
+
+/** Só precisa aceitar quem já tem compra de programa (ativa ou encerrada) e ainda não aceitou a versão atual. */
+export async function situacaoTermosAluno(userId: number): Promise<SituacaoTermosAluno> {
+  const versaoAtual = VERSAO_TERMOS_ALUNO;
+  if (!(await garantirSchemaComercial())) return { versaoAtual, aceita: false, precisaAceitar: false };
+  const [a] = await consulta(sql`SELECT 1 FROM "termosAlunoAceites" WHERE "userId" = ${userId} AND "versao" = ${versaoAtual} LIMIT 1`);
+  if (a) return { versaoAtual, aceita: true, precisaAceitar: false };
+  const [c] = await consulta(sql`SELECT 1 FROM "programaCompras" WHERE "userId" = ${userId} AND "status" = 'active' LIMIT 1`);
+  return { versaoAtual, aceita: false, precisaAceitar: !!c };
+}
+
+export async function aceitarTermosAluno(userId: number): Promise<void> {
+  if (!(await garantirSchemaComercial())) throw new ProgramaError("Banco indisponível.", "UNAVAILABLE");
+  await consulta(sql`INSERT INTO "termosAlunoAceites" ("userId", "versao") VALUES (${userId}, ${VERSAO_TERMOS_ALUNO}) ON CONFLICT DO NOTHING`);
 }

@@ -43,7 +43,8 @@ import {
 import { getLearningPathLessonAccess } from "../learning-path";
 import { hasActiveTrialPass } from "../trial";
 import { temCortesia } from "../cortesias";
-import { cursosDosProgramasComprados, temCompraDaAula } from "../programaVenda";
+import { acessoEncerradoDaAula, cursosDosProgramasComprados, temCompraDaAula } from "../programaVenda";
+import { MENSAGEM_ACESSO_ENCERRADO } from "../../shared/acessoCurso";
 
 // ─── Admin procedure ──────────────────────────────────────────────────────────
 
@@ -720,6 +721,10 @@ export const videosRouter = router({
         }));
 
       if (!hasCommercialAccess) {
+        // Prazo de 12 meses vencido: mensagem própria, não o erro genérico de "acesso restrito"
+        if (await acessoEncerradoDaAula(ctx.user.id, lesson.id)) {
+          throw new TRPCError({ code: "FORBIDDEN", message: MENSAGEM_ACESSO_ENCERRADO });
+        }
         throw new TRPCError({
           code: "FORBIDDEN",
           message:
@@ -794,6 +799,10 @@ export const videosRouter = router({
         }));
 
       if (!hasCommercialAccess) {
+        const encerradoEm = await acessoEncerradoDaAula(ctx.user.id, input.lessonId);
+        if (encerradoEm) {
+          return { hasAccess: false, reason: "acesso_encerrado" as const, acessoEncerradoEm: encerradoEm.toISOString() };
+        }
         return { hasAccess: false, reason: "commercial_locked" as const };
       }
 

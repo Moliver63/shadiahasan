@@ -78,6 +78,7 @@ Criadas por `CREATE TABLE IF NOT EXISTS` na primeira chamada (fora do `drizzle/s
 
 | Tabela | Criada em |
 |---|---|
+| `acessoPrazo` | `server/programaVenda.ts` |
 | `acessosCortesia` | `server/cortesias.ts` |
 | `afiliadoAtribuicoes` | `server/afiliados/base.ts` |
 | `afiliadoAuditoria` | `server/afiliados/base.ts` |
@@ -127,6 +128,7 @@ Criadas por `CREATE TABLE IF NOT EXISTS` na primeira chamada (fora do `drizzle/s
 | `siteSettingsHistory` | `server/programaVenda.ts` |
 | `stripeWebhookEvents` | `server/db.ts` |
 | `superAvaliacoes` | `server/superAvaliacao.ts` |
+| `termosAlunoAceites` | `server/programaVenda.ts` |
 | `tiktokPurchases` | `server/tiktokEvents.ts` |
 | `trialEntryLessons` | `server/trial.ts` |
 | `trialGuestCheckouts` | `server/trialGuest.ts` |
@@ -252,4 +254,4 @@ Os prefixos (`/api`, `/api/auth`) vêm de `server/_core/index.ts`.
 
 ## Testes
 
-65 arquivos de teste, 544 casos declarados (`it`/`test`). Para o resultado real, rode `pnpm test`.
+67 arquivos de teste, 556 casos declarados (`it`/`test`). Para o resultado real, rode `pnpm test`.

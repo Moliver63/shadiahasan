@@ -5,6 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { CreditCard, FileText, Lock, QrCode, ShieldCheck, type LucideIcon } from "lucide-react";
 import { isValidCpfCnpj, onlyDigits } from "@shared/br-document";
+import { TEXTO_ACESSO_ANTES_DE_PAGAR } from "@shared/acessoCurso";
 import { NOME_METODO, formatarReais, type MetodoPagamento } from "@shared/comercial";
 import { trpc } from "@/lib/trpc";
 import { toast } from "sonner";
@@ -125,6 +126,9 @@ export default function ProgramaCheckoutDialog({ open, onOpenChange, collectionI
           <DialogDescription>
             {formatarReais(priceCents)} em pagamento único. O acesso é liberado assim que o pagamento for confirmado.
           </DialogDescription>
+          <p className="rounded-md border border-primary/30 bg-primary/5 px-3 py-2 text-sm" data-testid="aviso-prazo-acesso">
+            {TEXTO_ACESSO_ANTES_DE_PAGAR}
+          </p>
         </DialogHeader>
 
         <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); void confirmar(); }}>

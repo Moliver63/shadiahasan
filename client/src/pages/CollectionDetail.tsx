@@ -6,6 +6,7 @@
  * (checkout Asaas). Modelo "assinatura": convite para os planos, como antes.
  * Quem já comprou vê "Começar agora". Nada aqui libera acesso.
  */
+import { ROTULO_ACESSO } from "@shared/acessoCurso";
 import { FORMACAO_SHADIA, textoCrp } from "../../../shared/credenciais";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useAuth } from "@/_core/hooks/useAuth";
@@ -133,7 +134,10 @@ export default function CollectionDetail() {
     if (aVenda) {
       return (
         <div className={compacto ? "flex items-center justify-between gap-3" : "space-y-4"}>
-          <PrecoPrograma priceCents={col.priceCents} originalPriceCents={col.originalPriceCents} tamanho={compacto ? "sm" : "lg"} />
+          <div>
+            <PrecoPrograma priceCents={col.priceCents} originalPriceCents={col.originalPriceCents} tamanho={compacto ? "sm" : "lg"} />
+            <p className="mt-1 text-sm font-medium text-primary" data-testid="rotulo-prazo-acesso">{ROTULO_ACESSO}</p>
+          </div>
           <Button size="lg" className={compacto ? "shrink-0" : "w-full text-base"} onClick={queroComecar}>Quero começar</Button>
         </div>
       );
@@ -349,8 +353,8 @@ export default function CollectionDetail() {
                     <AccordionItem value="tempo">
                       <AccordionTrigger>Por quanto tempo tenho acesso?</AccordionTrigger>
                       <AccordionContent>
-                        Na compra avulsa, o acesso ao programa comprado é vitalício, conforme os <Link href="/terms" className="underline">Termos de Uso</Link>.
-                        Não há mensalidade.
+                        O acesso é por 12 meses, contados da confirmação do pagamento, conforme os <Link href="/terms" className="underline">Termos de Uso</Link>.
+                        Não há mensalidade nem renovação automática. Quem comprou antes de 26 de dezembro de 2026 continua com acesso sem prazo.
                       </AccordionContent>
                     </AccordionItem>
                     <AccordionItem value="pagamento">

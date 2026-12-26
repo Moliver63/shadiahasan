@@ -24,6 +24,10 @@ export const FAQS_SITE: { category: string; questions: { q: string; a: string }[
         a: "Pix, boleto ou cartão. Os pagamentos são processados por plataformas de pagamento seguras, e a confirmação libera o seu acesso."
       },
       {
+        q: "Por quanto tempo tenho acesso ao curso?",
+        a: "Por 12 meses, contados da confirmação do pagamento. O acesso fica na sua conta nesse período e depois termina. Quem comprou antes de 26 de dezembro de 2026 continua com acesso sem prazo. A aula de entrada de R$ 19,90 tem acesso de 7 dias."
+      },
+      {
         q: "Qual é a política de reembolso?",
         a: "Você tem 7 dias, contados da confirmação do pagamento, para desistir do curso completo e receber o valor de volta. Para pedir, escreva para contato@shadiahasan.com."
       },

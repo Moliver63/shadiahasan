@@ -18,7 +18,7 @@ export default function FAQSection() {
     vendaAvulsa
       ? {
           question: "Como funciona a compra?",
-          answer: "Você escolhe o programa e paga uma vez só, por Pix ou cartão. Não há mensalidade. O acesso ao programa comprado é vitalício e fica na sua conta.",
+          answer: "Você escolhe o programa e paga uma vez só, por Pix ou cartão. Não há mensalidade. O acesso ao programa comprado dura 12 meses, contados da confirmação do pagamento, e fica na sua conta nesse período.",
         }
       : {
           question: "Como funciona a assinatura?",

@@ -2,9 +2,11 @@
  * Minha Área — painel do aluno: o que ele comprou, o que pode assistir e por onde continuar.
  * Dados: trpc.areaAluno.resumo (server/areaAluno.ts).
  */
+import { DATA_TERMOS_ALUNO_EXTENSO, frasePrazoDoAcesso, situacaoDoAcesso } from "@shared/acessoCurso";
 import { useAuth } from "@/_core/hooks/useAuth";
 import PublicHeader from "@/components/PublicHeader";
 import { Badge } from "@/components/ui/badge";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
@@ -45,6 +47,12 @@ export default function MinhaArea() {
   const { data: area, isLoading, error } = trpc.areaAluno.resumo.useQuery(undefined, { enabled: isAuthenticated });
   const { data: minhasCompras = [] } = trpc.comercial.minhasCompras.useQuery(undefined, { enabled: isAuthenticated });
   const programasComprados = minhasCompras.filter((c) => c.status === "active");
+  const utils = trpc.useUtils();
+  const { data: termos } = trpc.comercial.termosAluno.useQuery(undefined, { enabled: isAuthenticated });
+  const aceitarTermos = trpc.comercial.aceitarTermosAluno.useMutation({
+    onSuccess: () => { toast.success("Termos aceitos."); utils.comercial.termosAluno.invalidate(); },
+    onError: (e) => toast.error(e.message),
+  });
   const { vendaAvulsa } = useVendaAvulsa();
 
   if (loading) {
@@ -96,6 +104,16 @@ export default function MinhaArea() {
           </div>
         )}
 
+        {termos?.precisaAceitar && (
+          <section role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-300 bg-amber-50 p-4" data-testid="aviso-termos-novos">
+            <p className="max-w-2xl text-sm text-amber-900">
+              Atualizamos os Termos de Uso em {DATA_TERMOS_ALUNO_EXTENSO}. As compras feitas a partir dessa data têm acesso por 12 meses. As suas compras anteriores continuam sem prazo.{" "}
+              <Link href="/terms" className="font-semibold underline">Ler os termos</Link>
+            </p>
+            <Button size="sm" disabled={aceitarTermos.isPending} onClick={() => aceitarTermos.mutate()}>Li e aceito os novos termos</Button>
+          </section>
+        )}
+
         {programasComprados.length > 0 && (
           <section className="space-y-3">
             <h2 className="flex items-center gap-2 text-xl font-semibold"><Layers className="h-5 w-5 text-primary" /> Meus programas</h2>
@@ -106,9 +124,9 @@ export default function MinhaArea() {
                     <CardContent className="flex items-center justify-between gap-3 py-4">
                       <div>
                         <p className="font-medium">{c.titulo}</p>
-                        <p className="text-xs text-muted-foreground">Compra avulsa · acesso sem prazo</p>
+                        <p className="text-xs text-muted-foreground" data-testid="prazo-do-programa">Compra avulsa · {frasePrazoDoAcesso(situacaoDoAcesso(c.acessoAte))}</p>
                       </div>
-                      <span className="text-sm font-medium text-primary">Abrir</span>
+                      <span className="text-sm font-medium text-primary">{situacaoDoAcesso(c.acessoAte).tipo === "expirado" ? "Comprar de novo" : "Abrir"}</span>
                     </CardContent>
                   </Card>
                 </Link>

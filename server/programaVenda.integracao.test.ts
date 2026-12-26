@@ -113,7 +113,7 @@ descrever("venda avulsa de Programas (Postgres real)", () => {
   beforeEach(async () => {
     chamadas.length = 0;
     cobrancas.clear();
-    await exec(S()`TRUNCATE "programaCompras", "programaConvidados", "diarioCartas", "diarioRespostas", "siteSettings", "siteSettingsHistory", "asaasWebhookEvents", "payment_history",
+    await exec(S()`TRUNCATE "programaCompras", "termosAlunoAceites", "programaConvidados", "diarioCartas", "diarioRespostas", "siteSettings", "siteSettingsHistory", "asaasWebhookEvents", "payment_history",
       "contentCollectionItems", "contentCollections", subscriptions, enrollments, lessons, courses, users RESTART IDENTITY CASCADE`);
     const u = await exec(S()`INSERT INTO users (email, name) VALUES ('aluna@teste.com', 'Aluna Teste'), ('assinante@teste.com', 'Assinante'), ('admin@teste.com', 'Admin') RETURNING id`);
     [ids.aluna, ids.assinante, ids.admin] = u.map((r) => r.id);
@@ -410,5 +410,76 @@ descrever("venda avulsa de Programas (Postgres real)", () => {
     expect(await m.pv.lerDiario(ids.assinante)).toBeNull();
     await expect(m.pv.salvarDiario(ids.aluna, "texto" as any)).rejects.toThrow(/Formato/);
     await expect(m.pv.salvarDiario(ids.aluna, { a: { x: "a".repeat(500_000) } })).rejects.toThrow(/grande demais/);
+  });
+
+  describe("prazo de acesso de 12 meses", () => {
+    const comprar = async (idEvento: string, antesDaRegra = false) => {
+      await m.pv.definirModeloComercial("avulso", ids.admin);
+      const { paymentId } = await checkout();
+      if (antesDaRegra) {
+        // compra criada antes da publicação da regra
+        await exec(S()`UPDATE "programaCompras" SET "createdAt" = (SELECT "inicio" FROM "acessoPrazo" WHERE "id" = 1) - interval '3 days' WHERE "asaasPaymentId" = ${paymentId}`);
+      }
+      await webhook(idEvento, "PAYMENT_CONFIRMED", paymentId);
+      const [c] = await exec(S()`SELECT "acessoAte", "paidAt", ("acessoAte" = "paidAt" + interval '12 months') AS "doze" FROM "programaCompras" WHERE "asaasPaymentId" = ${paymentId}`);
+      return { paymentId, c };
+    };
+
+    it("compra nova ganha data de fim 12 meses depois do pagamento e expira quando ela passa", async () => {
+      const { c } = await comprar("evt_prazo_1");
+      expect(c.acessoAte).not.toBeNull();
+      expect(c.doze).toBe(true);
+      expect(await temAcesso(ids.aluna, ids.l1, ids.curso1)).toBe(true);
+      expect(await m.pv.programasComprados(ids.aluna)).toEqual([ids.p1]);
+
+      // chega o fim do prazo
+      await exec(S()`UPDATE "programaCompras" SET "acessoAte" = now() - interval '1 day' WHERE "userId" = ${ids.aluna}`);
+      expect(await temAcesso(ids.aluna, ids.l1, ids.curso1)).toBe(false);
+      expect(await temAcesso(ids.aluna, ids.l2, ids.curso1)).toBe(false);
+      expect(await m.pv.programasComprados(ids.aluna)).toEqual([]);
+      expect(await m.pv.acessoEncerradoDaAula(ids.aluna, ids.l1)).toBeInstanceOf(Date);
+      expect((await m.pv.cursosDosProgramasComprados(ids.aluna)).size).toBe(0);
+    });
+
+    it("um dia antes do fim ainda tem acesso", async () => {
+      await comprar("evt_prazo_2");
+      await exec(S()`UPDATE "programaCompras" SET "acessoAte" = now() + interval '1 day' WHERE "userId" = ${ids.aluna}`);
+      expect(await temAcesso(ids.aluna, ids.l1, ids.curso1)).toBe(true);
+      expect(await m.pv.acessoEncerradoDaAula(ids.aluna, ids.l1)).toBeNull();
+    });
+
+    it("depois de expirar, o aluno pode comprar de novo e o acesso volta", async () => {
+      await comprar("evt_prazo_3");
+      await exec(S()`UPDATE "programaCompras" SET "acessoAte" = now() - interval '1 day' WHERE "userId" = ${ids.aluna}`);
+      const nova = await checkout(); // não barra com "você já tem este programa"
+      await webhook("evt_prazo_3b", "PAYMENT_CONFIRMED", nova.paymentId);
+      expect(await temAcesso(ids.aluna, ids.l1, ids.curso1)).toBe(true);
+      expect(await m.pv.acessoEncerradoDaAula(ids.aluna, ids.l1)).toBeNull();
+    });
+
+    it("compra feita antes da regra não expira (data de fim vazia), mesmo muito tempo depois", async () => {
+      const { c } = await comprar("evt_prazo_4", true);
+      expect(c.acessoAte).toBeNull();
+      await exec(S()`UPDATE "programaCompras" SET "paidAt" = now() - interval '5 years', "createdAt" = now() - interval '5 years' WHERE "userId" = ${ids.aluna}`);
+      expect(await temAcesso(ids.aluna, ids.l1, ids.curso1)).toBe(true);
+      expect(await m.pv.acessoEncerradoDaAula(ids.aluna, ids.l1)).toBeNull();
+      const [compra] = await m.pv.comprasDoAluno(ids.aluna);
+      expect(compra.acessoAte).toBeNull();
+    });
+
+    it("liberação manual pelo admin não ganha prazo", async () => {
+      await m.pv.liberarManual("aluna@teste.com", ids.p1, ids.admin);
+      const [c] = await exec(S()`SELECT "acessoAte" FROM "programaCompras" WHERE "userId" = ${ids.aluna}`);
+      expect(c.acessoAte).toBeNull();
+    });
+
+    it("termos novos: só quem já comprou precisa aceitar, e aceitar uma vez resolve", async () => {
+      expect((await m.pv.situacaoTermosAluno(ids.aluna)).precisaAceitar).toBe(false); // ainda não comprou
+      await comprar("evt_prazo_5");
+      expect((await m.pv.situacaoTermosAluno(ids.aluna)).precisaAceitar).toBe(true);
+      await m.pv.aceitarTermosAluno(ids.aluna);
+      await m.pv.aceitarTermosAluno(ids.aluna); // repetir não dá erro
+      expect(await m.pv.situacaoTermosAluno(ids.aluna)).toMatchObject({ aceita: true, precisaAceitar: false });
+    });
   });
 });

@@ -173,7 +173,8 @@ export const DIAS_DE_ACESSO = 7;
 
 export const FAQ_CURSOS: { q: string; aHtml: string; aTexto: string }[] = [
   { q: "O que eu recebo pelos R$ 19,90?", aTexto: "Uma aula completa, a aula de entrada do curso que você escolher. Não é o curso inteiro.", aHtml: "Uma aula completa, a aula de entrada do curso que você escolher. Não é o curso inteiro." },
-  { q: "Por quanto tempo posso assistir?", aTexto: `Por ${DIAS_DE_ACESSO} dias, contados a partir da confirmação do pagamento.`, aHtml: `Por <span data-dias>${DIAS_DE_ACESSO}</span> dias, contados a partir da confirmação do pagamento.` },
+  { q: "Por quanto tempo tenho acesso ao curso completo?", aTexto: "Por 12 meses, contados da confirmação do pagamento. Quem comprou antes de 26 de dezembro de 2026 continua com acesso sem prazo.", aHtml: "Por 12 meses, contados da confirmação do pagamento. Quem comprou antes de 26 de dezembro de 2026 continua com acesso sem prazo." },
+  { q: "Por quanto tempo posso assistir à aula de entrada?", aTexto: `Por ${DIAS_DE_ACESSO} dias, contados a partir da confirmação do pagamento.`, aHtml: `Por <span data-dias>${DIAS_DE_ACESSO}</span> dias, contados a partir da confirmação do pagamento.` },
   { q: "Preciso ter conta para comprar?", aTexto: "Não. Você paga primeiro e a conta é criada quando o pagamento é confirmado. Você recebe o link de acesso.", aHtml: "Não. Você paga primeiro e a conta é criada quando o pagamento é confirmado. Você recebe o link de acesso." },
   { q: "Como pago?", aTexto: "Por Pix, boleto ou cartão.", aHtml: "Por Pix, boleto ou cartão." },
   { q: "E se eu me arrepender do curso completo?", aTexto: "Você tem 7 dias, contados da confirmação do pagamento, para desistir e receber o valor de volta. Basta escrever para contato@shadiahasan.com.", aHtml: "Você tem 7 dias, contados da confirmação do pagamento, para desistir e receber o valor de volta. Basta escrever para contato@shadiahasan.com." },
@@ -362,7 +363,7 @@ export function paginaCurso(c: Curso, todos: Curso[], extras: { scriptAtribuicao
   const sobre = c.descricao.length ? c.descricao.map((p) => `<p>${escapar(p)}</p>`).join("") : `<p>${escapar(c.v.resumo)}</p>`;
   const conteudo = c.aprender.length ? htmlLista(c.aprender) : htmlLista(c.v.aulas);
   const preco = c.priceCents
-    ? `<div class="preco"><span class="por">${brl(c.priceCents)}</span>${c.originalPriceCents ? `<s>${brl(c.originalPriceCents)}</s>` : ""}<small>Pagamento único, sem mensalidade. Pix, boleto ou cartão.</small></div>`
+    ? `<div class="preco"><span class="por">${brl(c.priceCents)}</span>${c.originalPriceCents ? `<s>${brl(c.originalPriceCents)}</s>` : ""}<small>Pagamento único, sem mensalidade. Pix, boleto ou cartão.</small><small class="prazo-acesso"><b>Acesso por 12 meses</b>, contados da confirmação do pagamento.</small></div>`
     : "";
   const cred = htmlCredenciais();
   const outros = todos.filter((o) => o.id !== c.id).map((o) => `<li><a href="/cursos/${escapar(o.slug)}"><b>${escapar(o.nome)}</b><br><small>${escapar(o.v.quantidade)} ${escapar(o.v.unidade)}</small></a></li>`).join("");

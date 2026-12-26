@@ -6,6 +6,7 @@ import { trpc } from "@/lib/trpc";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { AlertCircle, Mail, CheckCircle2 } from "lucide-react";
 import { trackGA4 } from "@/components/Analytics";
+import { SEOHead } from "@/components/SEOHead";
 
 
 /** Só caminho interno ("/lesson/12"); qualquer outra coisa é ignorada. */
@@ -110,6 +111,7 @@ export default function Login() {
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-purple-100 via-pink-50 to-white px-4 py-8 text-gray-900">
+      <SEOHead title="Entrar" description="Acesse sua conta para continuar seus cursos com a psicóloga Shadia Hasan." noindex />
       <div className="w-full max-w-md">
         {/* Logo */}
         <div className="text-center mb-8">

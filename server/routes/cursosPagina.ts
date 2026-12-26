@@ -7,6 +7,7 @@
 import { Router } from "express";
 import fs from "node:fs";
 import path from "node:path";
+import { acharPorSlug, carregarCursos, paginaCurso, paginaLista } from "../cursosSeo";
 
 const router = Router();
 
@@ -44,11 +45,34 @@ export function comRastreio(html: string, env: NodeJS.ProcessEnv = process.env):
   return html.replace("</body>", () => `${trecho}</body>`);
 }
 
-router.get("/cursos", (_req, res) => {
+/** Script que repassa fbclid e utm para os links de compra (o mesmo da página /cursos). */
+export function scriptDeAtribuicao(html: string): string {
+  return html.match(/<script>\s*\/\* Anuncio[\s\S]*?<\/script>/)?.[0] ?? "";
+}
+
+router.get("/cursos", async (_req, res) => {
   const html = lerModelo();
   if (!html) return res.status(404).type("text/plain").send("Página não encontrada.");
   res.setHeader("Cache-Control", "public, max-age=300");
-  res.type("html").send(comRastreio(html));
+  res.type("html").send(comRastreio(paginaLista(html, await carregarCursos())));
+});
+
+// Uma página por curso. Com ?ref= o link do afiliado (afiliadosLink.ts) responde antes.
+router.get("/cursos/:slug", async (req, res) => {
+  const html = lerModelo();
+  if (!html) return res.status(404).type("text/plain").send("Página não encontrada.");
+  const cursos = await carregarCursos();
+  const achado = acharPorSlug(cursos, String(req.params.slug ?? ""));
+  if (!achado) {
+    res.status(404).setHeader("X-Robots-Tag", "noindex");
+    return res.type("html").send('<!DOCTYPE html><meta charset="utf-8"><title>Curso não encontrado | Shadia Hasan</title><meta name="robots" content="noindex"><p>Curso não encontrado. <a href="/cursos">Ver todos os cursos</a>.</p>');
+  }
+  if (!achado.canonico) {
+    const q = req.originalUrl.includes("?") ? req.originalUrl.slice(req.originalUrl.indexOf("?")) : "";
+    return res.redirect(301, `/cursos/${achado.curso.slug}${q}`);
+  }
+  res.setHeader("Cache-Control", "public, max-age=300");
+  res.type("html").send(comRastreio(paginaCurso(achado.curso, cursos, { scriptAtribuicao: scriptDeAtribuicao(html) })));
 });
 
 export default router;

@@ -15,6 +15,7 @@ import VitrineProgramas from "@/components/programa/VitrineProgramas";
 import HowItWorks from "@/components/HowItWorks";
 import Testimonials from "@/components/Testimonials";
 import FAQSection from "@/components/FAQSection";
+import { FORMACAO_SHADIA, textoCrp } from "../../../shared/credenciais";
 import LeadCapture from "@/components/LeadCapture";
 
 export default function Home() {
@@ -263,9 +264,11 @@ export default function Home() {
                 Psicologia e Desenvolvimento Humano.
                 Transformando vidas através do autoconhecimento.
               </p>
-              <p className="text-sm text-muted-foreground mt-3 font-medium">
-                CRP 12/27052
-              </p>
+              {textoCrp() && (
+                <p className="text-sm text-muted-foreground mt-3 font-medium">{textoCrp()}</p>
+              )}
+              {/* TODO(Michel/Shadia): preencher FORMACAO_SHADIA em shared/credenciais.ts; só aparece com valor. */}
+              {FORMACAO_SHADIA && <p className="text-sm text-muted-foreground mt-1">{FORMACAO_SHADIA}</p>}
             </div>
             <div>
               <h4 className="font-semibold mb-4">Links Rápidos</h4>

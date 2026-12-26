@@ -1221,3 +1221,12 @@ Só tela e comportamento da caixa `/admin/emails`. Regras de envio, remetentes, 
 - **Testes.** `client/src/lib/modelosEmail.test.ts` (variáveis). Fora da suíte, passaram: servidor contra Postgres local (contador na virada do dia, rascunho por autor, validações) e navegador (botão visível e clicável em desktop e celular, Ctrl+Enter, rascunho salvo/reaberto/autosave, modelo com `{{empresa}}`, contador subindo).
 
 **Como reverter:** reverter o commit. As tabelas `emailRascunhos` e `emailModelos` podem ficar sem uso.
+
+
+## SEO e GEO: páginas de curso, dados estruturados e robots (26/12/2026) — branch `seo-geo-dez26`
+
+**Por quê:** auditoria pública de 26/12 (a lista de cursos só existia via JavaScript, sem página por curso, sem Person/Course/FAQ, home ainda falando de VR). **O que mudou, os TODOs que dependem do Michel/Shadia e o checklist reaproveitável estão em `docs/SEO_GEO.md`.**
+
+**Resumo:** `/cursos` e `/cursos/<slug>` renderizados no servidor (`server/cursosSeo.ts`, só leitura de `contentCollections`); `/cursos/<slug>` sem `?ref=` deixou de ser redirecionamento de afiliado (com `?ref=` nada mudou); `robots.txt` com grupos para Googlebot, Bingbot, GPTBot, ClaudeBot e PerplexityBot; sitemap com as páginas de curso; CRP e formação em `shared/credenciais.ts`. Pagamento, login, banco e variáveis de ambiente não foram tocados.
+
+**Como reverter:** reverter o merge do ramo. Nenhuma tabela ou variável foi criada.

@@ -50,7 +50,8 @@ export async function destinoDoLink(
 // Precisa ser montado antes da página estática /cursos, que ignoraria o ?ref=.
 router.get(["/cursos", "/cursos/:curso"], async (req, res, next) => {
   const curso = (req.params as { curso?: string }).curso ?? "";
-  if (!curso && typeof req.query.ref !== "string") return next();
+  // Sem ?ref= não é link de afiliado: /cursos e /cursos/<slug> são páginas públicas (cursosPagina.ts).
+  if (typeof req.query.ref !== "string") return next();
   res.setHeader("Cache-Control", "no-store");
   res.setHeader("X-Robots-Tag", "noindex");
   try {

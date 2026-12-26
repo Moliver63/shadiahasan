@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { organizacaoSchema, siteSchema, cursoSchema, faqSchema, textoLimpo, jsonLdSeguro } from "./jsonld";
+import { organizacaoSchema, pessoaSchema, siteSchema, cursoSchema, faqSchema, textoLimpo, jsonLdSeguro } from "./jsonld";
 import { SITE_URL, urlAbsoluta } from "./site";
 
 describe("site", () => {
@@ -16,6 +16,14 @@ describe("schemas", () => {
     const txt = JSON.stringify([organizacaoSchema(), siteSchema()]);
     expect(txt).toContain("https://shadiahasan.com");
     expect(txt).not.toContain(".club");
+  });
+  it("pessoa: Shadia, psicóloga, ligada à organização; CRP só com valor cadastrado", () => {
+    const p: any = pessoaSchema();
+    expect(p["@type"]).toBe("Person");
+    expect(p.name).toBe("Shadia Hasan");
+    expect(p.worksFor["@id"]).toContain("#organizacao");
+    expect((organizacaoSchema() as any).founder["@id"]).toBe(p["@id"]);
+    expect(p.hasCredential.name).toMatch(/^CRP \d+\/\d+$/);
   });
   it("curso exige nome e descrição, limpa HTML e codifica o slug", () => {
     expect(cursoSchema({ title: "X", slug: "x", description: "" })).toBeNull();
@@ -52,7 +60,8 @@ describe("index.html", () => {
     expect(m).not.toBeNull();
     const grafo = JSON.parse(m![1])["@graph"];
     const { "@context": _a, ...org } = organizacaoSchema() as any;
+    const { "@context": _p, ...pessoa } = pessoaSchema() as any;
     const { "@context": _b, ...site } = siteSchema() as any;
-    expect(grafo).toEqual([org, site]);
+    expect(grafo).toEqual([org, pessoa, site]);
   });
 });

@@ -42,7 +42,7 @@ Não foram tocados: pagamento (Asaas/Stripe), login, banco (nenhum INSERT/UPDATE
 ## TODOs que dependem do Michel e da Shadia
 
 1. ~~Home e demais metadados~~ **Feito em 26/12 (opção A):** título "Shadia Hasan | Psicóloga e cursos de autoconhecimento"; Sobre, Contato, Cursos e FAQ sem realidade virtual.
-2. **Formação da Shadia:** preencher `FORMACAO_SHADIA` em `shared/credenciais.ts` (curso, instituição, ano, como ela quer). Sem o dado, o bloco não aparece.
+2. ~~Formação da Shadia~~ **Entrou em 26/12 (ramo `formacao-dez26`)**, só com o que foi informado; faltas listadas na seção "Formação e criações" abaixo.
 3. ~~CRP~~ `12/27052` confirmado pelo Michel (26/12) para os dados estruturados.
 4. **Depoimentos:** não há nenhum no código novo. Enviar depoimentos reais, com autorização, para entrarem na página de curso (e como `Review` só se forem de fato avaliações verificáveis).
 5. ~~Frase de VR em /cursos~~ removida em 26/12 a pedido do Michel.
@@ -95,3 +95,28 @@ Não foram tocados: pagamento (Asaas/Stripe), login, banco (nenhum INSERT/UPDATE
 - *Zyviah (e-commerce):* `Product` + `Offer` + `AggregateRating` só com avaliações reais; domínio próprio (hoje `onrender.com`); política de troca e CNPJ no rodapé.
 - *Propósito Hub (finanças):* primeiro conferir `robots.txt` (a leitura pública da auditoria foi barrada); `FinancialService`/`Organization` com registro e responsáveis; avisos regulatórios; FAQ de crédito/câmbio/consórcio.
 - *MecProAI (SaaS):* `SoftwareApplication` + `Offer` por plano; páginas por recurso e por caso de uso; docs públicas; `FAQPage`; autoria do fundador (Person).
+
+
+## Formação e criações (26/12/2026, ramo `formacao-dez26`)
+
+Dados enviados pelo Michel (já filtrados). Fonte única: `shared/formacao.ts`; a linha curta da home e das páginas de curso vem de `FORMACAO_SHADIA` em `shared/credenciais.ts`.
+
+| Arquivo | Mudança |
+|---|---|
+| `shared/formacao.ts` (novo) | Graduações (Psicologia/Univali, Naturologia, Educação Física (Desenvolvimento Global Humano), Direito), pós (Psicologia Transpessoal; Neurociências/PUCRS, em andamento, com tema de pesquisa), temas de estudo, quatro criações principais, outras criações e a linha da carreira artística. |
+| `client/src/pages/About.tsx` | Blocos "Formação" e "Criações" (principais em cartões, outras em lista) e, no fim, a linha da carreira artística. |
+| `client/src/pages/Home.tsx` | Uma linha de credencial no topo (psicóloga, CRP, pós) e uma linha com as quatro criações principais. Nada da carreira artística. |
+| `client/src/lib/jsonld.ts`, `client/index.html` | Person: `hasCredential` (CRP, quatro graduações, pós em Psicologia Transpessoal), `alumniOf` (Univali), `knowsAbout` (temas). Neurociências, por estar em andamento, não entra como credencial obtida. |
+| `shared/credenciais.ts` | `FORMACAO_SHADIA` preenchida com a linha curta. |
+| `server/formacao.test.ts` (novo), `jsonld.test.ts`, `cursosSeo.test.ts` | Frases das criações são trechos do texto de venda que já existe (`shared/catalogoSugerido.ts`); sem anos; sem formações complementares nem realidade virtual; JSON-LD estático igual ao gerado. |
+
+**Fora do site por decisão do Michel:** ThetaHealing, Barras de Access, Reiki, terapia floral, aromaterapia, auriculoterapia, ventosaterapia, terapias holísticas, PNL, Confronto, PMRR, Imersão PMR, formação de palestrantes, realidade virtual.
+
+**TODOs (dependem do Michel/Shadia):**
+1. Instituição e ano de Naturologia, Educação Física, Direito e da pós em Psicologia Transpessoal.
+2. Ano de conclusão da Psicologia (Univali) e quando termina Neurociências (PUCRS). Ao concluir: tirar `emAndamento` e a pós passa a entrar como credencial no JSON-LD.
+3. Frase de apresentação do Método Shadia Hasan, da Filosofia V.A.M.O.S., da Mentoria Wake Me Up, de Terapia por Palavras, Profetizando Sobre Sua Vida, Confraria F.L.O.R. e Terapeutiando com Shadia (não há texto no site).
+4. Nome completo "Universidade do Vale do Itajaí" não foi usado: o dado diz "Univali".
+5. Texto antigo da página Sobre ainda fala de "realidade virtual" e "tecnologia imersiva" (biografia e card "Inovação e Tecnologia"); não foi alterado neste ramo.
+
+**Regra de linguagem:** as criações aparecem como metodologias autorais da Shadia, sem promessa de resultado ou cura e sem sugerir reconhecimento pelo Conselho de Psicologia.

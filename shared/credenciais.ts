@@ -10,10 +10,10 @@
 export const CRP_SHADIA: string | null = "12/27052";
 
 /**
- * TODO(Michel/Shadia): formação acadêmica em uma linha, como ela quer que apareça
- * (ex.: curso, instituição e ano). Sem o dado, o bloco "Formação" não é exibido.
+ * Linha curta de formação (home e páginas de curso). Detalhes completos em shared/formacao.ts.
+ * Sem instituição/ano além do que foi informado.
  */
-export const FORMACAO_SHADIA: string | null = null;
+export const FORMACAO_SHADIA: string | null = "Pós-graduação em Psicologia Transpessoal e em Neurociências (em andamento)";
 
 /** "CRP 12/27052" ou null quando não há registro cadastrado. */
 export function textoCrp(crp: string | null = CRP_SHADIA): string | null {

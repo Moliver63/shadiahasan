@@ -23,7 +23,22 @@ describe("schemas", () => {
     expect(p.name).toBe("Shadia Hasan");
     expect(p.worksFor["@id"]).toContain("#organizacao");
     expect((organizacaoSchema() as any).founder["@id"]).toBe(p["@id"]);
-    expect(p.hasCredential.name).toMatch(/^CRP \d+\/\d+$/);
+    const nomes = p.hasCredential.map((c: any) => c.name);
+    expect(nomes[0]).toMatch(/^CRP \d+\/\d+$/);
+    expect(nomes).toEqual([
+      "CRP 12/27052",
+      "Graduação em Psicologia",
+      "Graduação em Naturologia",
+      "Graduação em Educação Física (Desenvolvimento Global Humano)",
+      "Graduação em Direito",
+      "Pós-graduação em Psicologia Transpessoal",
+    ]);
+    // Neurociências está em andamento: não é credencial obtida.
+    expect(JSON.stringify(p)).not.toMatch(/Neuroci[êe]ncias",?\s*"?(credential|Pós)/);
+    expect(nomes.join("|")).not.toContain("Neurociências");
+    expect(p.alumniOf).toEqual([{ "@type": "CollegeOrUniversity", name: "Univali" }]);
+    expect(p.knowsAbout).toContain("neuroplasticidade");
+    expect(JSON.stringify(p)).not.toMatch(/PNL|Reiki|ThetaHealing|realidade virtual/i);
   });
   it("curso exige nome e descrição, limpa HTML e codifica o slug", () => {
     expect(cursoSchema({ title: "X", slug: "x", description: "" })).toBeNull();

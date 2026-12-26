@@ -15,7 +15,8 @@ import VitrineProgramas from "@/components/programa/VitrineProgramas";
 import HowItWorks from "@/components/HowItWorks";
 import Testimonials from "@/components/Testimonials";
 import FAQSection from "@/components/FAQSection";
-import { FORMACAO_SHADIA, textoCrp } from "../../../shared/credenciais";
+import { textoCrp } from "../../../shared/credenciais";
+import { CRIACOES_PRINCIPAIS, POS_RESUMO } from "../../../shared/formacao";
 import LeadCapture from "@/components/LeadCapture";
 
 export default function Home() {
@@ -51,6 +52,15 @@ export default function Home() {
             
             <p className="text-lg sm:text-xl md:text-2xl text-muted-foreground max-w-2xl mx-auto">
               Programas de autoconhecimento com a psicóloga Shadia Hasan. Aulas em vídeo para assistir no seu ritmo, pelo celular ou computador.
+            </p>
+
+            {textoCrp() && (
+              <p className="text-sm sm:text-base text-muted-foreground max-w-2xl mx-auto">
+                Psicóloga, {textoCrp()}, com {POS_RESUMO}.
+              </p>
+            )}
+            <p className="text-sm text-muted-foreground max-w-2xl mx-auto">
+              Criações autorais: {CRIACOES_PRINCIPAIS.map((c) => c.nome).join(", ").replace(/, ([^,]*)$/, " e $1")}.
             </p>
             
             <div className="flex flex-col sm:flex-row gap-4 justify-center">
@@ -267,8 +277,6 @@ export default function Home() {
               {textoCrp() && (
                 <p className="text-sm text-muted-foreground mt-3 font-medium">{textoCrp()}</p>
               )}
-              {/* TODO(Michel/Shadia): preencher FORMACAO_SHADIA em shared/credenciais.ts; só aparece com valor. */}
-              {FORMACAO_SHADIA && <p className="text-sm text-muted-foreground mt-1">{FORMACAO_SHADIA}</p>}
             </div>
             <div>
               <h4 className="font-semibold mb-4">Links Rápidos</h4>

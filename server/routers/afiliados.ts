@@ -126,6 +126,9 @@ export const afiliadosRouter = router({
       return docs.enviarDocumentos(ctx.user.id, input);
     })),
 
+  /** O afiliado leu o aviso de que as regras da comissão mudaram. */
+  regrasVistas: protectedProcedure.mutation(async ({ ctx }) => tratar(() => contas.marcarRegrasVistas(ctx.user.id))),
+
   /** Quem aceitou uma versão antiga dos termos aceita a nova. */
   aceitarTermos: protectedProcedure.mutation(async ({ ctx }) => tratar(() => contas.aceitarTermosNovos(ctx.user.id))),
 
@@ -164,6 +167,17 @@ export const afiliadosRouter = router({
       .input(z.object({ paymentId: z.string().max(64), estornadoCents: z.number().int().min(0).max(10_000_000) }))
       .mutation(({ ctx, input }) => tratar(() => informarEstorno(input.paymentId, input.estornadoCents, ctx.user.id))),
     config: adminProcedure.query(() => tratar(adm.configAdmin)),
+    comissao: adminProcedure.query(() => tratar(adm.comissaoAdmin)),
+    /** Só as quatro regras da comissão; exige a confirmação de quem viu o antes e o depois. */
+    salvarComissao: adminProcedure
+      .input(z.object({
+        percentual: z.number().int(), diasLiberacao: z.number().int(), diaPagamento: z.number().int(), saqueMinimoCents: z.number().int(),
+        confirmo: z.literal(true),
+      }))
+      .mutation(({ ctx, input }) => tratar(() => {
+        const { confirmo, ...regras } = input;
+        return adm.salvarComissao(regras, confirmo, ctx.user.id);
+      })),
     salvarConfig: adminProcedure
       .input(z.object({
         ativo: z.boolean(), percentual: z.number().int(), janelaDias: z.number().int(), diasLiberacao: z.number().int(),

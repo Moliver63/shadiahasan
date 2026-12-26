@@ -254,4 +254,4 @@ Os prefixos (`/api`, `/api/auth`) vêm de `server/_core/index.ts`.
 
 ## Testes
 
-67 arquivos de teste, 556 casos declarados (`it`/`test`). Para o resultado real, rode `pnpm test`.
+68 arquivos de teste, 566 casos declarados (`it`/`test`). Para o resultado real, rode `pnpm test`.

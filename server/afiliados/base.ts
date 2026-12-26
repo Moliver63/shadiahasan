@@ -60,6 +60,8 @@ const TABELAS: SQL[] = [
   )`,
   // Origem do cadastro (utm do anúncio que trouxe a pessoa), para ler custo por cadastro aprovado
   sql`ALTER TABLE "afiliados" ADD COLUMN IF NOT EXISTS "origem" varchar(191)`,
+  // Última mudança de regras que o afiliado já viu no painel (id do siteSettingsHistory). Vazio = ainda não marcada.
+  sql`ALTER TABLE "afiliados" ADD COLUMN IF NOT EXISTS "regrasVistasId" integer`,
   sql`CREATE TABLE IF NOT EXISTS "afiliadoDadosPagamento" (
     "afiliadoId" integer PRIMARY KEY,
     "tipoChave" varchar(12) NOT NULL,
@@ -371,4 +373,24 @@ export async function auditar(
         VALUES (${a.quem}, ${a.acao}, ${a.alvoTipo}, ${a.alvoId ?? null}, ${txt(a.antes)}, ${txt(a.depois)})`,
     ex,
   );
+}
+
+// ─── Histórico das regras de comissão ────────────────────────────────────────
+
+export type MudancaDeRegras = {
+  id: number; em: string; quemId: number | null; quemNome: string | null;
+  antes: ConfigAfiliados | null; depois: ConfigAfiliados;
+};
+
+/** Mudanças gravadas em siteSettingsHistory (mais recente primeiro). Quem mexeu, quando, valor antigo e novo. */
+export async function historicoDeRegras(limite = 100): Promise<MudancaDeRegras[]> {
+  if (!(await garantirSchemaAfiliados())) return [];
+  const rows = await linhas<{ id: number; em: string; quemId: number | null; quemNome: string | null; antes: string | null; depois: string }>(sql`
+    SELECT h."id", h."changedAt"::text AS "em", h."changedBy" AS "quemId", u."name" AS "quemNome", h."oldValue" AS "antes", h."newValue" AS "depois"
+      FROM "siteSettingsHistory" h LEFT JOIN "users" u ON u."id" = h."changedBy"
+     WHERE h."key" = ${CHAVE_CONFIG} ORDER BY h."id" DESC LIMIT ${limite}`);
+  return rows.map((r) => ({
+    id: Number(r.id), em: r.em, quemId: r.quemId, quemNome: r.quemNome,
+    antes: r.antes ? lerConfigGravada(r.antes) : null, depois: lerConfigGravada(r.depois),
+  }));
 }

@@ -11,6 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { toast } from "sonner";
 import type { inferRouterOutputs } from "@trpc/server";
@@ -22,7 +23,7 @@ import { ROTULO_ANALISE, type SituacaoAnalise } from "@shared/afiliadosDocumento
 import { dataBR, Selo } from "@/components/afiliados/marca";
 import { formatarReais, reaisParaCentavos } from "@shared/comercial";
 import { ROTULO_PIX, type SituacaoPix } from "@shared/afiliadosPagamento";
-import { CONFIG_PADRAO, ROTULO_COMISSAO, ROTULO_MATERIAL, type ConfigAfiliados, type StatusComissao, type TipoMaterial } from "@shared/afiliados";
+import { CONFIG_PADRAO, diferencasDeRegras, ROTULO_COMISSAO, ROTULO_MATERIAL, type ConfigAfiliados, type StatusComissao, type TipoMaterial } from "@shared/afiliados";
 
 type Saidas = inferRouterOutputs<AppRouter>["afiliados"]["admin"];
 type Afiliado = Saidas["afiliados"][number];
@@ -66,13 +67,14 @@ export default function AdminAfiliados() {
         </div>
         <Tabs defaultValue="visao">
           <TabsList className="h-auto flex-wrap justify-start">
-            {[["visao", "Visão geral"], ["afiliados", "Afiliados"], ["saques", "Saques"], ["campanha", "Campanha"], ["materiais", "Materiais"], ["regras", "Regras"], ["relatorios", "Relatórios"], ["auditoria", "Auditoria"]].map(([v, r]) => <TabsTrigger key={v} value={v}>{r}</TabsTrigger>)}
+            {[["visao", "Visão geral"], ["afiliados", "Afiliados"], ["saques", "Saques"], ["campanha", "Campanha"], ["materiais", "Materiais"], ["comissao", "Comissão"], ["regras", "Regras"], ["relatorios", "Relatórios"], ["auditoria", "Auditoria"]].map(([v, r]) => <TabsTrigger key={v} value={v}>{r}</TabsTrigger>)}
           </TabsList>
           <TabsContent value="visao" className="mt-4"><Visao /></TabsContent>
           <TabsContent value="afiliados" className="mt-4"><Afiliados /></TabsContent>
           <TabsContent value="saques" className="mt-4"><Saques /></TabsContent>
           <TabsContent value="campanha" className="mt-4"><AdminCampanha /></TabsContent>
           <TabsContent value="materiais" className="mt-4"><Materiais /></TabsContent>
+          <TabsContent value="comissao" className="mt-4"><Comissao /></TabsContent>
           <TabsContent value="regras" className="mt-4"><Regras /></TabsContent>
           <TabsContent value="relatorios" className="mt-4"><Relatorios /></TabsContent>
           <TabsContent value="auditoria" className="mt-4"><Auditoria /></TabsContent>
@@ -345,6 +347,88 @@ function Materiais() {
           ))}
         </Tabela>
       </div>
+    </Estado>
+  );
+}
+
+/** Aba "Comissão": comissão (%), prazo de liberação, dia do pagamento e saque mínimo. Só admin (o servidor também barra). */
+function Comissao() {
+  const q = trpc.afiliados.admin.comissao.useQuery();
+  const aviso = useAviso();
+  const salvar = trpc.afiliados.admin.salvarComissao.useMutation({ ...aviso("Regras da comissão salvas. Os afiliados serão avisados no painel."), onSettled: () => setConfirmar(false) });
+  const [f, setF] = useState({ percentual: 20, diasLiberacao: 15, diaPagamento: 10 });
+  const [minimo, setMinimo] = useState("50,00");
+  const [confirmar, setConfirmar] = useState(false);
+  const d = q.data;
+  useEffect(() => {
+    if (d) { setF({ percentual: d.config.percentual, diasLiberacao: d.config.diasLiberacao, diaPagamento: d.config.diaPagamento }); setMinimo((d.config.saqueMinimoCents / 100).toFixed(2).replace(".", ",")); }
+  }, [d]);
+  const centavos = reaisParaCentavos(minimo);
+  const nova = d && centavos !== null ? { ...d.config, ...f, saqueMinimoCents: centavos } : null;
+  const diferencas = d && nova ? diferencasDeRegras({ ...CONFIG_PADRAO, ...d.config }, { ...CONFIG_PADRAO, ...nova }) : [];
+  const numero = (rotulo: string, k: "percentual" | "diasLiberacao" | "diaPagamento", dica: string) => (
+    <div className="space-y-1.5"><Label htmlFor={`c-${k}`}>{rotulo}</Label><Input id={`c-${k}`} type="number" value={f[k]} onChange={(e) => setF({ ...f, [k]: Number(e.target.value) })} /><p className="text-xs text-muted-foreground">{dica}</p></div>
+  );
+  const agora = new Date().toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", dateStyle: "short", timeStyle: "short" });
+  return (
+    <Estado q={q}>
+      {d && (
+        <div className="max-w-3xl space-y-5">
+          <form className="space-y-4 rounded-lg border p-4" onSubmit={(e) => {
+            e.preventDefault();
+            if (centavos === null) return void toast.error("Saque mínimo inválido.");
+            if (diferencas.length === 0) return void toast.info("Nada mudou: os valores são os mesmos de hoje.");
+            setConfirmar(true);
+          }}>
+            <p className="text-sm text-muted-foreground" data-testid="vigente-desde">
+              {d.vigenteDesde ? <>Valores atuais em vigor desde {dataBR(d.vigenteDesde, true)}.</> : <>Valores atuais: padrão do sistema, sem nenhuma mudança registrada.</>}
+            </p>
+            <div className="grid gap-4 sm:grid-cols-2">
+              {numero("Comissão (%)", "percentual", `Entre ${d.limites.percentual[0]} e ${d.limites.percentual[1]}.`)}
+              {numero("Dias para liberar a comissão", "diasLiberacao", `Entre ${d.limites.diasLiberacao[0]} e ${d.limites.diasLiberacao[1]}. Nunca menos de 7 (prazo de arrependimento).`)}
+              {numero("Dia do pagamento", "diaPagamento", `Entre ${d.limites.diaPagamento[0]} e ${d.limites.diaPagamento[1]}.`)}
+              <div className="space-y-1.5"><Label htmlFor="c-minimo">Valor mínimo para o Pix (R$)</Label><Input id="c-minimo" inputMode="decimal" value={minimo} onChange={(e) => setMinimo(e.target.value)} /></div>
+            </div>
+            <p className="rounded-lg bg-muted p-3 text-sm">
+              A mudança vale para <strong>todos os afiliados, antigos e novos</strong>, mas só para vendas feitas a partir do momento em que você salvar. Comissões de vendas anteriores não mudam: cada uma guarda o percentual e o prazo da hora da venda. Afiliado com percentual próprio (definido na lista de afiliados) continua com o dele.
+            </p>
+            <Button type="submit" disabled={salvar.isPending}>Revisar e salvar</Button>
+          </form>
+
+          <AlertDialog open={confirmar} onOpenChange={setConfirmar}>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>Confirmar mudança nas regras da comissão?</AlertDialogTitle>
+                <AlertDialogDescription asChild>
+                  <div className="space-y-3 text-sm">
+                    <table className="w-full text-left"><thead><tr className="text-muted-foreground"><th className="py-1 font-medium">Regra</th><th className="font-medium">Antes</th><th className="font-medium">Depois</th></tr></thead>
+                      <tbody>{diferencas.map((x) => <tr key={x.regra} className="border-t"><td className="py-1">{x.rotulo}</td><td>{x.antes}</td><td className="font-semibold text-foreground">{x.depois}</td></tr>)}</tbody>
+                    </table>
+                    <p>Vale para vendas feitas a partir de <strong>{agora}</strong> (quando você confirmar). Vendas anteriores não mudam.</p>
+                    <p>Todos os afiliados recebem um aviso no painel.</p>
+                  </div>
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel>Voltar</AlertDialogCancel>
+                <AlertDialogAction disabled={salvar.isPending} onClick={(e) => { e.preventDefault(); if (nova) salvar.mutate({ percentual: nova.percentual, diasLiberacao: nova.diasLiberacao, diaPagamento: nova.diaPagamento, saqueMinimoCents: nova.saqueMinimoCents, confirmo: true }); }}>Confirmar e salvar</AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
+
+          <div>
+            <h2 className="mb-2 text-lg font-semibold">Histórico de mudanças</h2>
+            <Tabela colunas={["Quando", "Quem mudou", "O que mudou"]} vazia={!d.historico.length && "Nenhuma mudança registrada ainda."}>
+              {d.historico.map((h) => (
+                <tr key={h.id}>
+                  <td>{dataBR(h.em, true)}</td><td>{h.quem}</td>
+                  <td>{h.diferencas.map((x) => <div key={x.regra}>{x.rotulo}: {h.inicial ? `${x.depois} (primeiro registro)` : `${x.antes} → ${x.depois}`}</div>)}</td>
+                </tr>
+              ))}
+            </Tabela>
+          </div>
+        </div>
+      )}
     </Estado>
   );
 }

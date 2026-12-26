@@ -9,9 +9,9 @@ import { liberarBrindeAfiliado, temDireitoAoBrinde } from "../cortesias";
 import { BRINDE_AFILIADO } from "../../shared/brindeAfiliado";
 import { sql } from "drizzle-orm";
 import { isValidCpfCnpj, onlyDigits } from "../../shared/br-document";
-import { linkDoPrograma, proximoPagamento, VERSAO_TERMOS_AFILIADOS, type StatusComissao, type TipoMaterial } from "../../shared/afiliados";
+import { diferencasDeRegras, CONFIG_PADRAO, linkDoPrograma, proximoPagamento, VERSAO_TERMOS_AFILIADOS, type ConfigAfiliados, type StatusComissao, type TipoMaterial } from "../../shared/afiliados";
 import { urlCanonica } from "../_core/seo";
-import { AfiliadoError, auditar, cifrar, exigirSchema, hashSeguro, lerConfig, linhas, programaLigado, transacao } from "./base";
+import { AfiliadoError, auditar, cifrar, exigirSchema, hashSeguro, historicoDeRegras, lerConfig, linhas, programaLigado, transacao } from "./base";
 import { programasElegiveis } from "./atribuicao";
 import { situacaoDoAfiliado } from "./documentos";
 import { estadoDoPagamento } from "./pagamento";
@@ -168,6 +168,33 @@ export async function pedirSaque(userId: number) {
   return solicitarSaque(a.id, (await lerConfig()).saqueMinimoCents, userId);
 }
 
+/**
+ * Aviso de mudança nas regras da comissão: o que mudou desde a última vez que o afiliado confirmou que viu.
+ * Quem entrou depois da mudança não recebe aviso (a primeira consulta marca o ponto de partida).
+ */
+async function avisoDeMudancaDeRegras(afiliadoId: number, cfg: ConfigAfiliados) {
+  const historico = await historicoDeRegras(100); // mais recente primeiro
+  const maisNovo = historico[0]?.id ?? 0;
+  const [r] = await linhas<{ vistas: number | null }>(sql`SELECT "regrasVistasId" AS "vistas" FROM "afiliados" WHERE "id" = ${afiliadoId}`);
+  if (r?.vistas === null || r?.vistas === undefined) {
+    await linhas(sql`UPDATE "afiliados" SET "regrasVistasId" = ${maisNovo} WHERE "id" = ${afiliadoId} AND "regrasVistasId" IS NULL`);
+    return null;
+  }
+  const novas = historico.filter((h) => h.id > r.vistas!);
+  if (novas.length === 0) return null;
+  const primeira = novas[novas.length - 1]; // a mais antiga que ele ainda não viu
+  const diferencas = diferencasDeRegras(primeira.antes ?? CONFIG_PADRAO, cfg);
+  if (diferencas.length === 0) return null;
+  return { desde: novas[0].em, diferencas };
+}
+
+/** O afiliado leu o aviso de mudança de regras. */
+export async function marcarRegrasVistas(userId: number): Promise<void> {
+  const a = await exigirAfiliado(userId);
+  const maisNovo = (await historicoDeRegras(1))[0]?.id ?? 0;
+  await linhas(sql`UPDATE "afiliados" SET "regrasVistasId" = ${maisNovo} WHERE "id" = ${a.id}`);
+}
+
 export async function painel(userId: number, dias: number) {
   const a = await afiliadoDoUsuario(userId);
   const cfg = await lerConfig();
@@ -220,6 +247,7 @@ export async function painel(userId: number, dias: number) {
     pagamento: { liberado: pagamento.liberado, documentos: pagamento.situacaoDocumentos, pix: pagamento.situacaoPix, faltas: pagamento.faltas },
     termos: { versaoAtual: VERSAO_TERMOS_AFILIADOS, versaoAceita: termos?.termosVersao ?? VERSAO_TERMOS_AFILIADOS, precisaAceitar: (termos?.termosVersao ?? VERSAO_TERMOS_AFILIADOS) !== VERSAO_TERMOS_AFILIADOS },
     brinde,
+    avisoRegras: await avisoDeMudancaDeRegras(a.id, cfg).catch(() => null),
     programaLigado: cfg.ativo,
     regras: { percentual: cfg.percentual, saqueMinimoCents: cfg.saqueMinimoCents, diasLiberacao: cfg.diasLiberacao, janelaDias: cfg.janelaDias, proximoPagamento: proximoPagamento(cfg.diaPagamento) },
     metricas: {

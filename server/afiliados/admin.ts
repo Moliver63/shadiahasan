@@ -4,7 +4,8 @@
  */
 import { sql } from "drizzle-orm";
 import { paraCsv, ROTULO_BLOQUEIO, ROTULO_COMISSAO, type MotivoBloqueio, type StatusComissao, type TipoMaterial } from "../../shared/afiliados";
-import { AfiliadoError, auditar, decifrar, exigirSchema, lerConfig, linhas, segredoConfigurado, transacao } from "./base";
+import { AfiliadoError, auditar, decifrar, exigirSchema, gravarConfig, historicoDeRegras, lerConfig, linhas, segredoConfigurado, transacao } from "./base";
+import { CONFIG_PADRAO, diferencasDeRegras, LIMITES, type ConfigAfiliados } from "../../shared/afiliados";
 import { iaConfigurada } from "./documentosIA";
 import { estadoDoPagamento } from "./pagamento";
 
@@ -235,4 +236,43 @@ export async function relatorio(tipo: Relatorio, de: string, ate: string, adminI
 export async function configAdmin() {
   const programas = await linhas<{ id: number; title: string }>(sql`SELECT "id", "title" FROM "contentCollections" ORDER BY "id"`);
   return { config: await lerConfig(), segredoConfigurado: segredoConfigurado(), programas };
+}
+
+// ─── Aba "Comissão": regras que mexem no bolso do afiliado ───────────────────
+
+export type EntradaComissao = Pick<ConfigAfiliados, "percentual" | "diasLiberacao" | "diaPagamento" | "saqueMinimoCents">;
+
+/**
+ * Valores atuais, desde quando valem e histórico (quem mudou, quando, antes e depois).
+ * "Vigente desde" é a data da última mudança dessas regras; sem histórico, é o padrão de fábrica.
+ */
+export async function comissaoAdmin() {
+  const config = await lerConfig();
+  const historico = await historicoDeRegras(100);
+  const mudancas = historico
+    .map((h) => ({ ...h, diferencas: diferencasDeRegras(h.antes ?? CONFIG_PADRAO, h.depois) }))
+    .filter((h) => h.diferencas.length > 0);
+  return {
+    config: { percentual: config.percentual, diasLiberacao: config.diasLiberacao, diaPagamento: config.diaPagamento, saqueMinimoCents: config.saqueMinimoCents, janelaDias: config.janelaDias },
+    vigenteDesde: mudancas[0]?.em ?? null,
+    limites: { percentual: LIMITES.percentual, diasLiberacao: LIMITES.diasLiberacao, diaPagamento: LIMITES.diaPagamento, saqueMinimoCents: LIMITES.saqueMinimoCents },
+    historico: mudancas.slice(0, 50).map((h) => ({
+      id: h.id, em: h.em, quem: h.quemNome ?? (h.quemId ? `Usuário ${h.quemId}` : "Sistema"), diferencas: h.diferencas, inicial: !h.antes,
+    })),
+  };
+}
+
+/**
+ * Muda só as quatro regras da comissão, mantendo o resto da configuração como está.
+ * Vale para cobranças criadas daqui para frente (a comissão de cada venda guarda o % e o prazo da hora da cobrança).
+ * Só roda com a confirmação explícita de quem viu o antes e o depois.
+ */
+export async function salvarComissao(entrada: EntradaComissao, confirmou: boolean, adminId: number) {
+  if (!confirmou) throw new AfiliadoError("Confirme a mudança depois de conferir o antes e o depois.", "PRECONDITION_FAILED");
+  const atual = await lerConfig();
+  const nova: ConfigAfiliados = { ...atual, ...entrada };
+  const diferencas = diferencasDeRegras(atual, nova);
+  if (diferencas.length === 0) throw new AfiliadoError("Nada mudou: os valores são os mesmos de hoje.", "BAD_REQUEST");
+  await gravarConfig(nova, adminId);
+  return { diferencas };
 }

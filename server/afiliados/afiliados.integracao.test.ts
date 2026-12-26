@@ -529,4 +529,74 @@ descrever("programa de afiliados (Postgres real)", () => {
     expect((await m.contas.painel(ids.afiliada, 30))!.termos.precisaAceitar).toBe(false);
   });
 
+  describe("aba Comissão: mudança de regras", () => {
+    it("a mudança vale só para vendas novas, para todos os afiliados; a venda anterior não muda", async () => {
+      const antiga = (await comprar(await clicar())).paymentId; // cobrança criada ANTES da mudança
+      await m.admin.salvarComissao({ percentual: 30, diasLiberacao: 20, diaPagamento: 5, saqueMinimoCents: 8000 }, true, ids.admin);
+      await evento(antiga, "PAYMENT_RECEIVED", "RECEIVED");
+      expect(await comissao(antiga)).toMatchObject({ percentual: 20, valorCents: 3940 });
+
+      const nova = (await comprar(await clicar(), { collectionId: ids.p2 })).paymentId; // depois da mudança
+      await evento(nova, "PAYMENT_RECEIVED", "RECEIVED");
+      expect(await comissao(nova)).toMatchObject({ percentual: 30, valorCents: 1710 });
+      const [at] = await exec(S()`SELECT "diasLiberacao" FROM "afiliadoAtribuicoes" WHERE "asaasPaymentId" = ${nova}`);
+      expect(at.diasLiberacao).toBe(20);
+
+      // afiliado que entra depois também usa o valor novo
+      await exec(S()`INSERT INTO users (email, name, "emailVerified") VALUES ('dani@teste.com', 'Dani', 1)`);
+      const [dani] = await exec(S()`SELECT id FROM users WHERE email = 'dani@teste.com'`);
+      const novo = await m.contas.cadastrar({ id: dani.id, email: "dani@teste.com", emailVerified: 1 }, cadastro({ nome: "Dani Nova", documento: "39053344705" }), "10.0.0.9");
+      await m.admin.mudarStatus(Number((await exec(S()`SELECT id FROM afiliados WHERE codigo = ${novo.codigo}`))[0].id), "ativo", null, ids.admin);
+      const { paymentId } = await comprar(await clicar("20.0.0.7", novo.codigo), { userId: ids.outra, userEmail: "caio@teste.com", userName: "Caio", cpfCnpj: "12345678909" });
+      await evento(paymentId, "PAYMENT_RECEIVED", "RECEIVED");
+      expect((await comissao(paymentId)).percentual).toBe(30);
+    });
+
+    it("exige confirmação, não mexe no resto da configuração e recusa valores fora do limite", async () => {
+      await ligar({ aprovacao: "automatica", janelaDias: 45 });
+      await expect(m.admin.salvarComissao({ percentual: 25, diasLiberacao: 15, diaPagamento: 10, saqueMinimoCents: 5000 }, false, ids.admin)).rejects.toThrow(/Confirme/);
+      await expect(m.admin.salvarComissao({ percentual: 0, diasLiberacao: 15, diaPagamento: 10, saqueMinimoCents: 5000 }, true, ids.admin)).rejects.toThrow(/Comissão/);
+      await expect(m.admin.salvarComissao({ percentual: 51, diasLiberacao: 15, diaPagamento: 10, saqueMinimoCents: 5000 }, true, ids.admin)).rejects.toThrow(/Comissão/);
+      await expect(m.admin.salvarComissao({ percentual: 25, diasLiberacao: 3, diaPagamento: 10, saqueMinimoCents: 5000 }, true, ids.admin)).rejects.toThrow(/Prazo de liberação/);
+      await expect(m.admin.salvarComissao({ percentual: 25, diasLiberacao: 15, diaPagamento: 31, saqueMinimoCents: 5000 }, true, ids.admin)).rejects.toThrow(/Dia de pagamento/);
+      await expect(m.admin.salvarComissao({ percentual: 20, diasLiberacao: 15, diaPagamento: 10, saqueMinimoCents: 5000 }, true, ids.admin)).rejects.toThrow(/Nada mudou/);
+
+      await m.admin.salvarComissao({ percentual: 25, diasLiberacao: 15, diaPagamento: 10, saqueMinimoCents: 5000 }, true, ids.admin);
+      const cfg = await m.base.lerConfig();
+      expect(cfg).toMatchObject({ percentual: 25, aprovacao: "automatica", janelaDias: 45, ativo: true, programas: [ids.p1, ids.p2] });
+    });
+
+    it("histórico mostra quem mudou, quando, o antes e o depois, e a data em vigor", async () => {
+      expect((await m.admin.comissaoAdmin()).historico.find((h) => h.diferencas.some((x) => x.regra === "percentual" && x.depois === "35%"))).toBeUndefined();
+      await m.admin.salvarComissao({ percentual: 35, diasLiberacao: 15, diaPagamento: 10, saqueMinimoCents: 5000 }, true, ids.admin);
+      const c = await m.admin.comissaoAdmin();
+      expect(c.config.percentual).toBe(35);
+      expect(c.vigenteDesde).not.toBeNull();
+      expect(c.historico[0]).toMatchObject({ quem: "Admin" });
+      expect(c.historico[0].diferencas).toEqual([expect.objectContaining({ regra: "percentual", antes: "20%", depois: "35%" })]);
+    });
+
+    it("afiliado é avisado no painel, só de mudanças depois da entrada dele, e o aviso some ao confirmar", async () => {
+      expect((await m.contas.painel(ids.afiliada, 30))!.avisoRegras).toBeNull(); // primeira leitura marca o ponto de partida
+      await m.admin.salvarComissao({ percentual: 25, diasLiberacao: 15, diaPagamento: 10, saqueMinimoCents: 5000 }, true, ids.admin);
+      const aviso = (await m.contas.painel(ids.afiliada, 30))!.avisoRegras;
+      expect(aviso?.diferencas).toEqual([expect.objectContaining({ regra: "percentual", antes: "20%", depois: "25%" })]);
+      expect(aviso?.desde).toBeTruthy();
+      await m.contas.marcarRegrasVistas(ids.afiliada);
+      expect((await m.contas.painel(ids.afiliada, 30))!.avisoRegras).toBeNull();
+
+      // duas mudanças seguidas: o aviso junta e compara com o que ele viu por último
+      await m.admin.salvarComissao({ percentual: 30, diasLiberacao: 15, diaPagamento: 10, saqueMinimoCents: 5000 }, true, ids.admin);
+      await m.admin.salvarComissao({ percentual: 30, diasLiberacao: 15, diaPagamento: 10, saqueMinimoCents: 9000 }, true, ids.admin);
+      const junto = (await m.contas.painel(ids.afiliada, 30))!.avisoRegras;
+      expect(junto?.diferencas.map((x) => [x.regra, x.antes.slice(0, 3), x.depois.slice(0, 3)])).toEqual([["percentual", "25%", "30%"], ["saqueMinimoCents", "R$ ", "R$ "]]);
+    });
+
+    it("o saque mínimo novo vale já para os pedidos seguintes", async () => {
+      await saldoDisponivel();
+      await m.admin.salvarComissao({ percentual: 20, diasLiberacao: 15, diaPagamento: 10, saqueMinimoCents: 100000 }, true, ids.admin);
+      await m.contas.salvarPix(ids.afiliada, "cpf", CPF_AFILIADA, "Ana Afiliada");
+      await expect(m.contas.pedirSaque(ids.afiliada)).rejects.toThrow();
+    });
+  });
 });

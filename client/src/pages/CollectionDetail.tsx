@@ -6,6 +6,7 @@
  * (checkout Asaas). Modelo "assinatura": convite para os planos, como antes.
  * Quem já comprou vê "Começar agora". Nada aqui libera acesso.
  */
+import { FORMACAO_SHADIA, textoCrp } from "../../../shared/credenciais";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { Button } from "@/components/ui/button";
@@ -316,7 +317,9 @@ export default function CollectionDetail() {
               <div className="space-y-2">
                 <p className="text-xs font-semibold uppercase tracking-[0.14em] text-primary">Quem conduz</p>
                 <h2 className="font-serif text-2xl font-semibold">Shadia Hasan</h2>
-                <p className="text-sm text-muted-foreground">Psicóloga · CRP 12/27052</p>
+                <p className="text-sm text-muted-foreground">Psicóloga{textoCrp() ? ` · ${textoCrp()}` : ""}</p>
+                {/* TODO(Michel/Shadia): FORMACAO_SHADIA em shared/credenciais.ts; só aparece com valor. */}
+                {FORMACAO_SHADIA && <p className="text-sm text-muted-foreground">{FORMACAO_SHADIA}</p>}
                 <p className="text-sm leading-relaxed text-foreground/85">
                   Psicóloga e mentora de desenvolvimento humano, Shadia acompanha pessoas em atendimentos, mentorias e processos de
                   autoconhecimento. Ao longo desse caminho, percebeu que muitas dificuldades do presente têm raízes em crenças e

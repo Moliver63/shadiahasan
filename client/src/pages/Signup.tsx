@@ -6,6 +6,7 @@ import { Link, useLocation } from "wouter";
 import { trpc } from "@/lib/trpc";
 import SiteLogo from "@/components/SiteLogo";
 import { AutorizacaoEmail } from "@/components/AutorizacaoEmail";
+import { SEOHead } from "@/components/SEOHead";
 
 export default function Signup() {
   const [, setLocation] = useLocation();
@@ -85,6 +86,7 @@ export default function Signup() {
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-purple-100 via-pink-50 to-white py-12">
+      <SEOHead title="Criar conta" description="Crie sua conta para comprar e assistir aos cursos da psicóloga Shadia Hasan." noindex />
       <div className="w-full max-w-md">
         {/* Logo */}
         <div className="text-center mb-8">

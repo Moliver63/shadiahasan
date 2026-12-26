@@ -8,6 +8,7 @@ import { getLoginUrl } from "@/const";
 import PublicHeader from "@/components/PublicHeader";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { getBreadcrumbs } from "@/lib/breadcrumbs";
+import { SEOHead } from "@/components/SEOHead";
 
 export default function Ebooks() {
   const { isAuthenticated } = useAuth();
@@ -23,6 +24,7 @@ export default function Ebooks() {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-blue-50 via-purple-50 to-pink-50">
+      <SEOHead title="E-books de psicologia e autoconhecimento" description="E-books da psicóloga Shadia Hasan para ler no seu ritmo, sobre pensamentos, emoções e escolhas." />
       <PublicHeader
         items={[
           { label: "Programas", href: "/courses" },

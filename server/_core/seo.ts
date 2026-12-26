@@ -25,8 +25,10 @@ export function urlCanonica(env: NodeJS.ProcessEnv = process.env): string {
 /** Páginas públicas fixas. Telas de login/cadastro ficam de fora: não têm valor de busca. */
 export const PAGINAS_FIXAS: ItemSitemap[] = [
   { path: "/", changefreq: "weekly", priority: 1.0 },
+  { path: "/cursos", changefreq: "weekly", priority: 0.9 },
   { path: "/courses", changefreq: "weekly", priority: 0.9 },
   { path: "/pricing", changefreq: "monthly", priority: 0.9 },
+  { path: "/afiliados", changefreq: "monthly", priority: 0.6 },
   { path: "/autoavaliacao", changefreq: "monthly", priority: 0.7 },
   { path: "/about", changefreq: "monthly", priority: 0.8 },
   { path: "/faq", changefreq: "monthly", priority: 0.6 },
@@ -80,6 +82,8 @@ export const CAMINHOS_BLOQUEADOS = [
   "/community",
   "/lesson/",
   "/ebook/",
+  "/presentes/",
+  "/afiliados/painel",
   "/checkout/",
   "/compra/",
   "/login",
@@ -90,13 +94,17 @@ export const CAMINHOS_BLOQUEADOS = [
   "/api/",
 ];
 
+/** Robôs de busca e de IA citados de propósito: liberados nas páginas públicas, com o mesmo bloqueio de áreas logadas. */
+export const ROBOS_LIBERADOS = ["Googlebot", "Bingbot", "GPTBot", "ClaudeBot", "PerplexityBot"];
+
+/**
+ * Um grupo por robô citado. Em robots.txt o robô segue só o grupo mais específico dele,
+ * então cada grupo repete a lista de bloqueios (senão o "User-agent: *" deixaria de valer para ele).
+ */
 export function montarRobots(base: string): string {
-  return (
-    "User-agent: *\n" +
-    "Allow: /\n" +
-    CAMINHOS_BLOQUEADOS.map((c) => `Disallow: ${c}`).join("\n") +
-    `\n\nSitemap: ${base}/sitemap.xml\n`
-  );
+  const regras = "Allow: /\n" + CAMINHOS_BLOQUEADOS.map((c) => `Disallow: ${c}`).join("\n");
+  const grupos = [...ROBOS_LIBERADOS, "*"].map((ua) => `User-agent: ${ua}\n${regras}`);
+  return `${grupos.join("\n\n")}\n\nSitemap: ${base}/sitemap.xml\n`;
 }
 
 const linhasDe = (r: any): any[] => (Array.isArray(r) ? r : r?.rows ?? []);
@@ -104,6 +112,15 @@ const linhasDe = (r: any): any[] => (Array.isArray(r) ? r : r?.rows ?? []);
 /** Cursos publicados e programas ativos. Qualquer falha devolve só o que conseguiu ler. */
 export async function paginasDinamicas(): Promise<ItemSitemap[]> {
   const itens: ItemSitemap[] = [];
+  // Páginas de curso (/cursos/<slug>): saem mesmo sem banco, só sem data de atualização.
+  try {
+    const { carregarCursos } = await import("../cursosSeo");
+    for (const c of await carregarCursos()) {
+      itens.push({ path: `/cursos/${c.slug}`, lastmod: c.atualizadoEm, changefreq: "weekly", priority: 0.9 });
+    }
+  } catch (e) {
+    console.warn("[SEO] páginas de curso fora do sitemap:", e instanceof Error ? e.message : e);
+  }
   try {
     const db = await (await import("../db")).getDb();
     if (!db) return itens;

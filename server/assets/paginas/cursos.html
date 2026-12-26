@@ -222,6 +222,8 @@ footer{padding:28px 0 calc(28px + env(safe-area-inset-bottom,0px));text-align:ce
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.reveal{opacity:1;transform:none}}
 html,body{margin:0}img{max-width:100%}
+.tl-link{color:inherit;text-decoration:none}.tl-link:hover{text-decoration:underline;text-underline-offset:4px}.tl-more{font-size:13.5px;color:var(--amber);text-align:center}
+.faq summary h3{display:inline;font:inherit;letter-spacing:0;line-height:inherit}.cred{color:var(--tx2);font-size:15px;margin:6px 0}
 </style>
 </head>
 <body>
@@ -318,6 +320,7 @@ html,body{margin:0}img{max-width:100%}
       <p class="kicker">Quem conduz</p>
       <h2 style="font-size:clamp(40px,6vw,76px);margin:10px 0 18px">Shadia Hasan</h2>
       <p>Psicóloga. Nos cursos, ela ajuda você a notar os padrões que se repetem, entender de onde eles vêm e começar a escolher de outro jeito.</p>
+      <!--CREDENCIAIS-->
       <div class="vr"><p><b>Realidade virtual no método.</b> A experiência em VR faz parte da jornada.</p></div>
       <div class="care"><b>Com cuidado</b>Os cursos são conteúdo educativo e de desenvolvimento pessoal. Não substituem acompanhamento médico ou psicológico, e os resultados variam de pessoa para pessoa.</div>
     </div>
@@ -327,12 +330,7 @@ html,body{margin:0}img{max-width:100%}
 <section class="s">
   <div class="wrap faq">
     <div class="head"><p class="kicker">Dúvidas frequentes</p><h2>Antes de começar</h2></div>
-    <details><summary>O que eu recebo pelos R$ 19,90?</summary><p>Uma aula completa, a aula de entrada do curso que você escolher. Não é o curso inteiro.</p></details>
-    <details><summary>Por quanto tempo posso assistir?</summary><p>Por <span data-dias>7</span> dias, contados a partir da confirmação do pagamento.</p></details>
-    <details><summary>Preciso ter conta para comprar?</summary><p>Não. Você paga primeiro e a conta é criada quando o pagamento é confirmado. Você recebe o link de acesso.</p></details>
-    <details><summary>Como pago?</summary><p>Por Pix, boleto ou cartão.</p></details>
-    <details><summary>O teste renova sozinho?</summary><p>Não. É um pagamento único, sem renovação.</p></details>
-    <details><summary>E se eu quiser continuar depois?</summary><p>Você pode comprar o curso completo, com pagamento único e sem mensalidade.</p></details>
+    <!--FAQ_CURSOS-->
   </div>
 </section>
 
@@ -387,12 +385,13 @@ document.getElementById('themes').innerHTML = CURSOS.map(function(c){
   var x = PRECOS[c.t];
   return '<article class="tile">'+
     '<div class="pic"><div class="blur" style="background-image:url('+c.img+')"></div><img src="'+c.img+'" alt="Capa do curso '+c.t+'" loading="lazy"></div>'+
-    '<div class="body"><div class="stat"><span class="big" aria-hidden="true">'+c.n+'</span><span class="un">'+c.un+'</span></div><h3>'+c.t+'</h3>'+
+    '<div class="body"><div class="stat"><span class="big" aria-hidden="true">'+c.n+'</span><span class="un">'+c.un+'</span></div><h3><a class="tl-link" href="/cursos/'+slug(c.t)+'">'+c.t+'</a></h3>'+
     '<div class="chips"><span class="chip">'+c.n+' '+c.un+'</span>'+c.chips.map(function(x){return '<span class="chip">'+x+'</span>';}).join('')+'</div>'+
     '<p class="desc">'+c.d+'</p>'+
     '<details class="ex"><summary>O que você vai ver</summary><ul>'+c.l.map(function(x){return '<li>'+x+'</li>';}).join('')+'</ul></details></div>'+
     '<div class="entry">'+(x?bfPreco(x):'')+(x?'<a class="btn btn-fire" href="/collections/'+x.id+'">Comprar curso completo · '+brl(x.p)+'</a>':'')+
       '<a class="btn btn-outline" href="/?comprar='+slug(c.t)+'#experimente-uma-aula">Ou teste uma aula por R$\u00a019,90</a>'+
+      '<a class="tl-more" href="/cursos/'+slug(c.t)+'">Ver detalhes do curso</a>'+
       '<small>Aula de entrada: <b>'+c.e+'</b> ('+c.m+')</small></div>'+
   '</article>';
 }).join('');
@@ -405,7 +404,7 @@ function renderPrecos(){
     var x = PRECOS[c.t]; if(!x) return '';
     var off = x.o && x.o > x.p ? Math.round((1 - x.p/x.o)*100) : null;
     return '<div class="plan'+(c.t==="Jornada Permita-se SER LIVRE"?' hl':'')+'">'+
-      '<h3 style="font-size:26px">'+c.t+'</h3>'+
+      '<h3 style="font-size:26px"><a class="tl-link" href="/cursos/'+slug(c.t)+'">'+c.t+'</a></h3>'+
       '<p class="d">'+c.d+'</p>'+
       bfPreco(x)+
       '<div class="ops"><div class="opt full"><span class="lbl">Curso completo</span>'+
@@ -503,7 +502,7 @@ if ('IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: re
     if (typeof addEventListener === "function") addEventListener("cookie-consent-updated", gravarFbc);
     var entrada = new URLSearchParams(q);
     window.__atribuir = function () {
-      var links = document.querySelectorAll('a[href^="/#"], a[href^="/?"], a[href^="/collections/"]');
+      var links = document.querySelectorAll('a[href^="/#"], a[href^="/?"], a[href^="/collections/"], a[href^="/cursos/"]');
       for (var i = 0; i < links.length; i++) {
         var u = new URL(links[i].getAttribute("href"), location.origin);
         entrada.forEach(function (v, k) { if (!u.searchParams.has(k)) u.searchParams.set(k, v); });

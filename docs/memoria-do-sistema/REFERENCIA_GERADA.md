@@ -145,6 +145,7 @@ Criadas por `CREATE TABLE IF NOT EXISTS` na primeira chamada (fora do `drizzle/s
 | GET | `/apple` | `server/auth/routes.ts` |
 | GET | `/avaliacao/:token` | `server/routes/diarioOnline.ts` |
 | GET | `/certificados/:arquivo` | `server/routes/certificados.ts` |
+| GET | `/cursos/:slug` | `server/routes/cursosPagina.ts` |
 | GET | `/cursos` | `server/routes/cursosPagina.ts` |
 | GET | `/diario` | `server/routes/diarioOnline.ts` |
 | POST | `/enviar-link` | `server/auth/routes.ts` |
@@ -241,4 +242,4 @@ Os prefixos (`/api`, `/api/auth`) vêm de `server/_core/index.ts`.
 
 ## Testes
 
-54 arquivos de teste, 416 casos declarados (`it`/`test`). Para o resultado real, rode `pnpm test`.
+55 arquivos de teste, 432 casos declarados (`it`/`test`). Para o resultado real, rode `pnpm test`.

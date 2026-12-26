@@ -1018,3 +1018,12 @@ Pendente: confirmar um envio aceito pelo Resend em produção; `EMAIL_AVISOS_ADM
 **Aberto:** a foto do avatar vem de `files.manuscdn.com` (CDN externa da Manus). Se sair do ar, o balão perde a imagem; o certo é hospedar no próprio site.
 
 **Como reverter:** reverter o commit.
+
+
+## SEO e GEO: páginas de curso, dados estruturados e robots (26/12/2026) — branch `seo-geo-dez26`
+
+**Por quê:** auditoria pública de 26/12 (a lista de cursos só existia via JavaScript, sem página por curso, sem Person/Course/FAQ, home ainda falando de VR). **O que mudou, os TODOs que dependem do Michel/Shadia e o checklist reaproveitável estão em `docs/SEO_GEO.md`.**
+
+**Resumo:** `/cursos` e `/cursos/<slug>` renderizados no servidor (`server/cursosSeo.ts`, só leitura de `contentCollections`); `/cursos/<slug>` sem `?ref=` deixou de ser redirecionamento de afiliado (com `?ref=` nada mudou); `robots.txt` com grupos para Googlebot, Bingbot, GPTBot, ClaudeBot e PerplexityBot; sitemap com as páginas de curso; CRP e formação em `shared/credenciais.ts`. Pagamento, login, banco e variáveis de ambiente não foram tocados.
+
+**Como reverter:** reverter o merge do ramo. Nenhuma tabela ou variável foi criada.

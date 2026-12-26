@@ -3,8 +3,11 @@
  * quais cursos existem e quais perguntas ele responde. Funções puras, sem React.
  */
 import { INSTAGRAM_URL, LOGO_URL, SITE_NOME, SITE_URL, urlAbsoluta } from "./site";
+import { FORMACAO_SHADIA, textoCrp } from "../../../shared/credenciais";
 
 type Json = Record<string, unknown>;
+
+export const PESSOA_ID = `${SITE_URL}/#shadia`;
 
 export function organizacaoSchema(): Json {
   return {
@@ -14,10 +17,35 @@ export function organizacaoSchema(): Json {
     name: SITE_NOME,
     url: SITE_URL,
     logo: LOGO_URL,
-    description: "Psicologia e desenvolvimento humano: cursos online e experiências imersivas em realidade virtual com Shadia Hasan.",
+    description: "Cursos online de psicologia e autoconhecimento com a psicóloga Shadia Hasan.",
     sameAs: [INSTAGRAM_URL],
-    founder: { "@type": "Person", name: SITE_NOME, jobTitle: "Psicóloga" },
+    founder: { "@id": PESSOA_ID },
   };
+}
+
+/** Shadia como pessoa. CRP e formação só entram quando cadastrados em shared/credenciais.ts. */
+export function pessoaSchema(): Json {
+  const crp = textoCrp();
+  const out: Json = {
+    "@context": "https://schema.org",
+    "@type": "Person",
+    "@id": PESSOA_ID,
+    name: SITE_NOME,
+    jobTitle: "Psicóloga",
+    url: SITE_URL,
+    image: `${SITE_URL}/midia/cursos/topo.jpg`,
+    sameAs: [INSTAGRAM_URL],
+    worksFor: { "@id": `${SITE_URL}/#organizacao` },
+  };
+  if (crp) {
+    out.hasCredential = {
+      "@type": "EducationalOccupationalCredential",
+      credentialCategory: "Registro profissional",
+      name: crp,
+    };
+  }
+  if (FORMACAO_SHADIA) out.description = FORMACAO_SHADIA;
+  return out;
 }
 
 export function siteSchema(): Json {

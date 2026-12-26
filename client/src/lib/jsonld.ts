@@ -3,7 +3,8 @@
  * quais cursos existem e quais perguntas ele responde. Funções puras, sem React.
  */
 import { INSTAGRAM_URL, LOGO_URL, SITE_NOME, SITE_URL, urlAbsoluta } from "./site";
-import { FORMACAO_SHADIA, textoCrp } from "../../../shared/credenciais";
+import { textoCrp } from "../../../shared/credenciais";
+import { GRADUACOES, POS_GRADUACOES, TEMAS_DE_ESTUDO } from "../../../shared/formacao";
 
 type Json = Record<string, unknown>;
 
@@ -37,14 +38,38 @@ export function pessoaSchema(): Json {
     sameAs: [INSTAGRAM_URL],
     worksFor: { "@id": `${SITE_URL}/#organizacao` },
   };
+  const credenciais: Json[] = [];
   if (crp) {
-    out.hasCredential = {
+    credenciais.push({
       "@type": "EducationalOccupationalCredential",
       credentialCategory: "Registro profissional",
       name: crp,
-    };
+    });
   }
-  if (FORMACAO_SHADIA) out.description = FORMACAO_SHADIA;
+  // Graduações e pós concluídas. Pós "em andamento" (Neurociências) não é credencial obtida: fica fora.
+  for (const g of GRADUACOES) {
+    credenciais.push({
+      "@type": "EducationalOccupationalCredential",
+      credentialCategory: "Graduação",
+      name: `Graduação em ${g.nome}`,
+    });
+  }
+  for (const p of POS_GRADUACOES) {
+    if (p.emAndamento) continue;
+    credenciais.push({
+      "@type": "EducationalOccupationalCredential",
+      credentialCategory: "Pós-graduação",
+      name: `Pós-graduação em ${p.nome}`,
+    });
+  }
+  if (credenciais.length) out.hasCredential = credenciais;
+  // alumniOf só com instituição informada e curso concluído (hoje: Univali, Psicologia).
+  const instituicoes = GRADUACOES.filter((g) => g.instituicao).map((g) => ({
+    "@type": "CollegeOrUniversity",
+    name: g.instituicao,
+  }));
+  if (instituicoes.length) out.alumniOf = instituicoes;
+  out.knowsAbout = [...TEMAS_DE_ESTUDO];
   return out;
 }
 

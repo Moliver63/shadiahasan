@@ -95,9 +95,10 @@ describe("/cursos/<slug>", () => {
     expect(acharPorSlug([renomeado], "pensamentos-automaticos")?.canonico).toBe(false);
     expect(acharPorSlug(comPreco, "nao-existe")).toBeNull();
   });
-  it("CRP aparece; formação só quando cadastrada", () => {
+  it("CRP e a linha de formação aparecem, sem instituição ou ano inventados", () => {
     expect(htmlCredenciais()).toContain("CRP 12/27052");
-    expect(htmlCredenciais()).not.toContain("Formação");
+    expect(htmlCredenciais()).toContain("Psicologia Transpessoal e em Neurociências (em andamento)");
+    expect(htmlCredenciais()).not.toMatch(/PUCRS|Univali|20\d\d/);
   });
   it("grafos são JSON serializável", () => {
     expect(() => JSON.stringify([grafoLista(comPreco), grafoCurso(c)])).not.toThrow();

@@ -1230,3 +1230,6 @@ Só tela e comportamento da caixa `/admin/emails`. Regras de envio, remetentes, 
 **Resumo:** `/cursos` e `/cursos/<slug>` renderizados no servidor (`server/cursosSeo.ts`, só leitura de `contentCollections`); `/cursos/<slug>` sem `?ref=` deixou de ser redirecionamento de afiliado (com `?ref=` nada mudou); `robots.txt` com grupos para Googlebot, Bingbot, GPTBot, ClaudeBot e PerplexityBot; sitemap com as páginas de curso; CRP e formação em `shared/credenciais.ts`. Pagamento, login, banco e variáveis de ambiente não foram tocados.
 
 **Como reverter:** reverter o merge do ramo. Nenhuma tabela ou variável foi criada.
+
+### 26/12/2026: formação e criações da Shadia (ramo `formacao-dez26`)
+Página Sobre ganhou "Formação" e "Criações"; home, uma linha de credencial e as quatro criações principais; Person (JSON-LD) com graduações, pós concluída, `alumniOf` e `knowsAbout`. Dados em `shared/formacao.ts` (só o informado; faltas como TODO). Detalhes e TODOs em `docs/SEO_GEO.md`.

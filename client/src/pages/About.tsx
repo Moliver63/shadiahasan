@@ -6,6 +6,17 @@ import { Link } from "wouter";
 import { SEOHead } from "@/components/SEOHead";
 import { getSEOMetaTags } from "@/lib/seo-meta-tags";
 import { useVendaAvulsa } from "@/hooks/useVendaAvulsa";
+import {
+  APRESENTACAO_SHADIA,
+  CARREIRA_ARTISTICA,
+  CRIACOES_OUTRAS,
+  CRIACOES_PRINCIPAIS,
+  GRADUACOES,
+  POS_GRADUACOES,
+  TEMAS_DE_ESTUDO,
+  rotuloGraduacao,
+  rotuloPos,
+} from "../../../shared/formacao";
 
 export default function About() {
   const { vendaAvulsa } = useVendaAvulsa();
@@ -73,6 +84,83 @@ export default function About() {
             <p>
               Acredito que você já tem as respostas dentro de si. Meu papel é criar um espaço seguro e acolhedor onde você possa se descobrir, sem pressão ou julgamento. Vamos juntos?
             </p>
+          </div>
+        </div>
+      </section>
+
+      {/* Formação */}
+      <section className="container py-16" id="formacao">
+        <div className="max-w-4xl mx-auto space-y-8">
+          <h2 className="text-3xl font-bold text-center">Formação</h2>
+          <p className="text-center text-muted-foreground">{APRESENTACAO_SHADIA}</p>
+          <div className="grid md:grid-cols-2 gap-6">
+            <Card>
+              <CardContent className="pt-6 space-y-3">
+                <h3 className="text-xl font-semibold">Graduações</h3>
+                <ul className="space-y-2 text-muted-foreground list-disc pl-5">
+                  {GRADUACOES.map((g) => (
+                    <li key={g.nome}>{rotuloGraduacao(g)}</li>
+                  ))}
+                </ul>
+              </CardContent>
+            </Card>
+            <Card>
+              <CardContent className="pt-6 space-y-3">
+                <h3 className="text-xl font-semibold">Pós-graduações</h3>
+                <ul className="space-y-3 text-muted-foreground list-disc pl-5">
+                  {POS_GRADUACOES.map((p) => (
+                    <li key={p.nome}>
+                      {rotuloPos(p)}
+                      {p.pesquisa && (
+                        <span className="block text-sm mt-1">Tema de pesquisa: {p.pesquisa}</span>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </CardContent>
+            </Card>
+          </div>
+          <div>
+            <h3 className="text-xl font-semibold mb-3">Temas que estuda</h3>
+            <ul className="flex flex-wrap gap-2">
+              {TEMAS_DE_ESTUDO.map((t) => (
+                <li key={t} className="px-3 py-1 rounded-full bg-primary/10 text-sm text-muted-foreground">
+                  {t}
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      {/* Criações */}
+      <section className="bg-muted/30 py-16" id="criacoes">
+        <div className="container">
+          <div className="max-w-4xl mx-auto space-y-8">
+            <h2 className="text-3xl font-bold text-center">Criações</h2>
+            <p className="text-center text-muted-foreground">Metodologias e programas autorais da Shadia Hasan.</p>
+            <div className="grid md:grid-cols-2 gap-6">
+              {CRIACOES_PRINCIPAIS.map((c) => (
+                <Card key={c.nome}>
+                  <CardContent className="pt-6 space-y-2">
+                    <h3 className="text-xl font-semibold">{c.nome}</h3>
+                    {c.frase && <p className="text-muted-foreground">{c.frase}</p>}
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+            <div>
+              <h3 className="text-lg font-semibold mb-3">Outras criações</h3>
+              <ul className="space-y-2 text-muted-foreground list-disc pl-5">
+                {CRIACOES_OUTRAS.map((c) => (
+                  <li key={c.nome}>
+                    <span className="font-medium text-foreground">{c.nome}</span>
+                    {c.frase && <span>: {c.frase}</span>}
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <p className="text-sm text-muted-foreground text-center pt-4 border-t">{CARREIRA_ARTISTICA}</p>
           </div>
         </div>
       </section>

@@ -319,7 +319,7 @@ export default function CollectionDetail() {
                 <p className="text-xs font-semibold uppercase tracking-[0.14em] text-primary">Quem conduz</p>
                 <h2 className="font-serif text-2xl font-semibold">Shadia Hasan</h2>
                 <p className="text-sm text-muted-foreground">Psicóloga{textoCrp() ? ` · ${textoCrp()}` : ""}</p>
-                {/* TODO(Michel/Shadia): FORMACAO_SHADIA em shared/credenciais.ts; só aparece com valor. */}
+                {/* Linha curta de formação: shared/credenciais.ts (detalhes em shared/formacao.ts). */}
                 {FORMACAO_SHADIA && <p className="text-sm text-muted-foreground">{FORMACAO_SHADIA}</p>}
                 <p className="text-sm leading-relaxed text-foreground/85">
                   Psicóloga e mentora de desenvolvimento humano, Shadia acompanha pessoas em atendimentos, mentorias e processos de

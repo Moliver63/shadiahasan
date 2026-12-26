@@ -1,6 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Check, X, Sparkles, CreditCard, QrCode } from "lucide-react";
+import { LINKEDIN_URL } from "@/lib/site";
 import { useState } from "react";
 import { Link } from "wouter";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -409,6 +410,9 @@ export default function Pricing() {
           <div className="mt-4 flex justify-center gap-6">
             <a href="https://instagram.com/shadia_hasan" target="_blank" rel="noopener noreferrer" className="hover:text-purple-600 transition-colors">
               Instagram
+            </a>
+            <a href={LINKEDIN_URL} target="_blank" rel="noopener noreferrer" className="hover:text-purple-600 transition-colors">
+              LinkedIn
             </a>
             <a href="https://wa.me/5547991665536" target="_blank" rel="noopener noreferrer" className="hover:text-purple-600 transition-colors">
               WhatsApp

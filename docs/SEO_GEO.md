@@ -120,3 +120,19 @@ Dados enviados pelo Michel (já filtrados). Fonte única: `shared/formacao.ts`; 
 5. Texto antigo da página Sobre ainda fala de "realidade virtual" e "tecnologia imersiva" (biografia e card "Inovação e Tecnologia"); não foi alterado neste ramo.
 
 **Regra de linguagem:** as criações aparecem como metodologias autorais da Shadia, sem promessa de resultado ou cura e sem sugerir reconhecimento pelo Conselho de Psicologia.
+
+## LinkedIn da Shadia (26/12/2026, ramo `linkedin-dez26`)
+
+URL única em `client/src/lib/site.ts` (`LINKEDIN_URL`), ao lado de `INSTAGRAM_URL`: `https://www.linkedin.com/in/shadia-hasan-886a72458/`.
+
+| Onde entrou | Como |
+|---|---|
+| Home (seção Sobre) | Botão "LinkedIn" ao lado de "Siga no Instagram" |
+| Sobre (rodapé) | Link "LinkedIn" ao lado de "Instagram" |
+| Contato | Cartão "LinkedIn" depois do cartão do Instagram |
+| Preços (rodapé) | Link "LinkedIn" depois de "Instagram" |
+| Páginas de curso (`/cursos/<slug>`, rodapé do servidor) | Link "LinkedIn" depois de "Instagram" |
+| JSON-LD (Person e Organization), em `jsonld.ts` e no `client/index.html` | `sameAs` = Instagram + LinkedIn |
+
+Não entrou: cabeçalho (não tem ícones sociais, nem de Instagram), rodapé da home e `/cursos` (não têm Instagram), e-mails (`server/_core/emailLayout.ts`, fora do escopo). Teste: `jsonld.test.ts` confere o `sameAs` das duas entidades.
+

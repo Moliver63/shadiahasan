@@ -3,7 +3,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Instagram, Mail, MessageCircle } from "lucide-react";
+import { Instagram, Linkedin, Mail, MessageCircle } from "lucide-react";
+import { INSTAGRAM_URL, LINKEDIN_URL } from "@/lib/site";
 import { useState } from "react";
 import PublicHeader from "@/components/PublicHeader";
 import { toast } from "sonner";
@@ -215,13 +216,36 @@ export default function Contact() {
               <CardContent>
                 <p className="text-lg mb-4">@shadia_hasan</p>
                 <Button
-                  onClick={() => window.open("https://www.instagram.com/shadia_hasan", "_blank")}
+                  onClick={() => window.open(INSTAGRAM_URL, "_blank", "noopener")}
                   variant="outline"
                   className="w-full"
                   size="lg"
                 >
                   <Instagram className="h-5 w-5 mr-2" />
                   Seguir no Instagram
+                </Button>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Linkedin className="h-5 w-5 text-primary" />
+                  LinkedIn
+                </CardTitle>
+                <CardDescription>
+                  Perfil profissional da Shadia
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <Button
+                  onClick={() => window.open(LINKEDIN_URL, "_blank", "noopener")}
+                  variant="outline"
+                  className="w-full"
+                  size="lg"
+                >
+                  <Linkedin className="h-5 w-5 mr-2" />
+                  Ver no LinkedIn
                 </Button>
               </CardContent>
             </Card>

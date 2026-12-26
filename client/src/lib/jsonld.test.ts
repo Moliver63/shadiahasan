@@ -40,6 +40,14 @@ describe("schemas", () => {
     expect(p.knowsAbout).toContain("neuroplasticidade");
     expect(JSON.stringify(p)).not.toMatch(/PNL|Reiki|ThetaHealing|realidade virtual/i);
   });
+  it("Person e Organization ligam o Instagram e o LinkedIn oficiais via sameAs", () => {
+    for (const e of [pessoaSchema(), organizacaoSchema()] as any[]) {
+      expect(e.sameAs).toEqual([
+        "https://www.instagram.com/shadia_hasan",
+        "https://www.linkedin.com/in/shadia-hasan-886a72458/",
+      ]);
+    }
+  });
   it("curso exige nome e descrição, limpa HTML e codifica o slug", () => {
     expect(cursoSchema({ title: "X", slug: "x", description: "" })).toBeNull();
     const c: any = cursoSchema({ title: "Curso A", slug: "curso a", description: "<p>Olá   <b>mundo</b></p>", thumbnail: "https://cdn/x.jpg" });

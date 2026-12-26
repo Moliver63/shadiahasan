@@ -9,6 +9,7 @@ import { getSEOMetaTags } from "@/lib/seo-meta-tags";
 
 import PublicHeader from "@/components/PublicHeader";
 import AIChatWidget from "@/components/AIChatWidget";
+import SigaShadia from "@/components/SigaShadia";
 
 import StatsSection from "@/components/StatsSection";
 import TrialOfferSection from "@/components/TrialOfferSection";
@@ -311,6 +312,7 @@ export default function Home() {
               </p>
             </div>
           </div>
+          <SigaShadia className="mt-8" />
           <div className="border-t mt-8 pt-8 text-center text-sm text-muted-foreground">
             <p className="mb-3">© {new Date().getFullYear()} Shadia Hasan. Todos os direitos reservados.</p>
             <div className="flex justify-center gap-4">

@@ -6,6 +6,7 @@ import { sql } from "drizzle-orm";
 import { paraCsv, ROTULO_BLOQUEIO, ROTULO_COMISSAO, type MotivoBloqueio, type StatusComissao, type TipoMaterial } from "../../shared/afiliados";
 import { AfiliadoError, auditar, decifrar, exigirSchema, lerConfig, linhas, segredoConfigurado, transacao } from "./base";
 import { iaConfigurada } from "./documentosIA";
+import { estadoDoPagamento } from "./pagamento";
 
 const VALIDAS = sql`("status" NOT IN ('cancelada', 'estornada'))`;
 
@@ -69,14 +70,18 @@ export async function listarAfiliados() {
   await exigirSchema();
   return linhas<{
     id: number; codigo: string; status: "pendente" | "ativo" | "suspenso" | "bloqueado"; motivoStatus: string | null; nome: string; email: string; whatsapp: string;
-    documentoFinal: string; redes: string | null; origem: string | null; percentualProprio: number | null; documentos: string | null; criadoEm: string; vendas: number; receitaCents: number; saldoCents: number; cliques30d: number;
+    documentoFinal: string; redes: string | null; origem: string | null; percentualProprio: number | null; documentos: string | null; documentosAceitos: boolean; pixSituacao: string; pixTipo: string | null; pixFinal: string | null; criadoEm: string; vendas: number; receitaCents: number; saldoCents: number; cliques30d: number;
   }>(sql`
     SELECT a."id", a."codigo", a."status", a."motivoStatus", a."nome", a."email", a."whatsapp", a."documentoFinal", a."redes", a."origem", a."percentualProprio", a."criadoEm"::text AS "criadoEm",
       (SELECT count(*)::int FROM "afiliadoComissoes" m WHERE m."afiliadoId" = a."id" AND m."status" NOT IN ('cancelada', 'estornada')) AS "vendas",
       (SELECT COALESCE(SUM(m."baseCents"), 0)::int FROM "afiliadoComissoes" m WHERE m."afiliadoId" = a."id" AND m."status" NOT IN ('cancelada', 'estornada')) AS "receitaCents",
       (SELECT COALESCE(SUM(e."valorCents"), 0)::int FROM "afiliadoExtrato" e WHERE e."afiliadoId" = a."id") AS "saldoCents",
       (SELECT count(*)::int FROM "afiliadoCliques" c WHERE c."afiliadoId" = a."id" AND c."criadoEm" > now() - interval '30 days') AS "cliques30d",
-      (SELECT COALESCE(v."decisao", CASE WHEN v."apagadoEm" IS NULL THEN v."situacao" END) FROM "afiliadoVerificacoes" v WHERE v."afiliadoId" = a."id" ORDER BY v."id" DESC LIMIT 1) AS "documentos"
+      (SELECT COALESCE(v."decisao", CASE WHEN v."apagadoEm" IS NULL THEN v."situacao" END) FROM "afiliadoVerificacoes" v WHERE v."afiliadoId" = a."id" ORDER BY v."id" DESC LIMIT 1) AS "documentos",
+      EXISTS (SELECT 1 FROM "afiliadoVerificacoes" v WHERE v."afiliadoId" = a."id" AND v."decisao" = 'aceito') AS "documentosAceitos",
+      (SELECT CASE WHEN p."confereDocumento" = 1 THEN 'confere' WHEN p."titularConfirmadoEm" IS NOT NULL THEN 'confirmado' ELSE 'a_confirmar' END FROM "afiliadoDadosPagamento" p WHERE p."afiliadoId" = a."id") AS "pixSituacao",
+      (SELECT p."tipoChave" FROM "afiliadoDadosPagamento" p WHERE p."afiliadoId" = a."id") AS "pixTipo",
+      (SELECT p."chaveFinal" FROM "afiliadoDadosPagamento" p WHERE p."afiliadoId" = a."id") AS "pixFinal"
     FROM "afiliados" a ORDER BY "receitaCents" DESC, "vendas" DESC, a."id" ASC`);
 }
 
@@ -94,16 +99,12 @@ export async function mudarStatus(afiliadoId: number, status: StatusAfiliado, mo
   await exigirSchema();
   const texto = motivo?.trim().slice(0, 300) || null;
   if (status !== "ativo" && !texto) throw new AfiliadoError("Escreva o motivo.");
-  const { exigirDocumentos } = await lerConfig();
   const aprovado = await transacao(async (tx) => {
     const [a] = await linhas<{ status: string; email: string; nome: string; aprovadoEm: string | null }>(
       sql`SELECT "status", "email", "nome", "aprovadoEm"::text AS "aprovadoEm" FROM "afiliados" WHERE "id" = ${afiliadoId} FOR UPDATE`, tx);
     if (!a) throw new AfiliadoError("Afiliado não encontrado.", "NOT_FOUND");
-    // Primeira aprovação depende dos documentos aceitos pela equipe
-    if (status === "ativo" && !a.aprovadoEm && exigirDocumentos) {
-      const [ok] = await linhas(sql`SELECT 1 AS "x" FROM "afiliadoVerificacoes" WHERE "afiliadoId" = ${afiliadoId} AND "decisao" = 'aceito' LIMIT 1`, tx);
-      if (!ok) throw new AfiliadoError("Antes de aprovar, confira e aceite os documentos deste cadastro.", "PRECONDITION_FAILED");
-    }
+    // A conta pode ser aprovada sem documentos. Eles só são exigidos para PAGAR (afiliados/pagamento.ts).
+    const docs = status === "ativo" ? await estadoDoPagamento(afiliadoId, tx) : null;
     await linhas(sql`UPDATE "afiliados" SET "status" = ${status}, "motivoStatus" = ${texto},
       "aprovadoEm" = CASE WHEN ${status} = 'ativo' THEN COALESCE("aprovadoEm", now()) ELSE "aprovadoEm" END WHERE "id" = ${afiliadoId}`, tx);
     if (status !== "ativo") {
@@ -112,7 +113,7 @@ export async function mudarStatus(afiliadoId: number, status: StatusAfiliado, mo
         WHERE "afiliadoId" = ${afiliadoId} AND "status" = 'solicitado' RETURNING "id"`, tx);
       for (const s of r) await linhas(sql`UPDATE "afiliadoComissoes" SET "saqueId" = NULL WHERE "saqueId" = ${s.id}`, tx);
     }
-    await auditar({ quem: adminId, acao: `afiliado_${status}`, alvoTipo: "afiliado", alvoId: afiliadoId, antes: a.status, depois: texto ?? status }, tx);
+    await auditar({ quem: adminId, acao: `afiliado_${status}`, alvoTipo: "afiliado", alvoId: afiliadoId, antes: a.status, depois: `${texto ?? status}${docs && !docs.documentosOk ? " | documentos pendentes (pagamento retido até a aprovação)" : ""}` }, tx);
     return status === "ativo" && !a.aprovadoEm ? a : null;
   });
   if (aprovado) {
@@ -123,7 +124,7 @@ export async function mudarStatus(afiliadoId: number, status: StatusAfiliado, mo
         departamento: "atendimento", para: aprovado.email, assunto: "Seu cadastro de afiliado foi aprovado",
         html: L.layoutEmail({
           departamento: "atendimento", preheader: "Seus links já estão disponíveis", titulo: "Cadastro aprovado",
-          corpo: L.p(L.saudacao(aprovado.nome)) + L.p("Seu cadastro no programa de afiliados foi aprovado. Os links e materiais estão no seu painel.") + L.botao("Abrir meu painel", `${L.siteUrl()}/afiliados/painel`),
+          corpo: L.p(L.saudacao(aprovado.nome)) + L.p("Seu cadastro no programa de afiliados foi aprovado. Os links e materiais estão no seu painel.") + L.p("Para receber as comissões, é preciso enviar seus documentos (CNH ou RG, CPF e comprovante de endereço) e ter sua chave Pix no seu CPF. Enquanto isso, as comissões continuam acumulando.") + L.botao("Abrir meu painel", `${L.siteUrl()}/afiliados/painel`),
           motivo: "Você recebeu este e-mail porque se cadastrou no programa de afiliados.",
         }),
       });
@@ -146,12 +147,14 @@ export async function listarSaques() {
   await exigirSchema();
   return linhas<{
     id: number; afiliadoId: number; nome: string; codigo: string; statusAfiliado: string; valorCents: number; status: string; pedidoEm: string; pagoEm: string | null;
-    comprovante: string | null; motivo: string | null; tipoChave: string | null; chaveFinal: string | null; titular: string | null; itens: number; saldoCents: number;
+    comprovante: string | null; motivo: string | null; tipoChave: string | null; chaveFinal: string | null; titular: string | null; itens: number; saldoCents: number; documentosAceitos: boolean; pixSituacao: string | null;
   }>(sql`
     SELECT s."id", s."afiliadoId", a."nome", a."codigo", a."status" AS "statusAfiliado", s."valorCents", s."status", s."pedidoEm"::text AS "pedidoEm",
            s."pagoEm"::text AS "pagoEm", s."comprovante", s."motivo", p."tipoChave", p."chaveFinal", p."titular",
            (SELECT count(*)::int FROM "afiliadoComissoes" m WHERE m."saqueId" = s."id") AS "itens",
-           (SELECT COALESCE(SUM(e."valorCents"), 0)::int FROM "afiliadoExtrato" e WHERE e."afiliadoId" = s."afiliadoId") AS "saldoCents"
+           (SELECT COALESCE(SUM(e."valorCents"), 0)::int FROM "afiliadoExtrato" e WHERE e."afiliadoId" = s."afiliadoId") AS "saldoCents",
+           EXISTS (SELECT 1 FROM "afiliadoVerificacoes" v WHERE v."afiliadoId" = s."afiliadoId" AND v."decisao" = 'aceito') AS "documentosAceitos",
+           CASE WHEN p."afiliadoId" IS NULL THEN NULL WHEN p."confereDocumento" = 1 THEN 'confere' WHEN p."titularConfirmadoEm" IS NOT NULL THEN 'confirmado' ELSE 'a_confirmar' END AS "pixSituacao"
       FROM "afiliadoSaques" s JOIN "afiliados" a ON a."id" = s."afiliadoId"
       LEFT JOIN "afiliadoDadosPagamento" p ON p."afiliadoId" = s."afiliadoId"
      ORDER BY (s."status" IN ('solicitado', 'aprovado')) DESC, s."id" DESC LIMIT 100`);

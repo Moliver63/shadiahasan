@@ -124,7 +124,7 @@ export async function mudarStatus(afiliadoId: number, status: StatusAfiliado, mo
         departamento: "atendimento", para: aprovado.email, assunto: "Seu cadastro de afiliado foi aprovado",
         html: L.layoutEmail({
           departamento: "atendimento", preheader: "Seus links já estão disponíveis", titulo: "Cadastro aprovado",
-          corpo: L.p(L.saudacao(aprovado.nome)) + L.p("Seu cadastro no programa de afiliados foi aprovado. Os links e materiais estão no seu painel.") + (aprovado.docsOk ? "" : L.p("Para receber comissão, envie seus documentos pelo painel (CNH ou RG, CPF e comprovante de endereço) e cadastre sua chave Pix no seu próprio CPF. Enquanto isso, as comissões continuam acumulando.")) + L.botao("Abrir meu painel", `${L.siteUrl()}/afiliados/painel`),
+          corpo: L.p(L.saudacao(aprovado.nome)) + L.p("Sua conta está aprovada e seu link já funciona.") + (aprovado.docsOk ? "" : L.p("Para receber suas comissões, envie seus documentos (CNH ou RG, CPF e comprovante de endereço) no painel do afiliado e cadastre uma chave Pix no seu CPF.")) + L.botao("Abrir meu painel", `${L.siteUrl()}/afiliados/painel`),
           motivo: "Você recebeu este e-mail porque se cadastrou no programa de afiliados.",
         }),
       });

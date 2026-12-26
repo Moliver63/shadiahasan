@@ -45,6 +45,10 @@ async function startServer() {
     console.log('[Express] Trust proxy enabled for production');
   }
 
+  // Cabeçalhos básicos de segurança em todas as respostas. Ver segurancaHeaders.ts.
+  const { cabecalhosDeSeguranca } = await import('./segurancaHeaders');
+  app.use(cabecalhosDeSeguranca());
+
   // Stripe webhook: precisa do corpo CRU para validar a assinatura, então
   // tem que ser montado ANTES do express.json() (a rota aplica express.raw sozinha).
   // Domínio técnico do Render → shadiahasan.com (páginas), e desinstala o
@@ -117,7 +121,7 @@ async function startServer() {
   if (process.env.NODE_ENV === "development") {
     await setupVite(app, server);
   } else {
-    serveStatic(app);
+    await serveStatic(app);
   }
 
   const preferredPort = parseInt(process.env.PORT || "3000");

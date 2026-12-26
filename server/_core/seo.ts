@@ -12,8 +12,10 @@
  */
 import type { Request, Response, Router } from "express";
 import express from "express";
-import { sql } from "drizzle-orm";
 import { hostCanonico } from "./canonicalHost";
+import { textoCrp } from "../../shared/credenciais";
+import { APRESENTACAO_SHADIA, CRIACOES_PRINCIPAIS, GRADUACOES, POS_GRADUACOES, rotuloGraduacao, rotuloPos } from "../../shared/formacao";
+import { INSTAGRAM_URL, LINKEDIN_URL } from "../../client/src/lib/site";
 
 export type ItemSitemap = { path: string; lastmod?: Date | string | null; changefreq?: string; priority?: number };
 
@@ -26,7 +28,6 @@ export function urlCanonica(env: NodeJS.ProcessEnv = process.env): string {
 export const PAGINAS_FIXAS: ItemSitemap[] = [
   { path: "/", changefreq: "weekly", priority: 1.0 },
   { path: "/cursos", changefreq: "weekly", priority: 0.9 },
-  { path: "/courses", changefreq: "weekly", priority: 0.9 },
   { path: "/pricing", changefreq: "monthly", priority: 0.9 },
   { path: "/afiliados", changefreq: "monthly", priority: 0.6 },
   { path: "/autoavaliacao", changefreq: "monthly", priority: 0.7 },
@@ -108,12 +109,14 @@ export function montarRobots(base: string): string {
   return `${grupos.join("\n\n")}\n\nSitemap: ${base}/sitemap.xml\n`;
 }
 
-const linhasDe = (r: any): any[] => (Array.isArray(r) ? r : r?.rows ?? []);
-
-/** Cursos publicados e programas ativos. Qualquer falha devolve só o que conseguiu ler. */
+/**
+ * Páginas de curso com conteúdo (/cursos/<slug>). Ficam de fora de propósito: /courses e
+ * /courses/<slug> (telas do app, sem texto próprio para a busca) e /collections/<id> (a tela de
+ * compra do mesmo programa que já tem a página /cursos/<slug>). Só entra rota real, com conteúdo.
+ * Sai mesmo sem banco, só sem data de atualização.
+ */
 export async function paginasDinamicas(): Promise<ItemSitemap[]> {
   const itens: ItemSitemap[] = [];
-  // Páginas de curso (/cursos/<slug>): saem mesmo sem banco, só sem data de atualização.
   try {
     const { carregarCursos } = await import("../cursosSeo");
     for (const c of await carregarCursos()) {
@@ -122,29 +125,57 @@ export async function paginasDinamicas(): Promise<ItemSitemap[]> {
   } catch (e) {
     console.warn("[SEO] páginas de curso fora do sitemap:", e instanceof Error ? e.message : e);
   }
-  try {
-    const db = await (await import("../db")).getDb();
-    if (!db) return itens;
-    try {
-      const cursos = linhasDe(await db.execute(sql`SELECT "slug", "updatedAt" FROM "courses" WHERE "isPublished" = 1 ORDER BY "order", "id"`));
-      for (const c of cursos) {
-        if (c.slug) itens.push({ path: `/courses/${encodeURIComponent(String(c.slug))}`, lastmod: c.updatedAt, changefreq: "weekly", priority: 0.8 });
-      }
-    } catch (e) {
-      console.warn("[SEO] cursos fora do sitemap:", e instanceof Error ? e.message : e);
-    }
-    try {
-      const programas = linhasDe(await db.execute(sql`SELECT "id", "updatedAt" FROM "contentCollections" WHERE "isActive" = 1 ORDER BY "order", "id"`));
-      for (const p of programas) {
-        itens.push({ path: `/collections/${Number(p.id)}`, lastmod: p.updatedAt, changefreq: "weekly", priority: 0.7 });
-      }
-    } catch {
-      // tabela de programas ainda não criada: tudo bem
-    }
-  } catch (e) {
-    console.warn("[SEO] banco indisponível para o sitemap:", e instanceof Error ? e.message : e);
-  }
   return itens;
+}
+
+/**
+ * /llms.txt: resumo para assistentes de IA (formato llmstxt.org: título, resumo em citação e listas de links).
+ * Tudo vem das mesmas fontes do site (formação, credenciais e cursos), sem texto próprio que possa divergir.
+ */
+export function montarLlmsTxt(
+  base: string,
+  cursos: { nome: string; slug: string; resumo: string; priceCents?: number | null }[],
+): string {
+  const crp = textoCrp();
+  const brl = (c: number) => `R$ ${(c / 100).toFixed(2).replace(".", ",")}`;
+  const linhas: string[] = [
+    "# Shadia Hasan",
+    "",
+    `> ${APRESENTACAO_SHADIA}${crp ? ` ${crp}.` : ""} Cursos online de psicologia e autoconhecimento, em vídeo, para assistir no próprio ritmo.`,
+    "",
+    "## Quem é",
+    "",
+    ...(crp ? [`- Registro profissional: ${crp}.`] : []),
+    `- Graduações: ${GRADUACOES.map(rotuloGraduacao).join("; ")}.`,
+    `- Pós-graduações: ${POS_GRADUACOES.map(rotuloPos).join("; ")}.`,
+    `- Criações autorais (metodologias dela, não técnicas regulamentadas): ${CRIACOES_PRINCIPAIS.map((c) => c.nome).join("; ")}.`,
+    "",
+    "## Cursos",
+    "",
+    ...cursos.map(
+      (c) => `- [${c.nome}](${base}/cursos/${c.slug}): ${c.resumo}${c.priceCents ? ` ${brl(c.priceCents)}, pagamento único.` : ""}`,
+    ),
+    "",
+    "## Páginas principais",
+    "",
+    `- [Início](${base}/): cursos e apresentação.`,
+    `- [Todos os cursos](${base}/cursos): lista dos quatro cursos, aula de entrada de R$ 19,90 e perguntas frequentes.`,
+    `- [Sobre](${base}/about): formação completa e criações.`,
+    `- [Perguntas frequentes](${base}/faq)`,
+    `- [Contato](${base}/contact)`,
+    `- [Programa de afiliados](${base}/afiliados)`,
+    "",
+    "## Perfis",
+    "",
+    `- [Instagram](${INSTAGRAM_URL})`,
+    `- [LinkedIn](${LINKEDIN_URL})`,
+    "",
+    "## Observação",
+    "",
+    "- O conteúdo dos cursos é educativo e de desenvolvimento pessoal e não substitui acompanhamento médico ou psicológico.",
+    "",
+  ];
+  return linhas.join("\n");
 }
 
 /** Guarda o resultado por 10 min: o rastreador pode pedir o sitemap várias vezes seguidas. */
@@ -160,6 +191,18 @@ export function rotasSeo(): Router {
 
   r.get("/robots.txt", (_req: Request, res: Response) => {
     res.type("text/plain").set("Cache-Control", "public, max-age=3600").send(montarRobots(urlCanonica()));
+  });
+
+  r.get("/llms.txt", async (_req: Request, res: Response) => {
+    const base = urlCanonica();
+    let cursos: { nome: string; slug: string; resumo: string; priceCents?: number | null }[] = [];
+    try {
+      const { carregarCursos } = await import("../cursosSeo");
+      cursos = (await carregarCursos()).map((c) => ({ nome: c.nome, slug: c.slug, resumo: c.v.resumo, priceCents: c.priceCents }));
+    } catch (e) {
+      console.warn("[SEO] llms.txt sem a lista de cursos:", e instanceof Error ? e.message : e);
+    }
+    res.type("text/plain; charset=utf-8").set("Cache-Control", "public, max-age=3600").send(montarLlmsTxt(base, cursos));
   });
 
   r.get("/sitemap.xml", async (_req: Request, res: Response) => {

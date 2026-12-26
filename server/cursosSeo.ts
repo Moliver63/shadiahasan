@@ -259,6 +259,8 @@ export function grafoCurso(c: Curso): Record<string, unknown> {
       pessoa,
       org,
       cursoSchemaCompleto(c),
+      // As mesmas perguntas que aparecem na página, na seção "Perguntas frequentes"
+      (({ "@context": _c, ...f }: any) => f)(faqSchema(FAQ_CURSOS.map((i) => ({ q: i.q, a: i.aTexto })))),
       breadcrumb([{ nome: "Início", url: `${SITE_URL}/` }, { nome: "Cursos", url: `${SITE_URL}/cursos` }, { nome: c.nome, url: urlCurso(c) }]),
     ],
   };
@@ -393,6 +395,7 @@ export function paginaCurso(c: Curso, todos: Curso[], extras: { scriptAtribuicao
   <section class="b"><h2>Sobre o curso</h2>${sobre}</section>
   ${c.paraQuem.length ? `<section class="b"><h2>Para quem é</h2>${htmlLista(c.paraQuem)}</section>` : ""}
   <section class="b"><h2>O que você vai ver</h2>${conteudo}<p>Aula de entrada: ${escapar(c.v.entrada)}.</p></section>
+  <section class="b"><h2>Perguntas frequentes</h2>${FAQ_CURSOS.map((i) => `<h3>${escapar(i.q)}</h3><p>${i.aHtml}</p>`).join("")}</section>
   <section class="b"><h2>Quem conduz</h2><p><b>Shadia Hasan</b>, psicóloga.</p>
       ${cred}
       <p><a href="/about">Conheça a Shadia</a></p></section>

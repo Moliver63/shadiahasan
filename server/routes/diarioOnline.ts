@@ -46,6 +46,10 @@ function pagina(modo: "amostra" | "aluno" | "avaliacao", userId?: number, token?
     .replace('"__MODO__"', JSON.stringify(modo))
     .replace('"__USUARIO__"', JSON.stringify(String(userId ?? "")))
     .replace('"__TOKEN__"', JSON.stringify(String(token ?? "")))
+    // Só a amostra pública (/diario) é indexável; as telas do aluno e da avaliação são pessoais
+    .replace("__META_EXTRA__", modo === "amostra"
+      ? '<link rel="canonical" href="https://shadiahasan.com/diario">'
+      : '<meta name="robots" content="noindex, nofollow">')
     .replace("__VOLTAR_URL__", voltar.url)
     .replace("__VOLTAR_TXT__", voltar.txt);
 }

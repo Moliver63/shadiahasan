@@ -46,7 +46,8 @@ export function pessoaSchema(): Json {
       name: crp,
     });
   }
-  // Graduações e pós concluídas. Pós "em andamento" (Neurociências) não é credencial obtida: fica fora.
+  // Graduações e pós. A pós em andamento (Neurociências, PUCRS) entra marcada como "em andamento", a pedido da Shadia,
+  // sem ano de conclusão: o schema.org não tem campo de status, então o texto do nome e da descrição diz a situação.
   for (const g of GRADUACOES) {
     credenciais.push({
       "@type": "EducationalOccupationalCredential",
@@ -55,19 +56,17 @@ export function pessoaSchema(): Json {
     });
   }
   for (const p of POS_GRADUACOES) {
-    if (p.emAndamento) continue;
     credenciais.push({
       "@type": "EducationalOccupationalCredential",
       credentialCategory: "Pós-graduação",
-      name: `Pós-graduação em ${p.nome}`,
+      name: `Pós-graduação em ${p.nome}${p.emAndamento ? " (em andamento)" : ""}`,
+      ...(p.emAndamento ? { description: `Em andamento${p.instituicao ? `, ${p.instituicao}` : ""}.` } : {}),
     });
   }
   if (credenciais.length) out.hasCredential = credenciais;
-  // alumniOf só com instituição informada e curso concluído (hoje: Univali, Psicologia).
-  const instituicoes = GRADUACOES.filter((g) => g.instituicao).map((g) => ({
-    "@type": "CollegeOrUniversity",
-    name: g.instituicao,
-  }));
+  // alumniOf só com instituição informada: Univali (graduação) e PUCRS (pós em andamento, a pedido da Shadia).
+  const nomes = [...GRADUACOES, ...POS_GRADUACOES].map((x) => x.instituicao).filter((n): n is string => !!n);
+  const instituicoes = Array.from(new Set(nomes)).map((name) => ({ "@type": "CollegeOrUniversity", name }));
   if (instituicoes.length) out.alumniOf = instituicoes;
   out.knowsAbout = [...TEMAS_DE_ESTUDO];
   return out;

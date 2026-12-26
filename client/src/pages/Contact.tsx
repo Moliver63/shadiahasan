@@ -167,7 +167,7 @@ export default function Contact() {
                 </CardDescription>
               </CardHeader>
               <CardContent>
-                <p className="mb-4 break-all text-xl font-semibold sm:text-2xl">+55 47 99142-6662</p>
+                <p className="mb-4 break-all text-xl font-semibold sm:text-2xl">+55 47 99166-5536</p>
                 <Button
                   onClick={() => { trackWhatsApp("contato"); window.open("https://wa.me/5547991665536", "_blank"); }}
                   className="w-full"

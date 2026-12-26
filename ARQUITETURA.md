@@ -170,7 +170,7 @@ shadia-vr-platform/
 | `ProtectedRoute.tsx` | Protege rotas que requerem autenticação |
 | `Breadcrumbs.tsx` | Navegação hierárquica com schema.org (SEO) |
 | `OptimizedImage.tsx` | Lazy loading + WebP/AVIF + fallback JPEG |
-| `WhatsAppButton.tsx` | Botão flutuante para contato (+55 47 99142-6662) |
+| `WhatsAppButton.tsx` | Botão flutuante para contato (+55 47 99166-5536) |
 | `ui/*` | Componentes shadcn/ui (Button, Card, Input, etc.) |
 
 ---

@@ -1237,3 +1237,6 @@ Página Sobre ganhou "Formação" e "Criações"; home, uma linha de credencial 
 ### 26/12/2026: LinkedIn da Shadia (ramo `linkedin-dez26`)
 `LINKEDIN_URL` em `client/src/lib/site.ts`; link/botão na home, Sobre, Contato, Preços e páginas de curso; `sameAs` da Person e da Organization com Instagram + LinkedIn. Detalhes em `docs/SEO_GEO.md`.
 
+### 26/12/2026: cartão "Siga a Shadia" (ramo `redes-home-dez26`)
+Componente `SigaShadia` + `lib/redes.ts` (Instagram e LinkedIn, endereços de `site.ts`) no rodapé da home. Detalhes em `docs/SEO_GEO.md`.
+

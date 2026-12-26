@@ -136,3 +136,17 @@ URL única em `client/src/lib/site.ts` (`LINKEDIN_URL`), ao lado de `INSTAGRAM_U
 
 Não entrou: cabeçalho (não tem ícones sociais, nem de Instagram), rodapé da home e `/cursos` (não têm Instagram), e-mails (`server/_core/emailLayout.ts`, fora do escopo). Teste: `jsonld.test.ts` confere o `sameAs` das duas entidades.
 
+## Cartão "Siga a Shadia" no rodapé da home (26/12/2026, ramo `redes-home-dez26`)
+
+| Arquivo | Mudança |
+|---|---|
+| `client/src/lib/redes.ts` (novo) | Lista das redes do cartão (`REDES_SOCIAIS`): nome, endereço e rótulo de acessibilidade ("Instagram da Shadia Hasan"). Os endereços vêm só de `lib/site.ts`. |
+| `client/src/components/SigaShadia.tsx` (novo) | Cartão reaproveitável: título, uma linha de apoio e um link por rede (ícone 20px + nome, altura mínima de 48px, `aria-label`, nova aba com `rel="noopener noreferrer"`, foco visível). Lado a lado no computador, um embaixo do outro no celular. |
+| `client/src/pages/Home.tsx` | O cartão entra no rodapé, entre as três colunas e a linha de direitos. Só na home por enquanto. |
+| `client/src/lib/redes.test.ts` (novo) | Endereços iguais aos de `site.ts`, todos em https, rótulo = "<rede> da Shadia Hasan", sem rede repetida. |
+
+**Para usar em outra página:** `import SigaShadia from "@/components/SigaShadia"` e `<SigaShadia className="mt-8" />` dentro do rodapé.
+**Nova rede:** criar a constante em `site.ts`, acrescentar em `redes.ts` e o ícone em `SigaShadia.tsx`. Hoje só existem Instagram e LinkedIn.
+
+Pendência fora do escopo: a coluna "Sobre" do rodapé da home ainda diz "experiência educacional em VR".
+

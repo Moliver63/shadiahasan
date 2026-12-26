@@ -44,3 +44,51 @@ test("página /cursos: IDs de rastreio fora do formato não entram no HTML", asy
   const saida = comRastreio("<body></body>", env);
   assert.ok(saida.includes("/rastreio-cursos.js") && !saida.includes("x()"));
 });
+
+test("página /cursos: a aula é comprada na própria página, com o link antigo de reserva", () => {
+  assert.ok(html.includes('id="compra"'));
+  assert.ok(html.includes("trial.guestCheckout"));
+  assert.ok(html.includes("params.get('curso')"));
+  assert.ok(html.includes("return seguir();"));
+  // o script da compra precisa vir depois de CURSOS
+  assert.ok(html.indexOf("var CURSOS") < html.indexOf("function compraNaPagina"));
+});
+
+test("página /cursos: vídeo sem download antes do toque, garantia só do curso completo, sem Black Friday", () => {
+  assert.ok(html.includes('preload="none"') && html.includes("shadia-convite-720.mp4"));
+  assert.ok(html.includes("7 dias para desistir do curso completo"));
+  assert.ok(!/black friday/i.test(html));
+});
+
+test("página /cursos: vídeo da neuroplasticidade sem download antes do toque, antes do curso completo", () => {
+  const tag = html.match(/<video id="videoNeuro"[^>]*>/)?.[0] ?? "";
+  assert.ok(tag.includes('preload="none"') && !tag.includes("autoplay") && tag.includes("playsinline"), tag);
+  for (const ref of ["/midia/shadia-neuroplasticidade-540.mp4", "/midia/shadia-neuroplasticidade-capa.jpg"]) {
+    assert.ok(tag.includes(ref), ref);
+    assert.ok(fs.existsSync(path.resolve("client/public" + ref)), `falta ${ref}`);
+  }
+  assert.ok(html.indexOf('id="entender"') < html.indexOf('id="planos"'));
+  assert.ok(html.includes("neuroplasticidade_shadia"));
+});
+
+test("página /cursos: pergunta de desistência é opcional, anônima e tem as seis opções", () => {
+  for (const m of ["caro", "conhecer_antes", "cpf", "dificuldade", "depois", "outro"]) assert.ok(html.includes(`data-motivo="${m}"`), m);
+  assert.ok(html.includes("Fechar sem responder"));
+});
+
+test("desistência: campo aberto perde e-mail, CPF e telefone", async () => {
+  const { limparTexto } = await import("./routers/desistencia");
+  const s = limparTexto("caro, fale com a@b.com, 529.982.247-25 ou (47) 99999-8888");
+  assert.ok(!/@|\d{3}/.test(s), s);
+});
+
+test("pagamento: InitiateCheckout na abertura, AddPaymentInfo no envio e ?comprar= abre o pagamento", () => {
+  const rastreio = fs.readFileSync(path.resolve("client/public/rastreio-cursos.js"), "utf8");
+  assert.match(rastreio, /abrir_pagamento"\) return iniciarCompra/);
+  assert.match(rastreio, /fbq\("track", "InitiateCheckout"/);
+  assert.match(rastreio, /fbq\("track", "AddPaymentInfo"/);
+  assert.ok(!/fbq\('track','InitiateCheckout'/.test(html), "o envio do formulário não pode repetir o InitiateCheckout");
+  assert.match(html, /medir\('dados_pagamento'/);
+  assert.match(html, /params\.get\('comprar'\)/);
+  assert.match(html, /só gera o pagamento com o CPF/);
+});

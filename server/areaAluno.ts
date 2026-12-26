@@ -13,6 +13,7 @@ import { and, asc, desc, eq, inArray } from "drizzle-orm";
 import * as db from "./db";
 import { listarDoAluno } from "./certificados";
 import { consertarAcentos } from "../shared/acentos";
+import { cortesiasDoAluno } from "./cortesias";
 import {
   courses, enrollments, lessons, paymentHistory, subscriptionPlans, subscriptions, trialPasses,
 } from "../drizzle/schema";
@@ -27,6 +28,8 @@ export type LinhaAula = { id: number; courseId: number; title: string; order: nu
 export type LinhaTeste = {
   lessonId: number; courseId: number; status: string; invoiceUrl: string | null; dueDate: string | null;
   paidAt: Date | null; expiresAt: Date | null; createdAt: Date;
+  /** Aula ganhada de presente (server/cortesias.ts): sem cobrança e sem prazo. */
+  presente?: boolean;
 };
 export type LinhaPagamento = {
   id: number; amount: number; status: string; providerStatus: string | null; paymentUrl: string | null;
@@ -60,10 +63,11 @@ export type AreaAluno = {
   testes: Array<{
     aulaId: number; aulaTitulo: string; cursoId: number; cursoTitulo: string; cursoSlug: string | null;
     status: StatusTeste; expiraEm: Date | null; linkPagamento: string | null;
+    presente: boolean;
   }>;
   cursos: Array<{
     id: number; titulo: string; slug: string; thumbnail: string | null;
-    origem: "matricula" | "teste";
+    origem: "matricula" | "teste" | "presente";
     totalAulas: number; concluidas: number; progresso: number;
     proximaAulaId: number | null; proximaAulaTitulo: string | null;
     ultimoAcesso: Date | null; certificadoId: number | null;
@@ -101,7 +105,8 @@ export function statusDaCompra(p: Pick<LinhaPagamento, "status" | "providerStatu
   return atrasado ? "vencido" : "aguardando";
 }
 
-export function statusDoTeste(t: Pick<LinhaTeste, "status" | "expiresAt" | "dueDate">, agora: Date, hoje: string): StatusTeste {
+export function statusDoTeste(t: Pick<LinhaTeste, "status" | "expiresAt" | "dueDate" | "presente">, agora: Date, hoje: string): StatusTeste {
+  if (t.presente) return "ativo";
   if (t.status === "active") return t.expiresAt && t.expiresAt > agora ? "ativo" : "expirado";
   if (t.status === "pending") return t.dueDate && t.dueDate < hoje ? "vencido" : "aguardando";
   if (t.status === "expired") return "expirado";
@@ -153,7 +158,9 @@ export function montarAreaAluno(d: DadosAreaAluno, agora = new Date()): AreaAlun
   // Testes de 1 aula: o mais recente por aula
   const vistos = new Set<number>();
   const testes: AreaAluno["testes"] = [];
-  for (const t of [...d.testes].sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())) {
+  // Presente primeiro: se a mesma aula também tiver um teste pago, vale o acesso sem prazo
+  const ordenados = [...d.testes].sort((a, b) => Number(!!b.presente) - Number(!!a.presente) || b.createdAt.getTime() - a.createdAt.getTime());
+  for (const t of ordenados) {
     if (vistos.has(t.lessonId)) continue;
     vistos.add(t.lessonId);
     const status = statusDoTeste(t, agora, hoje);
@@ -166,20 +173,21 @@ export function montarAreaAluno(d: DadosAreaAluno, agora = new Date()): AreaAlun
       cursoTitulo: curso?.title || "Curso",
       cursoSlug: curso?.slug ?? null,
       status,
-      expiraEm: t.expiresAt,
+      expiraEm: t.presente ? null : t.expiresAt,
       linkPagamento: status === "aguardando" ? t.invoiceUrl : null,
+      presente: !!t.presente,
     });
   }
 
   // Cursos: matrículas + cursos de testes ativos
   const cursos: AreaAluno["cursos"] = [];
-  const montarCurso = (courseId: number, origem: "matricula" | "teste", m?: LinhaMatricula) => {
+  const montarCurso = (courseId: number, origem: "matricula" | "teste" | "presente", m?: LinhaMatricula) => {
     const c = cursoPorId.get(courseId);
     if (!c) return;
     const aulas = aulasDoCurso.get(courseId) ?? [];
     const feitas = lerConcluidas(m?.completedLessons);
     const concluidas = aulas.filter((a) => feitas.has(a.id)).length;
-    const teste = origem === "teste" ? testes.find((t) => t.cursoId === courseId && t.status === "ativo") : undefined;
+    const teste = origem !== "matricula" ? testes.find((t) => t.cursoId === courseId && t.status === "ativo") : undefined;
     const proxima = teste ? aulaPorId.get(teste.aulaId) : aulas.find((a) => !feitas.has(a.id)) ?? aulas[0];
     const progresso = aulas.length ? Math.round((concluidas / aulas.length) * 100) : (m?.progress ?? 0);
     cursos.push({
@@ -197,7 +205,7 @@ export function montarAreaAluno(d: DadosAreaAluno, agora = new Date()): AreaAlun
     montarCurso(m.courseId, "matricula", m);
   }
   for (const t of testes) {
-    if (t.status === "ativo" && !matriculados.has(t.cursoId) && !cursos.some((c) => c.id === t.cursoId)) montarCurso(t.cursoId, "teste");
+    if (t.status === "ativo" && !matriculados.has(t.cursoId) && !cursos.some((c) => c.id === t.cursoId)) montarCurso(t.cursoId, t.presente ? "presente" : "teste");
   }
   cursos.sort((a, b) => (b.ultimoAcesso?.getTime() ?? 0) - (a.ultimoAcesso?.getTime() ?? 0));
 
@@ -236,7 +244,7 @@ export async function carregarAreaAluno(userId: number): Promise<AreaAluno> {
     try { return await p; } catch (e) { console.warn("[areaAluno]", e instanceof Error ? e.message : e); return padrao; }
   };
 
-  const [assinaturas, planos, matriculas, testes, pagamentos, certificadosRows] = await Promise.all([
+  const [assinaturas, planos, matriculas, testesPagos, pagamentos, certificadosRows] = await Promise.all([
     seguro(d.select({ plan: subscriptions.plan, status: subscriptions.status, startDate: subscriptions.startDate, endDate: subscriptions.endDate, notes: subscriptions.notes })
       .from(subscriptions).where(eq(subscriptions.userId, userId)), [] as LinhaAssinatura[]),
     seguro(d.select({ slug: subscriptionPlans.slug, name: subscriptionPlans.name, maxCourses: subscriptionPlans.maxCourses }).from(subscriptionPlans), [] as LinhaPlano[]),
@@ -250,6 +258,12 @@ export async function carregarAreaAluno(userId: number): Promise<AreaAluno> {
       id: c.id, tipo: c.tipo, courseId: c.courseId, numero: c.numero, titulo: c.titulo, subtitulo: c.subtitulo, emitidoEm: c.emitidoEm,
     }))), [] as LinhaCertificado[]),
   ]);
+
+  const presentes = await cortesiasDoAluno(userId);
+  const testes: LinhaTeste[] = [
+    ...testesPagos,
+    ...presentes.map((p): LinhaTeste => ({ lessonId: p.lessonId, courseId: p.courseId, status: "active", invoiceUrl: null, dueDate: null, paidAt: null, expiresAt: null, createdAt: p.criadoEm, presente: true })),
+  ];
 
   const idsCursos = Array.from(new Set([...matriculas.map((m) => m.courseId), ...testes.map((t) => t.courseId), ...certificadosRows.map((c) => c.courseId).filter((id): id is number => id != null)]));
   const [cursosRows, aulasPublicadas, aulasDosTestes] = idsCursos.length

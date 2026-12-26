@@ -68,7 +68,7 @@ export function iniciarTikTokPixel(id: string): void {
 }
 
 /** Evento padrão do TikTok com `event_id` (deduplicação com a Events API). */
-export function tiktokTrack(evento: "ViewContent" | "InitiateCheckout", params: Record<string, unknown>, eventId?: string): void {
+export function tiktokTrack(evento: "ViewContent" | "InitiateCheckout" | "AddPaymentInfo", params: Record<string, unknown>, eventId?: string): void {
   if (typeof window === "undefined" || !window.ttq) return;
   window.ttq.track(evento, params, eventId ? { event_id: eventId } : undefined);
 }

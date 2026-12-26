@@ -47,6 +47,7 @@
 | `PORT` | `server/_core/index.ts` | sim |
 | `RESEND_API_KEY` | `server/_core/email.ts`, `server/routers/caixaEmail.ts` | sim |
 | `RESEND_WEBHOOK_SECRET` | `server/routers/caixaEmail.ts`, `server/routes/resend-webhook.ts` | **não** |
+| `RESUMO_DIARIO_DESLIGADO` | `server/relatorioVendas.ts` | **não** |
 | `SITE_URL` | `server/_core/emailLayout.ts` | sim |
 | `STRIPE_PRICE_BASICO` | `shared/stripe-config.ts` | sim |
 | `STRIPE_PRICE_PREMIUM` | `shared/stripe-config.ts` | sim |
@@ -69,7 +70,7 @@
 | `VITE_META_PIXEL_ID` | `client/src/components/Analytics.tsx`, `client/src/components/analytics/PainelMarketing.tsx` e mais 1 | **não** |
 | `VITE_TIKTOK_PIXEL_ID` | `client/src/lib/tiktokPixel.ts` | **não** |
 
-61 variáveis; 24 sem entrada no `.env.example`. Variáveis do Render que não estão no código (ou o contrário) aparecem aqui como diferença a investigar.
+62 variáveis; 25 sem entrada no `.env.example`. Variáveis do Render que não estão no código (ou o contrário) aparecem aqui como diferença a investigar.
 
 ## Tabelas criadas em tempo de execução
 
@@ -77,8 +78,10 @@ Criadas por `CREATE TABLE IF NOT EXISTS` na primeira chamada (fora do `drizzle/s
 
 | Tabela | Criada em |
 |---|---|
+| `acessosCortesia` | `server/cortesias.ts` |
 | `afiliadoAtribuicoes` | `server/afiliados/base.ts` |
 | `afiliadoAuditoria` | `server/afiliados/base.ts` |
+| `afiliadoCampanhaEscolhas` | `server/afiliados/base.ts` |
 | `afiliadoCliques` | `server/afiliados/base.ts` |
 | `afiliadoComissoes` | `server/afiliados/base.ts` |
 | `afiliadoDadosPagamento` | `server/afiliados/base.ts` |
@@ -100,17 +103,21 @@ Criadas por `CREATE TABLE IF NOT EXISTS` na primeira chamada (fora do `drizzle/s
 | `contentCollections` | `server/routers/collections.ts` |
 | `courseGroupLessons` | `server/routers/groups.ts` |
 | `courseGroups` | `server/routers/groups.ts` |
+| `desistenciasCompra` | `server/relatorioVendas.ts` |
 | `diarioCartas` | `server/programaVenda.ts` |
 | `diarioRespostas` | `server/programaVenda.ts` |
 | `emailAvisosEnviados` | `server/emailAvisos.ts` |
 | `emailCaixas` | `server/caixaEmail.ts` |
 | `emailEnviados` | `server/caixaEmail.ts` |
+| `emailModelos` | `server/caixaEmailExtras.ts` |
+| `emailRascunhos` | `server/caixaEmailExtras.ts` |
 | `emailRecebidos` | `server/caixaEmail.ts` |
 | `leads` | `server/routers.ts` |
 | `linksDeAcesso` | `server/linkDeAcesso.ts` |
 | `marketingCampanhas` | `server/marketing.ts` |
 | `marketingContatos` | `server/marketing.ts` |
 | `marketingEnvios` | `server/marketing.ts` |
+| `marketingInteresses` | `server/marketing.ts` |
 | `marketingSequenciaEnvios` | `server/marketingSequencia.ts` |
 | `marketingSequenciaPassos` | `server/marketingSequencia.ts` |
 | `marketingSequencias` | `server/marketingSequencia.ts` |
@@ -127,7 +134,7 @@ Criadas por `CREATE TABLE IF NOT EXISTS` na primeira chamada (fora do `drizzle/s
 
 ## Routers tRPC (`server/routers.ts`)
 
-`acessos`, `admin`, `adminManagement`, `afiliados`, `ai`, `appointments`, `areaAluno`, `auth`, `badges`, `caixaEmail`, `certificados`, `certificates`, `collections`, `comercial`, `community`, `conversoes`, `courseGroups`, `courses`, `ebooks`, `enrollments`, `leads`, `lessons`, `marketing`, `materials`, `messaging`, `plans`, `profile`, `profiles`, `reviews`, `subscriptionManagement`, `subscriptions`, `system`, `testimonials`, `trial`, `videos`
+`acessos`, `admin`, `adminManagement`, `afiliados`, `ai`, `appointments`, `areaAluno`, `auth`, `badges`, `caixaEmail`, `certificados`, `certificates`, `collections`, `comercial`, `community`, `conversoes`, `courseGroups`, `courses`, `desistencia`, `ebooks`, `enrollments`, `leads`, `lessons`, `marketing`, `materials`, `messaging`, `plans`, `profile`, `profiles`, `reviews`, `subscriptionManagement`, `subscriptions`, `system`, `testimonials`, `trial`, `videos`
 
 ## Rotas HTTP do servidor (Express)
 
@@ -160,6 +167,7 @@ Criadas por `CREATE TABLE IF NOT EXISTS` na primeira chamada (fora do `drizzle/s
 | GET | `/marketing/sair` | `server/routes/marketing.ts` |
 | POST | `/marketing/sair` | `server/routes/marketing.ts` |
 | GET | `/me` | `server/auth/routes.ts` |
+| GET | `/neuroplasticidade` | `server/routes/neuroplasticidadePagina.ts` |
 | GET | `/presentes/:collectionId/:arquivo` | `server/routes/presentes.ts` |
 | GET | `/presentes/diario` | `server/routes/diarioOnline.ts` |
 | POST | `/stripe/webhook` | `server/routes/stripe-webhook.ts` |
@@ -203,6 +211,7 @@ Os prefixos (`/api`, `/api/auth`) vêm de `server/_core/index.ts`.
 | `/admin/testimonials` | `AdminTestimonials` | admin |
 | `/admin/users` | `AdminUsers` | admin |
 | `/afiliados` | `Afiliados` | público |
+| `/afiliados/campanha` | `AfiliadosCampanha` | público |
 | `/afiliados/painel` | `AfiliadoPainel` | público |
 | `/afiliados/termos` | `AfiliadosTermos` | público |
 | `/autoavaliacao` | `Autoavaliacao` | público |
@@ -231,6 +240,7 @@ Os prefixos (`/api`, `/api/auth`) vêm de `server/_core/index.ts`.
 | `/minha-area` | `MinhaArea` | logado |
 | `/my-courses` | `MyCourses` | logado |
 | `/my-subscription` | `MySubscription` | logado |
+| `/neuroplasticidade` | `PaginaDoServidor` | público |
 | `/presentes/diario` | `PaginaDoServidor` | público |
 | `/pricing` | `Pricing` | público |
 | `/privacy` | `Privacy` | público |
@@ -242,4 +252,4 @@ Os prefixos (`/api`, `/api/auth`) vêm de `server/_core/index.ts`.
 
 ## Testes
 
-55 arquivos de teste, 432 casos declarados (`it`/`test`). Para o resultado real, rode `pnpm test`.
+61 arquivos de teste, 517 casos declarados (`it`/`test`). Para o resultado real, rode `pnpm test`.

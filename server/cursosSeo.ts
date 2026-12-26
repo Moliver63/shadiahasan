@@ -176,6 +176,7 @@ export const FAQ_CURSOS: { q: string; aHtml: string; aTexto: string }[] = [
   { q: "Por quanto tempo posso assistir?", aTexto: `Por ${DIAS_DE_ACESSO} dias, contados a partir da confirmação do pagamento.`, aHtml: `Por <span data-dias>${DIAS_DE_ACESSO}</span> dias, contados a partir da confirmação do pagamento.` },
   { q: "Preciso ter conta para comprar?", aTexto: "Não. Você paga primeiro e a conta é criada quando o pagamento é confirmado. Você recebe o link de acesso.", aHtml: "Não. Você paga primeiro e a conta é criada quando o pagamento é confirmado. Você recebe o link de acesso." },
   { q: "Como pago?", aTexto: "Por Pix, boleto ou cartão.", aHtml: "Por Pix, boleto ou cartão." },
+  { q: "E se eu me arrepender do curso completo?", aTexto: "Você tem 7 dias, contados da confirmação do pagamento, para desistir e receber o valor de volta. Basta escrever para contato@shadiahasan.com.", aHtml: "Você tem 7 dias, contados da confirmação do pagamento, para desistir e receber o valor de volta. Basta escrever para contato@shadiahasan.com." },
   { q: "O teste renova sozinho?", aTexto: "Não. É um pagamento único, sem renovação.", aHtml: "Não. É um pagamento único, sem renovação." },
   { q: "E se eu quiser continuar depois?", aTexto: "Você pode comprar o curso completo, com pagamento único e sem mensalidade.", aHtml: "Você pode comprar o curso completo, com pagamento único e sem mensalidade." },
 ];

@@ -1,17 +1,20 @@
 /** /afiliados — apresentação do programa, simulador e cadastro. */
 import { useEffect, useState } from "react";
 import { Link } from "wouter";
-import { Check, Link2, Megaphone, UserRound, Wallet } from "lucide-react";
+import { Check, Gift, Link2, Megaphone, Plane, Smartphone, Trophy, UserRound, Wallet } from "lucide-react";
 import { toast } from "sonner";
 import type { inferRouterOutputs } from "@trpc/server";
 import type { AppRouter } from "../../../server/routers";
 import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { SEOHead } from "@/components/SEOHead";
-import { BOTAO, BOTAO_CHEIO, BOTAO_CLARO, BOTAO_VERDE, Cabecalho, CAMPO, Carregando, CARTAO, Falha, Fonte, SERIF, Vazio } from "@/components/afiliados/marca";
+import { trackLead } from "@/components/Analytics";
+import { atribuicaoAtual } from "@/lib/metaAttribution";
+import { BOTAO, BOTAO_CHEIO, BOTAO_CLARO, BOTAO_VERDE, Cabecalho, CAMPO, Carregando, CARTAO, dataBR, Falha, Fonte, SERIF, Vazio } from "@/components/afiliados/marca";
 import { formatarReais } from "@shared/comercial";
 import { valorDaComissao } from "@shared/afiliados";
 import { isValidCpfCnpj, onlyDigits } from "@shared/br-document";
+import { BRINDE_AFILIADO } from "@shared/brindeAfiliado";
 
 const H2 = `${SERIF} text-3xl font-semibold text-[#0B3354] md:text-[40px]`;
 
@@ -28,7 +31,7 @@ export default function Afiliados() {
   return (
     <div className="min-h-screen bg-[#F5F2EC] text-[#24303A]">
       <Fonte />
-      <SEOHead title="Programa de afiliados" description="Divulgue os cursos da Shadia Hasan com o seu link exclusivo e receba comissão por cada venda válida." noindex={!data?.ligado} />
+      <SEOHead title="Programa de afiliados" description="Para quem cria conteúdo ou já divulga produtos digitais: indique os cursos de autoconhecimento da psicóloga Shadia Hasan e receba 20% por venda válida." noindex={!data?.ligado} />
       <Cabecalho>
         {data && (data.ligado || admin) && (
           <>
@@ -62,26 +65,40 @@ export default function Afiliados() {
 
 type Publico = inferRouterOutputs<AppRouter>["afiliados"]["publico"];
 
+type CampanhaAberta = Extract<Publico["campanha"], { ligada: true }>;
+
+const POR_EXTENSO = ["zero", "uma", "duas", "três", "quatro", "cinco", "seis", "sete", "oito", "nove", "dez"];
+const numeroPorExtenso = (n: number) => POR_EXTENSO[n] ?? String(n);
+
 function Conteudo({ data }: { data: Publico }) {
+  const camp = data.campanha.ligada ? data.campanha : null;
   const pct = data.percentual;
   const minimo = formatarReais(data.saqueMinimoCents);
   const passos = [
-    { icone: UserRound, titulo: "Cadastro e aprovação", texto: data.aprovacao === "manual" ? "Faça o cadastro gratuito. Cada cadastro é analisado antes da liberação do seu link." : "Faça o cadastro gratuito. Com o e-mail confirmado, o link é liberado na hora." },
+    { icone: UserRound, titulo: "Cadastro e aprovação", texto: data.aprovacao === "manual" ? "O cadastro é gratuito. A equipe confere seus dados e documentos e, se estiver tudo certo, libera o seu link." : "Faça o cadastro gratuito. Com o e-mail confirmado, o link é liberado na hora." },
     { icone: Link2, titulo: "Link individual", texto: "Você recebe um link só seu, que identifica as vendas indicadas por você." },
     { icone: Megaphone, titulo: "Divulgação", texto: "Indique os cursos para o seu público, com textos próprios, identificando o conteúdo como publicidade." },
-    { icone: Wallet, titulo: "Comissão por venda válida", texto: `Você recebe ${pct}% sobre o valor pago em cada venda válida.` },
+    { icone: Wallet, titulo: "Comissão por venda válida", texto: `Você recebe ${pct}% do valor pago em cada venda válida. A comissão é liberada ${data.diasLiberacao} dias após o pagamento e o saque sai por Pix a partir de ${minimo}.` },
   ];
-  // Exemplo com um curso real da lista, no preço e na comissão que o servidor já devolve
-  const exemplo = data.cursos[0];
-  const beneficios = ["Cadastro gratuito", `Comissão de ${pct}% por venda`, "Links exclusivos e rastreáveis", "Acompanhamento de resultados", "Flexibilidade para divulgar nas redes sociais", "Transparência nas comissões e pagamentos"];
+  // Exemplo com o curso de menor preço da lista, no preço e na comissão que o servidor já devolve
+  const exemplo = data.cursos.reduce<Publico["cursos"][number] | undefined>((menor, c) => (!menor || c.priceCents < menor.priceCents ? c : menor), undefined);
+  // Vendas desse curso para chegar ao saque mínimo (R$ 11,40 e R$ 50 → 5 vendas)
+  const vendasParaSaque = exemplo && exemplo.comissaoCents > 0 ? Math.ceil(data.saqueMinimoCents / exemplo.comissaoCents) : 0;
+  const beneficios = ["Cadastro gratuito", `Comissão de ${pct}% por venda`, "Links exclusivos e rastreáveis", "Acompanhamento de resultados", "Divulgação nas suas redes, com textos próprios", "Transparência nas comissões e pagamentos"];
   const duvidas: Array<[string, string]> = [
-    ["Como faço o cadastro?", `É gratuito. Entre com sua conta do site (ou crie uma), informe seus dados e aceite os termos. ${data.aprovacao === "manual" ? "Cada cadastro é analisado antes da liberação dos links." : "Com o e-mail confirmado, os links são liberados na hora."}`],
+    ["Como faço o cadastro?", `É gratuito. Entre com sua conta do site (ou crie uma), informe nome, WhatsApp e CPF ou CNPJ e aceite os termos. ${data.aprovacao === "manual" ? "Depois, envie pelo painel um documento com foto e um comprovante de endereço. A equipe analisa e avisa por e-mail quando o link for liberado." : "Com o e-mail confirmado, os links são liberados na hora."}`],
     ["Como posso divulgar?", "Nas suas redes, com textos próprios. Identifique o conteúdo como publicidade. Não é permitido prometer resultado terapêutico, anunciar em busca usando o nome da Shadia ou enviar mensagens não solicitadas."],
     ["Quanto posso ganhar?", `Depende de quantas vendas válidas saírem do seu link. Você recebe ${pct}% do valor pago em cada uma e não há limite de comissão, então o total acompanha o número de vendas. Não garantimos ganhos. Descontos, cancelamentos e reembolsos alteram ou cancelam a comissão.`],
     ["Como a venda é identificada?", `Pelo seu link. Vale o último link de afiliado clicado nos ${data.janelaDias} dias anteriores à compra, no mesmo navegador. Se a pessoa não aceitar os cookies de análise, a indicação vale apenas durante a visita.`],
     ["Quando a comissão é liberada?", `${data.diasLiberacao} dias depois da confirmação do pagamento. No cartão, também é preciso que o valor já tenha sido recebido.`],
     ["E se houver cancelamento ou reembolso?", "A comissão é cancelada. Se já tiver sido paga, o valor é descontado das próximas. No reembolso parcial, a comissão diminui na mesma proporção."],
-    ["Como recebo?", `Por Pix, até o dia ${data.diaPagamento} de cada mês, a partir de ${minimo} disponíveis. Você pede o saque no painel e informa a chave Pix nesse momento.`],
+    ["Como recebo?", `Por Pix, até o dia ${data.diaPagamento} de cada mês, quando você tiver pelo menos ${minimo} liberados. Você pede o saque no painel e informa a chave Pix nesse momento.${exemplo && vendasParaSaque > 1 ? ` Exemplo: no curso ${exemplo.title}, ${vendasParaSaque} vendas válidas somam ${formatarReais(exemplo.comissaoCents * vendasParaSaque)}.` : ""}`],
+    ...(camp ? ([
+      ["Como conta a venda para a meta?", "Cada pedido pago e confirmado pelo seu link conta uma vez, depois que a comissão é liberada. Cancelamento e estorno tiram a venda da contagem."],
+      ["Posso ganhar o iPhone e a viagem?", "Não. Cada afiliado resgata um prêmio só. Com 300 vendas você escolhe entre o iPhone e a passagem para Dubai."],
+      ["E se eu chegar a 200 e quiser continuar?", "Você pode seguir vendendo para a meta de Dubai sem escolher agora. Enquanto você não resgatar outro prêmio, o iPhone continua disponível, desde que suas vendas confirmadas sigam em 200 ou mais."],
+      ["Quem entra nas vagas da equipe?", "Os primeiros colocados elegíveis ao fim dos 12 meses podem ser selecionados. Os critérios e o desempate estão no regulamento."],
+    ] as Array<[string, string]>) : []),
     ["Quais são as regras?", "Não há comissão por indicar outros afiliados nem por compras próprias. Cadastros podem ser suspensos em caso de fraude ou divulgação irregular."],
   ];
   return (
@@ -91,9 +108,21 @@ function Conteudo({ data }: { data: Publico }) {
       )}
       <section className="grid bg-[#0B3354] text-white lg:grid-cols-[1.1fr_1fr]">
         <div className="flex min-w-0 flex-col justify-center gap-6 px-[6%] py-14 md:py-20">
-          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#E8C98A]">Programa de afiliados</p>
-          <h1 className={`${SERIF} text-balance text-4xl font-semibold leading-[1.1] md:text-[54px]`}>Indique os cursos da Shadia para quem acompanha seu conteúdo</h1>
-          <p className="max-w-xl text-lg text-[#DCE6EE]">Se você cria conteúdo ou lidera uma comunidade de autoconhecimento, indique os cursos com seu link e receba {pct}% por venda válida.</p>
+          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#E8C98A]">{camp ? "Campanha nacional de 12 meses" : "Programa de afiliados"}</p>
+          {camp ? (
+            <>
+              <h1 className={`${SERIF} text-balance text-4xl font-semibold leading-[1.1] md:text-[54px]`}>Venda os cursos da Shadia Hasan, ganhe {pct}% de comissão e concorra a {camp.vagasEquipe === 1 ? "a vaga" : `uma das ${numeroPorExtenso(camp.vagasEquipe)} vagas`} na equipe.</h1>
+              <p className="max-w-xl text-lg text-[#DCE6EE]">Com {camp.metas.iphone} vendas confirmadas, você garante o iPhone do ano. Com {camp.metas.dubai}, pode escolher entre o iPhone e uma passagem de ida e volta para Dubai.</p>
+              <p className="max-w-xl text-sm text-[#DCE6EE]">Cadastro gratuito{data.aprovacao === "manual" ? ", com análise antes da liberação do link" : ""}. Os ganhos dependem das suas vendas. <Link href="/afiliados/campanha" className="font-semibold text-[#E8C98A] underline">Ler o regulamento</Link>.</p>
+            </>
+          ) : (
+            <>
+              <h1 className={`${SERIF} text-balance text-4xl font-semibold leading-[1.1] md:text-[54px]`}>Indique cursos de autoconhecimento para quem já acompanha você</h1>
+              <p className="max-w-xl text-lg text-[#DCE6EE]">Para quem cria conteúdo ou já divulga produtos digitais para um público interessado em autoconhecimento e desenvolvimento pessoal. Você indica os {data.cursos.length > 0 ? `${data.cursos.length} ` : ""}cursos online da psicóloga Shadia Hasan com o seu link e recebe {pct}% do valor pago em cada venda válida.</p>
+              <p className="max-w-xl text-sm text-[#DCE6EE]">Cadastro gratuito{data.aprovacao === "manual" ? ", com análise antes da liberação do link" : ""}. Saque por Pix a partir de {minimo}. Os ganhos dependem das suas vendas.</p>
+            </>
+          )}
+          <Presente />
           <div className="flex flex-wrap gap-3">
             <a href="#cadastro" className={`${BOTAO} bg-[#E8C98A] font-bold text-[#0B3354] hover:bg-[#f0d6a2]`}>Quero ser afiliado</a>
             <Link href="/afiliados/painel" className={`${BOTAO} border border-white text-white hover:bg-white/10`}>Já sou afiliado</Link>
@@ -105,6 +134,8 @@ function Conteudo({ data }: { data: Publico }) {
         </div>
         <img src="/midia/cursos/topo.jpg" alt="Shadia Hasan" className="max-h-[680px] min-h-full w-full min-w-0 object-cover object-[60%_15%]" />
       </section>
+
+      {camp && <Campanha camp={camp} />}
 
       <section id="como" className="flex flex-col gap-8 px-[6%] py-16">
         <h2 className={H2}>Como funciona</h2>
@@ -119,7 +150,7 @@ function Conteudo({ data }: { data: Publico }) {
         </ol>
         {exemplo && (
           <p className="rounded-2xl border border-[#23686C]/30 bg-white px-6 py-4">
-            <strong>Exemplo:</strong> {exemplo.title} custa {formatarReais(exemplo.priceCents)}. Em uma venda válida paga sem desconto, sua comissão é de {formatarReais(exemplo.comissaoCents)} ({pct}%). Descontos, cancelamentos e reembolsos mudam ou cancelam o valor.
+            <strong>Exemplo:</strong> {exemplo.title} custa {formatarReais(exemplo.priceCents)}. Cada venda válida paga sem desconto gera {formatarReais(exemplo.comissaoCents)} de comissão ({pct}%).{vendasParaSaque > 1 && <> Com {vendasParaSaque} vendas você soma {formatarReais(exemplo.comissaoCents * vendasParaSaque)} e passa do saque mínimo de {minimo}.</>} Descontos, cancelamentos e reembolsos mudam ou cancelam o valor.
           </p>
         )}
         <ul className="grid gap-x-6 gap-y-3 rounded-2xl bg-[#E6EFEE] p-6 sm:grid-cols-2 lg:grid-cols-3">
@@ -168,6 +199,38 @@ function Conteudo({ data }: { data: Publico }) {
   );
 }
 
+function Campanha({ camp }: { camp: CampanhaAberta }) {
+  const cartoes = [
+    { icone: Smartphone, titulo: `${camp.metas.iphone} vendas`, destaque: "iPhone do ano", texto: `Novo e lacrado${camp.modeloIphone ? `, ${camp.modeloIphone}` : ""}. Entrega em até ${camp.prazoEntregaDias} dias depois do encerramento da campanha.` },
+    { icone: Plane, titulo: `${camp.metas.dubai} vendas`, destaque: "iPhone ou Dubai", texto: "Passagem individual, em classe econômica, com ida, volta e conexões incluídas, saindo do aeroporto comercial mais próximo da sua casa. Você escolhe um prêmio só." },
+    { icone: Trophy, titulo: "Top do Brasil", destaque: `${camp.vagasEquipe === 1 ? "1 vaga" : `${camp.vagasEquipe} vagas`} na equipe`, texto: "Ao fim dos 12 meses, os primeiros colocados elegíveis podem ser selecionados para integrar a equipe, com remuneração de acordo com o desempenho." },
+  ];
+  return (
+    <section id="campanha" className="flex flex-col gap-8 bg-[#F5F2EC] px-[6%] py-16">
+      <h2 className={H2}>Como ganhar na campanha</h2>
+      <div className="grid gap-5 md:grid-cols-3">
+        {cartoes.map((c) => (
+          <article key={c.titulo} className={`${CARTAO} flex flex-col gap-2`}>
+            <c.icone className="h-9 w-9 text-[#23686C]" strokeWidth={1.5} aria-hidden />
+            <p className="text-sm font-semibold text-[#5B6770]">{c.titulo}</p>
+            <h3 className={`${SERIF} text-3xl font-semibold leading-tight text-[#0B3354]`}>{c.destaque}</h3>
+            <p className="text-sm text-[#5B6770]">{c.texto}</p>
+          </article>
+        ))}
+      </div>
+      <ul className="grid gap-x-6 gap-y-3 rounded-2xl bg-[#E6EFEE] p-6 sm:grid-cols-2">
+        {[
+          "Conta cada pedido pago e confirmado, uma vez. Estornos e cancelamentos saem da conta.",
+          "Quem chega a 200 ou 300 vendas recebe o prêmio em qualquer posição do ranking.",
+          `A campanha termina em ${dataBR(camp.fim)}. O painel mostra suas vendas, sua comissão e o Top 10.`,
+          "Empate no ranking: vence quem completou o total primeiro.",
+        ].map((t) => <li key={t} className="flex items-start gap-2"><Check className="mt-1 h-4 w-4 shrink-0 text-[#23686C]" aria-hidden />{t}</li>)}
+      </ul>
+      <p className="text-sm text-[#5B6770]">Os prêmios são pessoais e não são trocados por dinheiro. Leia o <Link href="/afiliados/campanha" className="font-semibold text-[#23686C] underline">regulamento completo</Link>.</p>
+    </section>
+  );
+}
+
 function Simulador({ cursos, pct }: { cursos: Publico["cursos"]; pct: number }) {
   const [id, setId] = useState(cursos[0].id);
   const [qtd, setQtd] = useState("5");
@@ -201,7 +264,10 @@ function Cadastro({ ligado }: { ligado: boolean }) {
   const utils = trpc.useUtils();
   const eu = trpc.afiliados.eu.useQuery(undefined, { enabled: !!user });
   const cadastrar = trpc.afiliados.cadastrar.useMutation({
-    onSuccess: () => utils.afiliados.eu.invalidate(),
+    onSuccess: () => {
+      trackLead("afiliado-cadastro");
+      utils.afiliados.eu.invalidate();
+    },
     onError: (e) => toast.error(e.message),
   });
   const [nome, setNome] = useState("");
@@ -220,7 +286,9 @@ function Cadastro({ ligado }: { ligado: boolean }) {
     if (!isValidCpfCnpj(d)) return setErro("CPF/CNPJ inválido. Confira os números.");
     if (!aceito) return setErro("É preciso aceitar os termos e a política de privacidade.");
     setErro("");
-    cadastrar.mutate({ nome, whatsapp, documento: d, redes: redes || undefined, aceitouTermos: true });
+    const { utmSource, utmMedium, utmCampaign, utmContent } = atribuicaoAtual();
+    const origem = [utmSource, utmMedium, utmCampaign, utmContent].filter(Boolean).join(" / ").slice(0, 191) || undefined;
+    cadastrar.mutate({ nome, whatsapp, documento: d, redes: redes || undefined, aceitouTermos: true, origem });
   };
 
   const caixa = "flex-[2_1_360px] rounded-3xl bg-white p-6 text-[#24303A] md:p-8";
@@ -230,6 +298,7 @@ function Cadastro({ ligado }: { ligado: boolean }) {
         <img src="/logo-site-white.png" alt="" width={640} height={523} className="w-32 sm:w-40" />
         <h2 className={`${SERIF} text-3xl font-semibold leading-tight md:text-[40px]`}>Faça seu cadastro de afiliado</h2>
         <p className="text-[#DCE6EE]">O cadastro usa a sua conta do site. Depois do cadastro, o painel pede um documento com foto e um comprovante de endereço. Os dados para pagamento só são pedidos no primeiro saque.</p>
+        <Presente />
       </div>
       {loading || (user && eu.isLoading) ? (
         <div className={caixa}><Carregando /></div>
@@ -247,7 +316,7 @@ function Cadastro({ ligado }: { ligado: boolean }) {
       ) : eu.data ? (
         <div className={`${caixa} flex flex-col justify-center gap-4`} role="status">
           <p className="text-lg font-semibold">
-            {eu.data.status === "pendente" ? "Cadastro recebido. Se ainda não enviou seus documentos, envie pelo painel. Você será avisado por e-mail." : eu.data.status === "ativo" ? "Seu cadastro está ativo." : "Seu cadastro não está ativo no momento."}
+            {eu.data.status === "pendente" ? `Cadastro recebido. Se ainda não enviou seus documentos, envie pelo painel. Você será avisado por e-mail.${BRINDE_AFILIADO.ativo ? " Seu presente é liberado assim que os documentos chegam." : ""}` : eu.data.status === "ativo" ? "Seu cadastro está ativo." : "Seu cadastro não está ativo no momento."}
           </p>
           <div className="flex flex-wrap gap-3">
             {eu.data.status === "pendente" && <Link href="/afiliados/painel#documentos" className={BOTAO_VERDE}>Enviar documentos</Link>}
@@ -272,5 +341,19 @@ function Cadastro({ ligado }: { ligado: boolean }) {
         </form>
       )}
     </section>
+  );
+}
+
+/** Presente de cadastro (shared/brindeAfiliado.ts). Aparece no topo e ao lado do formulário. */
+function Presente() {
+  if (!BRINDE_AFILIADO.ativo) return null;
+  return (
+    <div className="flex max-w-xl items-start gap-3 rounded-2xl border border-[#E8C98A]/60 bg-[#E8C98A]/10 p-4 text-[#F5ECD9]">
+      <Gift className="mt-0.5 h-5 w-5 shrink-0 text-[#E8C98A]" aria-hidden="true" />
+      <div className="flex flex-col gap-1">
+        <p className="font-semibold leading-snug text-[#E8C98A]">{BRINDE_AFILIADO.chamada}</p>
+        <p className="text-sm leading-relaxed">É de graça. O áudio fica liberado na sua Minha Área assim que você concluir o cadastro e enviar seus documentos.</p>
+      </div>
+    </div>
   );
 }

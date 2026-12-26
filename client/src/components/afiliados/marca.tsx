@@ -69,6 +69,6 @@ export function Selo({ status, rotulo }: { status: string; rotulo?: string }) {
 /** Datas do banco vêm em UTC sem fuso. */
 export function dataBR(v: string | null | undefined, comHora = false): string {
   if (!v) return "";
-  const d = new Date(/[zZ]|[+-]\d\d:?\d\d$/.test(v) ? v : `${v.replace(" ", "T")}Z`);
+  const d = new Date(/[zZ]|[+-]\d\d(:?\d\d)?$/.test(v) ? v.replace(" ", "T") : `${v.replace(" ", "T")}Z`);
   return d.toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", year: "numeric", ...(comHora ? { hour: "2-digit", minute: "2-digit" } : {}) });
 }

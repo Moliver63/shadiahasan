@@ -780,7 +780,7 @@ Os planos estavam gravados com UTF-8 lido como Latin-1 ("BÃ¡sico"). `shared/ac
 
 **Achado que mudou o desenho:** os produtos que a Shadia vende (Permita-se Ser Livre, Jornada do Código Interno, Pensamentos Automáticos, A vida responde ao que você pensa) são **Programas** (`contentCollections` 1, 2, 9 e 8), não cursos. Os cursos por trás ("Módulo 1", "Semana 3") estão em rascunho de propósito. Por isso a venda avulsa é **por Programa**, e `courses.allowIndividualPurchase` / `course_purchases` (vazia em produção) continuam sem uso. Títulos não foram renomeados: o produto chamado "3 Pensamentos Automáticos" no pedido é "Pensamentos Automáticos" no banco, com introdução + 4 módulos.
 
-**Modelo comercial** (`siteSettings.modeloComercial`, padrão `assinatura`): tela `/admin/comercial` (menu "Comercial") e o mesmo cartão em `/admin/settings` ("Modelo de Comercialização"). `assinatura` = como antes. `avulso` = Programas com preço mostram preço riscado + promocional e "Quero começar". Trocar o modelo **não** cancela assinatura, não revoga compra e não altera cobrança. Toda troca vai para `siteSettingsHistory`. Cache de 15 s em memória, limpo ao gravar. Formas de pagamento da compra avulsa: `siteSettings.metodosPagamentoAvulso` (JSON; padrão Pix e cartão, boleto desligado).
+**Modelo comercial** (`siteSettings.modeloComercial`, padrão `assinatura`): tela `/admin/comercial` (menu "Comercial") e o mesmo cartão em `/admin/settings` ("Modelo de Comercialização"). `assinatura` = como antes. `avulso` = Programas com preço mostram preço riscado + promocional e "Quero começar". Trocar o modelo **não** cancela assinatura, não revoga compra e não altera cobrança. Toda troca vai para `siteSettingsHistory`. Cache de 15 s em memória, limpo ao gravar. Formas de pagamento da compra avulsa: `siteSettings.metodosPagamentoAvulso` (JSON; padrão Pix, cartão e boleto desde 15/12/2026; antes o boleto vinha desligado).
 
 **Preço e textos do Programa:** colunas novas em `contentCollections` (`priceCents`, `originalPriceCents`, `headline`, `salesDescription`, `forWhom`, `learnings`, `ctaText`), criadas por `ALTER TABLE ... ADD COLUMN IF NOT EXISTS` em `garantirColunasComerciais` (chamada pelo `ensureSchema` do router de coleções, antes de qualquer `select()`). Edição em Agrupamentos, botão de etiqueta (`VendaProgramaDialog`). Validação no servidor (`validarPrecos`, `shared/comercial.ts`): R$ 5 a R$ 10.000, original maior que o de venda. "Usar sugerido" carrega textos de `shared/catalogoSugerido.ts` (escritos a partir das aulas reais e da Hotmart; só sugere se id E título batem). **Nada é gravado sozinho em produção**: o admin revisa e salva.
 
@@ -1018,6 +1018,209 @@ Pendente: confirmar um envio aceito pelo Resend em produção; `EMAIL_AVISOS_ADM
 **Aberto:** a foto do avatar vem de `files.manuscdn.com` (CDN externa da Manus). Se sair do ar, o balão perde a imagem; o certo é hospedar no próprio site.
 
 **Como reverter:** reverter o commit.
+
+## Capa do curso Pensamentos Automáticos (07/12/2026)
+
+**O que mudou:** nova capa (foto da Shadia no sofá, título em verde) em `client/public/midia/cursos/pensamentos.jpg`, 1200x1732, usada na página estática de cursos (`server/assets/paginas/cursos.html`). O link ganhou `?v=20261207` para o navegador não mostrar a capa antiga em cache.
+
+**Onde mais a capa existe:** no cadastro do curso (Programa 9, tabela `contentCollections`, campo `coverUrl`, imagem no Cloudinary). Essa é trocada pelo painel admin, em Admin > Coleções, e aparece na vitrine, na página do curso, no painel de afiliados e na página de afiliados. Não é arquivo do repositório.
+
+**Como reverter:** reverter o commit. A capa antiga continua no histórico do git.
+
+**Versão horizontal da capa (07/12/2026):** `client/public/midia/cursos/pensamentos-horizontal.jpg`, 1920x1080 (16:9), com título e foto dentro da faixa central de 4:3, para não cortar o texto na vitrine (4:3) nem nos cards (16:9). É a imagem a enviar em Admin > Coleções > Pensamentos Automáticos. A vertical continua na página estática de cursos.
+
+## Campanha nacional de afiliados de 12 meses (07/12/2026) — branch `feat/campanha-afiliados-12-meses`, NÃO publicada
+
+**O que é:** campanha sobre o programa de afiliados existente (20% de comissão). 200 vendas dão o iPhone; 300 permitem escolher iPhone ou passagem para Dubai; Top 10 nacional; até 3 vagas na equipe para os primeiros elegíveis.
+
+**Desligada por padrão.** Só aparece (chamada na página, aba no painel, regulamento) quando o admin liga em /admin/afiliados > Campanha. Os 12 meses contam da ativação.
+
+**Regras decididas:** venda conta só depois de liberada (`disponivel` ou `paga`) e criada dentro da janela; estorno e cancelamento saem da contagem; empate vence quem completou o total primeiro (`validaEm`), depois o afiliado mais antigo; só afiliado `ativo` entra no ranking e no resgate; um resgate por afiliado.
+
+**Onde:**
+- `shared/campanhaAfiliados.ts`: regras puras (metas, textos, ranking, orçamento, versão do regulamento).
+- `server/afiliados/campanha.ts`: config (chave `campanhaAfiliadosConfig` em `siteSettings`), painel, resgate (transação + `FOR UPDATE` + índice único em `afiliadoCampanhaEscolhas.afiliadoId`), visão admin, status de entrega.
+- `server/afiliados/base.ts`: coluna `afiliadoComissoes.validaEm` e tabela `afiliadoCampanhaEscolhas` (criadas em runtime).
+- `server/routers/afiliados.ts`: `campanha`, `escolherPremio`, `admin.campanha`, `admin.salvarCampanha`, `admin.statusPremio`.
+- Telas: `Afiliados.tsx` (#campanha), `AfiliadoPainel.tsx` + `CampanhaPainel.tsx`, `AdminCampanha.tsx`, `/afiliados/campanha` (regulamento).
+- Testes: `campanhaRegras.test.ts` (34) e `campanha.integracao.test.ts` (17, exige `TEST_DATABASE_URL`): 199/200/290/299/300, resgate simultâneo, estornos, empates, metas simultâneas, orçamento.
+
+**Pendências antes de ligar:** revisão jurídica do regulamento (Lei 5.768/71, Código de Ética do Psicólogo, tributos sobre prêmio), dados do organizador, conferir modelo e custo do iPhone no admin (pré-preenchido com iPhone 18 Pro, 256 GB e R$ 11.999, lançamento de set/2026; atualizar se o preço mudar), R$ 13 mil por passagem é só referência interna. Pix no lugar da passagem não existe. Não há "fixar resultado" ao encerrar: o ranking é ao vivo e determinístico.
+
+**Como reverter:** desligar a campanha no admin (some tudo do público). Revert do merge não apaga a tabela nem a coluna, que são inofensivas.
+
+
+## Preço dos cursos de R$ 57,00 para R$ 99,90 (07/12/2026)
+
+Código Interno, Pensamentos Automáticos e A Vida Responde passaram de R$ 57,00 para **R$ 99,90** (de R$ 197,00 continua). O preço cobrado vem do banco (`contentCollections.priceCents`, ids 2, 8 e 9, editado no admin Comercial); o código só guarda valores de reserva: `shared/catalogoSugerido.ts` (só preenche Programa sem preço) e o mapa `PRECOS` de `server/assets/paginas/cursos.html` (usado se a API pública falhar). A comissão de 20% acompanha o preço (R$ 19,98 por venda). Comissões já geradas não mudam. Anúncios da Meta já publicados com "R$ 57" não podem ter o texto editado: é preciso criar uma nova versão.
+
+## Compra da aula dentro da /cursos (14/12/2026) — PUBLICADA em 14/12 (commit a740499)
+
+O push na `main` não disparou o deploy sozinho; foi iniciado pelo Render (`dep-dcg62u5bedkc73bg5kq0`). Conferir o Auto-Deploy antes da próxima publicação. Os quatro cursos foram conferidos contra o banco (nome, aula de entrada, duração, aulas e preço) e testados localmente.
+
+**Por quê:** o clique em "aula de R$ 19,90" saía de `/cursos` para a home, que abre em branco, e o pagamento nem sempre aparecia.
+
+**O que mudou:**
+- `server/assets/paginas/cursos.html`: o pagamento abre na própria página (`<dialog id="compra">`, chama `trial.guestCheckout`). Título com a aula e o preço; duração e dias de acesso. O link antigo para a home continua no HTML e é usado se a API falhar, demorar mais de 5 s, a pessoa estiver logada ou o curso não tiver aula.
+- `/cursos?curso=<slug>` mostra o curso e o botão na primeira tela. **Os anúncios precisam apontar para esse endereço**: `pensamentos-automaticos`, `jornada-permita-se-ser-livre`, `jornada-do-codigo-interno`, `a-vida-responde-ao-que-voce-pensa`.
+- three.js passou a carregar depois, sem segurar a página.
+- `GuestCheckoutDialog.tsx`: botão "Continuar para pagamento", aviso de Pix, cartão ou boleto, título com aula, curso e duração.
+
+**Atenção:** as regras de identificadores com consentimento de `lib/metaAttribution.ts` estão repetidas no script da página. Mudou lá, mude aqui.
+
+**Conferido:** build; `tsc` e testes com as mesmas falhas antigas de antes; 390 px com toque emulado, banco local e Asaas falso. Não conferido em aparelho real, no navegador do Instagram/Facebook nem com o Asaas real.
+
+**Como reverter:** reverter o commit.
+
+## /cursos: vídeo, garantia, rastreio e fim do selo de Black Friday (14/12/2026) — PUBLICADA em 14/12
+
+- Selo e textos de Black Friday retirados. O "% off" e o preço riscado continuam (confirmar com a Shadia que o preço "de" é real).
+- Vídeo-convite (o mesmo da home) na `/cursos`, com `preload="none"`.
+- Garantia de 7 dias escrita só para o **curso completo**, que é o que os Termos dizem. A aula de R$ 19,90 não é citada.
+- Rastreio: `view_item`/`ViewContent` ao chegar por `?curso=` ou abrir o pagamento; `cursos_modal_aberto` (GA4) e `AbriuPagamento` (Meta). Fila `window.__medidas`, enviada por `rastreio-cursos.js` só depois do aceite.
+
+**Conferido:** build, testes com as mesmas falhas antigas, navegador em 390 px e 1280 px com pixels simulados. Não conferido no Gerenciador de Eventos.
+
+**Como reverter:** reverter o commit.
+
+## Pergunta de desistência na /cursos (14/12/2026) — PUBLICADA em 14/12
+
+**O que é:** quando a pessoa fecha o pagamento da aula sem concluir (X ou Esc/voltar), aparece uma vez "O que fez você parar agora?", opcional. Anônimo: sem nome, e-mail, CPF ou IP; o campo aberto tem e-mail e números longos removidos no servidor.
+
+**Onde:** `server/assets/paginas/cursos.html`, `server/routers/desistencia.ts` (`desistencia.registrar`), tabela `desistenciasCompra` (criada em runtime; também em `drizzle/schema.ts`).
+
+**Ler as respostas:** `select motivo, count(*) from "desistenciasCompra" group by 1;` A linha `mostrada` conta quantas vezes a pergunta apareceu. Poucas respostas são pista, não estatística.
+
+**Como reverter:** reverter o commit. A tabela pode ficar; é inofensiva.
+
+## Relatório de desistências e vendas por curso (14/12/2026) — PUBLICADA em 14/12 (commit 7f8b777)
+
+**Por quê:** a pergunta de desistência foi publicada, mas a tabela `desistenciasCompra` só era criada na primeira resposta, e em 14/12 ela ainda não existia no banco. Não havia tela para ler as respostas nem os pedidos da aula de R$ 19,90 por curso.
+
+**O que faz:**
+- Cria `desistenciasCompra` ao iniciar o servidor (`garantirTabelaDesistencias`, `CREATE TABLE IF NOT EXISTS`), e de novo antes de gravar se a primeira tentativa falhar.
+- Card "Pedidos e desistências por curso" em `/admin/comercial` (`client/src/components/programa/FunilVendasCard.tsx`): período (24 h, 7, 30 dias, tudo); aula de R$ 19,90 por curso (criados, pagos, aguardando, forma dos pagos, receita); curso completo por programa; desistências por motivo e por curso; lista das respostas com botão Apagar (para tirar teste).
+- E-mail diário com o resumo do dia anterior a partir das 8h de São Paulo, para `EMAIL_AVISOS_ADMIN` (o mesmo dos avisos de venda). Roda a cada 15 min e manda uma vez por dia, com trava em `emailAvisosEnviados` (chave `resumo-diario:AAAA-MM-DD`). Desligar: `RESUMO_DIARIO_DESLIGADO=1`.
+
+**Onde:** `server/relatorioVendas.ts` (consultas, resumo, e-mail), `server/routers/desistencia.ts` (`desistencia.relatorio` e `desistencia.apagar`, só admin), gancho em `server/_core/index.ts`, testes em `server/relatorioVendas.test.ts`.
+
+**Fontes:** aula = `trialPasses` (+ `payment_history.paymentMethod` pela cobrança Asaas); curso completo = `programaCompras` com `origem='asaas'`. Datas em UTC no banco, períodos calculados no fuso de São Paulo.
+
+**Atenção:** quem está logado não vê a janela de pagamento da /cursos, então também não vê a pergunta de desistência. Para testar, use uma janela anônima.
+
+**Reverter:** reverter o commit da branch. A tabela pode ficar; não tem dado pessoal.
+
+## Vídeo da neuroplasticidade na /cursos (15/12/2026) — branch `feat/video-neuroplasticidade-cursos`, NÃO publicada
+
+**Por quê:** a análise de vendas de 15/12 mostrou tráfego dos anúncios chegando à `/cursos` e nenhuma venda do curso completo. O vídeo da Shadia (reel de 2min09) diz que compreender um padrão traz consciência e que a mudança vem da prática, e termina com "conheça meus cursos". Por isso ele fica logo antes de "Escolha o curso e pague uma vez só": responde "por que o curso completo e não só uma aula". O vídeo-convite (aula de R$ 19,90) continua onde estava.
+
+**O que mudou**
+- `client/public/midia/shadia-neuroplasticidade-540.mp4`: 540x960, H.264 + AAC, ~7,3 MB, `faststart`. Feito do arquivo enviado pelo Michel (720x1280, 10,1 MB), com `ffmpeg` em duas passadas (380 kbps de vídeo, 64 kbps de áudio).
+- `client/public/midia/shadia-neuroplasticidade-capa.jpg`: capa (quadro de 0:33, com a rede de neurônios), ~42 KB.
+- `server/assets/paginas/cursos.html`: seção `#entender` antes de `#planos`, reaproveitando o estilo `.convite` (com `.inv`: texto à esquerda e vídeo à direita no desktop). `preload="none"`, sem autoplay: até o toque só baixa a capa.
+- Medição: `video_play` e `video_complete` com `video_name: neuroplasticidade_shadia` e `placement: cursos`, pela mesma fila `window.__medidas` (só depois do aceite). Quando um vídeo toca, o outro pausa.
+- Teste novo em `server/cursosPagina.test.ts`.
+
+**Atenção:** o vídeo foi feito para o Instagram e, perto do fim (~1:58), a Shadia diz "entre no link que está aqui na bio". Na página o botão logo abaixo faz esse papel. Se incomodar, pedir à Shadia uma versão sem essa frase.
+
+**Conferido:** os testes de `cursosPagina.test.ts` que rodam sem dependências instaladas (os 2 que falham já falhavam antes, por import de módulo); sintaxe dos scripts da página. Não conferido em navegador nem em aparelho real.
+
+**Como reverter:** reverter o commit.
+
+**Publicado em 15/12/2026** a pedido do Michel, junto com o ajuste da logo abaixo.
+
+## Logo da /cursos no tamanho das outras páginas (15/12/2026)
+
+**Por quê:** o Michel achou a logo da /cursos pequena demais. Ela usava `/midia/cursos/logo.png` (1500x1500, com muita margem em volta) em 38x38 px, então a árvore e o nome ficavam minúsculos.
+
+**O que mudou:** o cabeçalho da `server/assets/paginas/cursos.html` passou a usar `/logo-site-white.png` (a mesma do cabeçalho das outras páginas no tema escuro), com 50 px de altura no celular e 70 px no computador (cabeçalho de 64 px e 84 px). Saiu o nome escrito ao lado, porque a logo já traz o nome. No computador, o topo com `?curso=` ganhou 16 px a mais de respiro para não ficar sob o cabeçalho.
+
+**Como reverter:** reverter o commit.
+
+## Página própria do vídeo: /neuroplasticidade (15/12/2026) — PUBLICADA em 15/12 (commit 42e741e)
+
+**Por quê:** o Michel quer que o vídeo da neuroplasticidade apareça no Google. Na `/cursos` o vídeo é só uma parte da página de vendas, e o Google só mostra um vídeo em destaque quando ele é o conteúdo principal da página. Daí uma página só dele, no endereço que o Michel escolheu.
+
+**O que mudou**
+- `server/assets/paginas/neuroplasticidade.html`: página estática com a mesma paleta, fontes e cabeçalho da `/cursos`. O vídeo é o primeiro conteúdo (mesmo arquivo e capa da `/cursos`, `preload="none"`), com capítulos clicáveis, os dois cartões do vídeo (Compreender x Desenvolver), a transcrição visível, o bloco do curso Pensamentos Automáticos (`/cursos?curso=pensamentos-automaticos`) e o aviso de que não substitui acompanhamento.
+- Dados para o Google (`ld+json`): `VideoObject` com capa, data, duração (PT2M9S), `contentUrl`, transcrição e capítulos (`Clip` com `?t=`), mais `WebPage`, `BreadcrumbList`, `Person` e `Organization`. Meta tags `og:`/`twitter:` com imagem de compartilhamento nova `client/public/midia/shadia-neuroplasticidade-og.jpg` (1200x630, quadro de 0:33).
+- `?t=33` abre o vídeo naquele trecho (é o que os links de capítulo do Google usam). `utm_*` e `fbclid` da entrada seguem para os links da `/cursos`.
+- Medição: `video_play`, `video_complete` e `video_capitulo` com `video_name: neuroplasticidade_shadia` e `placement: pagina_neuroplasticidade`, pela fila `window.__medidas` da `/cursos` (rastreio via `comRastreio`, só depois do aceite).
+- `server/routes/neuroplasticidadePagina.ts` (rota GET, registrada em `server/_core/index.ts`), `PAGINAS_FIXAS` do sitemap, rota `PaginaDoServidor` em `client/src/App.tsx` e `navigateFallbackDenylist` em `vite.config.ts`.
+- Teste novo: `server/neuroplasticidadePagina.test.ts`.
+
+**Transcrição:** feita a partir das legendas gravadas no próprio vídeo, quadro a quadro, sem ouvir o áudio (nenhum serviço externo recebeu o vídeo). Dois pontos a conferir ouvindo: a legenda pula a palavra "pessoa" em "Imagine uma pessoa que..." (foi completada), e no fim ("entre no link que está aqui na bio, disponível") pode faltar uma palavra.
+
+**Data:** `uploadDate` ficou 15/12/2026 9h. Se o reel saiu no Instagram em outra data, trocar no `ld+json` e no texto "Publicado em".
+
+**Depois de publicar:** no Google Search Console, inspecionar `https://shadiahasan.com/neuroplasticidade` e pedir indexação; o sitemap já lista a página.
+
+**Conferido:** o teste novo (5 de 5) com `node --test`, o HTML sem tags abertas e a sintaxe do script. Não conferido em navegador nem em aparelho real. `REFERENCIA_GERADA.md` não foi mexida (é gerada no push para a main).
+
+**Como reverter:** reverter o commit.
+
+**Publicado em 15/12/2026** a pedido do Michel. O Render não atualizou sozinho com o push; o deploy foi disparado pela API. Conferido no ar: a página abre, o vídeo toca a partir dos capítulos e o sitemap lista a página.
+
+## Ajustes de conversão da auditoria de 15/12 (15/12/2026) — PUBLICADA em 15/12
+
+Pedido do Michel ("Pode fazer") sobre a auditoria de conversão de 15/12. Preço, oferta e anúncios não mudaram.
+
+- **InitiateCheckout na abertura do pagamento.** Na `/cursos`, o evento saía só depois de nome, e-mail e CPF, e o Gerenciador de Eventos mostrava zero. Agora `abrir_pagamento` (fila `window.__medidas`) manda `InitiateCheckout` (Meta e TikTok, com `eventID`) e `begin_checkout` + `cursos_modal_aberto` (GA4). O envio do formulário manda `AddPaymentInfo` (Meta e TikTok) e `add_payment_info` (GA4). O evento customizado `AbriuPagamento` saiu. O diálogo do curso completo (`ProgramaCheckoutDialog`) segue a mesma regra: `trackInitiateCheckout` ao abrir e `trackAddPaymentInfo` (novo, em `Analytics.tsx`) ao confirmar. Tudo continua só com o aceite dos cookies. A Purchase segue vindo do servidor.
+- **CPF.** O Asaas só cria o cliente e a cobrança (Pix, boleto ou cartão) com CPF, então ele não pode ficar para depois. Em vez de mover o campo, os dois modais explicam isso em uma linha.
+- **`?comprar=` na `/cursos` abre o pagamento.** Quem chega por um botão de compra de outra página cai direto no modal da aula. Logado, curso fora do ar ou API fora: fica a página com o curso em destaque. O parâmetro sai da barra de endereço depois de abrir.
+- **Botão de compra na `/neuroplasticidade`.** "Assistir a aula por R$ 19,90" logo abaixo do título do vídeo e no bloco do curso, levando a `/cursos?curso=pensamentos-automaticos&comprar=pensamentos-automaticos`. O clique no GA4 (`cursos_clique_comprar`) passa a classificar como `aula_teste` qualquer link com `comprar=`.
+- **Boleto no curso completo.** As páginas prometem "Pix, boleto ou cartão" e o modal do curso completo só tinha Pix e cartão, porque o padrão de `metodosPagamentoAvulso` era boleto desligado e nunca houve valor gravado. O padrão (`METODOS_PADRAO`) agora liga o boleto. Para desligar: `/admin/comercial`, formas de pagamento.
+- **`/collections/9` em branco: não reproduzido.** O log de 15/12 às 16h48 mostra a visita da auditoria (iPhone) carregando a página, os arquivos e os dados de `collections.getById` sem erro, e o componente renderiza normalmente com os dados reais num teste. Nada foi mudado. Se voltar a acontecer, pedir um print e o horário.
+
+**Conferido:** build, testes com as mesmas falhas antigas (`comprarDireto.test.ts`, 2; e as 5 de auth/cursos), testes novos em `cursosPagina.test.ts` e `neuroplasticidadePagina.test.ts`.
+
+**Como conferir o InitiateCheckout:** Gerenciador de Eventos da Meta, pixel do site, aba Testar eventos. Abrir `https://shadiahasan.com/cursos?curso=pensamentos-automaticos`, aceitar os cookies e tocar em "Assistir a aula por R$ 19,90". O `InitiateCheckout` aparece ao abrir o pagamento, antes de preencher nada.
+
+**Como reverter:** reverter o commit.
+
+## Presente de cadastro para afiliados (15/12/2026) — PUBLICADO em 15/12
+
+**Por quê:** pedido do Michel (15/12), depois de ver que ninguém se cadastrou como afiliado desde a campanha. Quem conclui o cadastro de afiliado e envia os documentos ganha, de graça e sem prazo, o áudio de reprogramação da Jornada do Código Interno. Decisão dele: só o áudio, sem a aula em vídeo.
+
+**Regra:** libera no **envio dos documentos**, sem esperar a aprovação. Cadastro bloqueado não recebe. Se a equipe pedir novo envio, o presente continua.
+
+**Onde:**
+- `shared/brindeAfiliado.ts`: o que é o presente (Programa 2, primeiro item = lição 33 "Semana 1", 14 min) e os textos. **Para trocar o presente, mude só este arquivo.** `ativo: false` tira o anúncio e para de liberar; quem já ganhou continua com acesso.
+- `server/cortesias.ts`: tabela `acessosCortesia` (criada em tempo de execução, única por usuário e aula), `liberarBrindeAfiliado` (idempotente), `temCortesia`, `cortesiasDoAluno`.
+- **Separado de `trialPasses` de propósito:** aquela tabela é venda (relatório de vendas, conversões da Meta e do GA4, cliente do Asaas reaproveitado no checkout). Presente não pode cair nesses lugares.
+- Liberação: `afiliados/documentos.ts` (depois do envio) e `afiliados/contas.ts` (`painel`, de novo a cada abertura, para quem enviou antes do presente existir ou se a primeira tentativa falhou).
+- Acesso: `routers/videos.ts` (`checkUserHasAccess`, `getPlaybackUrl` e `checkAccess` aceitam a cortesia como o teste pago, sem prazo e sem trilha).
+- Telas: topo da `/afiliados` e ao lado do formulário (`Presente`), painel do afiliado (`PresenteCadastro`, abas Visão geral e Documentos), Minha Área (cartão "Presente de afiliado" com "Ouvir o áudio" e "Conhecer o curso completo", que leva a `/collections/2`).
+
+**Testes:** `server/cortesias.test.ts` e casos novos em `server/areaAluno.test.ts`. Sem banco local nesta sessão: o SQL de inserção não rodou em teste; a consulta das aulas do presente foi conferida em produção (só leitura).
+
+**Como reverter:** `ativo: false` em `shared/brindeAfiliado.ts`, ou reverter o commit (a tabela `acessosCortesia` pode ficar).
+
+## Interessados por curso (15/12/2026), branch `feat/interessados-por-curso`, NÃO publicada
+
+Objetivo: guardar quem demonstrou interesse num curso (Programa), com autorização LGPD, para avisar depois de nova turma, novidade ou promoção só quem pediu aquele curso.
+
+- **Tabela `marketingInteresses`** (criada em `garantirTabelasMarketing`): `contatoId`, `programaId`, `origem`, `utmSource`, `utmCampaign`, `criadoEm`, `atualizadoEm`, única por (`contatoId`, `programaId`). Um contato pode ter vários cursos. A primeira origem fica; pedir de novo só renova `atualizadoEm`.
+- **`marketingContatos.origem` continua sendo a origem da última autorização** (prova LGPD do que a pessoa aceitou). O histórico de cursos fica em `marketingInteresses`.
+- **Origens novas**: `aviso-curso` ("Pediu aviso de um curso") e `minha-area` ("Minha Área do aluno").
+- **Onde o interesse é gravado**: botão "Me avise de novidades e promoções deste curso" em `/cursos` (cada curso e depois da resposta de desistência, que segue anônima) e na página do Programa (`AvisoDoPrograma`); compra de aula sem conta (`trial.guestCheckout`, curso descoberto por `programaDaAula`) e compra de programa sem conta (`comercial`), sempre que a caixa de novidades vier marcada.
+- **Rotas tRPC**: `marketing.avisarCurso` (pública, limite por IP e 3 pedidos/hora por e-mail, exige Programa ativo e `aceito: true`, manda a confirmação citando o curso), `marketing.minhaInscricao` e `marketing.alterarMinhaInscricao` (Minha Área: marcar manda o link de confirmação; desmarcar cancela na hora), `marketing.interessados` (admin, confirmados e aguardando por Programa).
+- **Campanhas**: `marketingCampanhas.programas` (texto "9,1"); o segmento filtra com `EXISTS` em `marketingInteresses`. Em `/admin/campanhas`, "Somente quem pediu aviso destes cursos".
+- Continua valendo: caixa sempre desmarcada, dupla confirmação, texto único em `TEXTO_CONSENTIMENTO` (cliente e servidor iguais, um teste confere), link de cancelamento em todo envio.
+
+## Caixa de e-mail: composição, rascunhos, modelos e contador (19/12/2026), branch `feat/caixa-email-melhorias`, NÃO publicada
+
+Só tela e comportamento da caixa `/admin/emails`. Regras de envio, remetentes, caixas e webhook de recebimento ficaram como estavam: `enviarNovo`, `responder` e `encaminhar` não foram tocados.
+
+- **Botão Enviar sempre visível.** Novo e-mail, Responder e Encaminhar usam o mesmo diálogo (`client/src/components/caixa/ComporEmailDialog.tsx`): altura máxima de 90% da tela, topo fixo (De/Para/Assunto), meio com rolagem (o texto) e rodapé fixo com os botões. Responder deixou de ser um painel dentro da leitura e virou diálogo. Conferido em 1280x800, 390x700 e 360x560.
+- **Atalho.** Ctrl+Enter (Cmd+Enter no Mac), com o foco em qualquer campo do diálogo, envia. Respeita as mesmas condições do botão (destinatário válido, assunto e texto no Novo; texto na Resposta).
+- **Rascunhos.** Botão "Salvar rascunho" e salvamento automático a cada 30 s, só se algo mudou. Fechar com texto não enviado pergunta: salvar, descartar ou continuar editando. Pasta "Rascunhos" na caixa; clicar reabre o diálogo com o mesmo texto. Enviar apaga o rascunho. Rascunho é de quem escreveu (`criadoPor`): outro admin não vê nem apaga. Encaminhar não tem rascunho (só tem o destinatário).
+- **Modelos.** Botão "Modelos" no topo (nome + assunto + corpo, compartilhados entre os admins). Ao compor, "Inserir modelo" preenche assunto (só no Novo) e corpo; se o corpo já tem texto, o modelo entra no fim. Variáveis `{{empresa}}`, `{{setor}}`, `{{cidade}}` (ou qualquer `{{palavra}}`) viram campos pedidos na hora; variável sem valor continua visível no texto. Lógica em `client/src/lib/modelosEmail.ts`.
+- **Enviados hoje.** Contador no topo: e-mails gravados em `emailEnviados` desde a meia-noite de Brasília (novos e respostas). Encaminhamentos não são gravados lá, então não entram. Só conta o que sai pela caixa, não os e-mails automáticos do site nem o marketing. Considera `criadoEm` em UTC (como o resto da caixa).
+- **Servidor.** `server/caixaEmailExtras.ts` (tabelas `emailRascunhos` e `emailModelos`, criadas na primeira chamada e descritas em `drizzle/schema.ts`) e procedures novas em `server/routers/caixaEmail.ts`: `enviadosHoje`, `listarRascunhos`, `salvarRascunho`, `excluirRascunho`, `listarModelos`, `salvarModelo`, `excluirModelo`.
+- **Testes.** `client/src/lib/modelosEmail.test.ts` (variáveis). Fora da suíte, passaram: servidor contra Postgres local (contador na virada do dia, rascunho por autor, validações) e navegador (botão visível e clicável em desktop e celular, Ctrl+Enter, rascunho salvo/reaberto/autosave, modelo com `{{empresa}}`, contador subindo).
+
+**Como reverter:** reverter o commit. As tabelas `emailRascunhos` e `emailModelos` podem ficar sem uso.
 
 
 ## SEO e GEO: páginas de curso, dados estruturados e robots (26/12/2026) — branch `seo-geo-dez26`

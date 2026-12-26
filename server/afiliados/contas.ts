@@ -5,6 +5,8 @@
  * devolve dado de quem comprou.
  */
 import { randomInt } from "node:crypto";
+import { liberarBrindeAfiliado, temDireitoAoBrinde } from "../cortesias";
+import { BRINDE_AFILIADO } from "../../shared/brindeAfiliado";
 import { sql } from "drizzle-orm";
 import { isValidCpfCnpj, onlyDigits } from "../../shared/br-document";
 import { linkDoPrograma, proximoPagamento, VERSAO_TERMOS_AFILIADOS, type StatusComissao, type TipoMaterial } from "../../shared/afiliados";
@@ -41,7 +43,7 @@ function validarContato(nome: string, whatsapp: string): { nome: string; whatsap
   return { nome: n, whatsapp: w };
 }
 
-export type Cadastro = { nome: string; whatsapp: string; documento: string; redes?: string | null; aceitouTermos: boolean };
+export type Cadastro = { nome: string; whatsapp: string; documento: string; redes?: string | null; aceitouTermos: boolean; origem?: string | null };
 
 export async function cadastrar(
   usuario: { id: number; email: string | null; emailVerified?: number | null },
@@ -66,9 +68,9 @@ export async function cadastrar(
   for (let tentativa = 0; tentativa < 8; tentativa++) {
     const codigo = `AF${randomInt(10_000, 100_000)}`;
     const r = await linhas<{ id: number }>(sql`
-      INSERT INTO "afiliados" ("userId", "codigo", "status", "nome", "email", "whatsapp", "documentoCifrado", "documentoHash", "documentoFinal", "redes", "termosVersao", "ipHash", "aprovadoEm")
+      INSERT INTO "afiliados" ("userId", "codigo", "status", "nome", "email", "whatsapp", "documentoCifrado", "documentoHash", "documentoFinal", "redes", "termosVersao", "ipHash", "aprovadoEm", "origem")
       VALUES (${usuario.id}, ${codigo}, ${status}, ${nome}, ${usuario.email}, ${whatsapp}, ${cifrar(documento)}, ${documentoHash}, ${documento.slice(-4)},
-              ${dados.redes?.trim().slice(0, 500) || null}, ${VERSAO_TERMOS_AFILIADOS}, ${ip ? hashSeguro(`ip|${ip}`) : null}, ${status === "ativo" ? sql`now()` : sql`NULL`})
+              ${dados.redes?.trim().slice(0, 500) || null}, ${VERSAO_TERMOS_AFILIADOS}, ${ip ? hashSeguro(`ip|${ip}`) : null}, ${status === "ativo" ? sql`now()` : sql`NULL`}, ${dados.origem?.trim().slice(0, 191) || null})
       ON CONFLICT DO NOTHING RETURNING "id"`);
     if (r.length) {
       await auditar({ quem: usuario.id, acao: "cadastro", alvoTipo: "afiliado", alvoId: Number(r[0].id), depois: status });
@@ -200,9 +202,14 @@ export async function painel(userId: number, dias: number) {
       FROM "afiliadoMateriais" m LEFT JOIN "contentCollections" c ON c."id" = m."collectionId"
      WHERE m."ativo" = 1 ORDER BY m."id" DESC`) : [];
   const documentos = { ...(await situacaoDoAfiliado(a.id)), obrigatorio: cfg.exigirDocumentos };
+  // Presente de cadastro: confere aqui também, para quem enviou antes dele existir
+  // ou se a liberação no envio falhou. Idempotente.
+  const brindeAula = temDireitoAoBrinde(a.status, documentos.situacao) ? await liberarBrindeAfiliado(userId) : null;
+  const brinde = BRINDE_AFILIADO.ativo ? { nome: BRINDE_AFILIADO.nome, botao: BRINDE_AFILIADO.botao, aulaId: brindeAula } : null;
   return {
     afiliado: a,
     documentos,
+    brinde,
     programaLigado: cfg.ativo,
     regras: { percentual: cfg.percentual, saqueMinimoCents: cfg.saqueMinimoCents, diasLiberacao: cfg.diasLiberacao, janelaDias: cfg.janelaDias, proximoPagamento: proximoPagamento(cfg.diaPagamento) },
     metricas: {

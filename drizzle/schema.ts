@@ -1118,6 +1118,39 @@ export const emailCaixas = pgTable("emailCaixas", {
 });
 
 /**
+ * Rascunhos da caixa de e-mail (/admin/emails). Criada em tempo de execução por
+ * server/caixaEmailExtras.ts. Cada rascunho é de quem o escreveu (`criadoPor`).
+ * tipo: novo | responder (responder guarda a mensagem de origem).
+ */
+export const emailRascunhos = pgTable("emailRascunhos", {
+  id: serial("id").primaryKey(),
+  criadoPor: integer("criadoPor").notNull(),
+  tipo: varchar("tipo", { length: 12 }).notNull(),
+  caixaId: integer("caixaId"),
+  mensagemOrigemId: integer("mensagemOrigemId"),
+  para: varchar("para", { length: 320 }).default("").notNull(),
+  assunto: varchar("assunto", { length: 500 }).default("").notNull(),
+  corpo: text("corpo").default("").notNull(),
+  criadoEm: timestamp("criadoEm").defaultNow().notNull(),
+  atualizadoEm: timestamp("atualizadoEm").defaultNow().notNull(),
+});
+
+/**
+ * Modelos de e-mail reutilizáveis (nome + assunto + corpo, com variáveis
+ * {{empresa}}, {{setor}}, {{cidade}} etc.). Compartilhados entre os admins.
+ * Criada em tempo de execução por server/caixaEmailExtras.ts.
+ */
+export const emailModelos = pgTable("emailModelos", {
+  id: serial("id").primaryKey(),
+  nome: varchar("nome", { length: 120 }).notNull(),
+  assunto: varchar("assunto", { length: 300 }).default("").notNull(),
+  corpo: text("corpo").notNull(),
+  criadoPor: integer("criadoPor"),
+  criadoEm: timestamp("criadoEm").defaultNow().notNull(),
+  atualizadoEm: timestamp("atualizadoEm").defaultNow().notNull(),
+});
+
+/**
  * Configurações do site (chave/valor). Criada em tempo de execução por server/programaVenda.ts.
  * Chaves: modeloComercial ("assinatura" | "avulso"), metodosPagamentoAvulso (JSON).
  */
@@ -1151,4 +1184,13 @@ export const programaCompras = pgTable("programaCompras", {
   grantedBy: integer("grantedBy"),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().notNull(),
+});
+
+/** Por que a pessoa fechou o pagamento sem concluir (anônimo). Ver server/routers/desistencia.ts. */
+export const desistenciasCompra = pgTable("desistenciasCompra", {
+  id: serial("id").primaryKey(),
+  lessonId: integer("lessonId").notNull(),
+  motivo: varchar("motivo", { length: 20 }).notNull(),
+  texto: varchar("texto", { length: 300 }),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
 });

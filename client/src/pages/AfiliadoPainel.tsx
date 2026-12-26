@@ -13,11 +13,12 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { SEOHead } from "@/components/SEOHead";
 import { BOTAO_CHEIO, BOTAO_CLARO, BOTAO_VERDE, Cabecalho, CAMPO, Carregando, CARTAO, dataBR, Falha, Fonte, Selo, SERIF, Vazio } from "@/components/afiliados/marca";
 import { DocumentosAfiliado } from "@/components/afiliados/DocumentosAfiliado";
+import { CampanhaPainel, CampanhaResumo, campanhaLigada } from "@/components/afiliados/CampanhaPainel";
 import { formatarReais } from "@shared/comercial";
 import { ROTULO_COMISSAO, ROTULO_MATERIAL, valorDaComissao, type StatusComissao, type TipoMaterial } from "@shared/afiliados";
 
 const ABAS = [
-  ["visao", "Visão geral"], ["documentos", "Documentos"], ["cursos", "Cursos"], ["links", "Meus links"], ["vendas", "Minhas vendas"], ["comissoes", "Comissões"],
+  ["visao", "Visão geral"], ["campanha", "Campanha"], ["documentos", "Documentos"], ["cursos", "Cursos"], ["links", "Meus links"], ["vendas", "Minhas vendas"], ["comissoes", "Comissões"],
   ["materiais", "Materiais de divulgação"], ["pagamentos", "Pagamentos"], ["config", "Configurações"], ["suporte", "Suporte"],
 ] as const;
 type Aba = (typeof ABAS)[number][0];
@@ -39,6 +40,9 @@ export default function AfiliadoPainel() {
   const [dias, setDias] = useState<7 | 30 | 90>(30);
   const [aba, setAba] = useState<Aba>(abaDoEndereco);
   const q = trpc.afiliados.painel.useQuery({ dias }, { enabled: !!user, placeholderData: (a) => a });
+  const camp = trpc.afiliados.campanha.useQuery(undefined, { enabled: !!user });
+  const campanhaAberta = campanhaLigada(camp.data);
+  const abas = ABAS.filter(([id]) => id !== "campanha" || campanhaAberta);
   useEffect(() => {
     const f = () => setAba(abaDoEndereco());
     window.addEventListener("hashchange", f);
@@ -61,7 +65,7 @@ export default function AfiliadoPainel() {
   else corpo = (
     <div className="flex flex-col md:flex-row">
       <nav aria-label="Seções do painel" className="flex shrink-0 gap-1 overflow-x-auto border-b border-[#E3DDD3] bg-white p-2 md:w-60 md:flex-col md:border-b-0 md:border-r md:p-4">
-        {ABAS.map(([id, rotulo]) => (
+        {abas.map(([id, rotulo]) => (
           <a key={id} href={`#${id}`} aria-current={aba === id ? "page" : undefined}
             className={`flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-xl px-3 text-sm font-medium ${aba === id ? "bg-[#0B3354] text-white" : "text-[#24303A] hover:bg-[#E6EFEE]"}`}>
             {rotulo}
@@ -78,7 +82,10 @@ export default function AfiliadoPainel() {
         </div>
         <Aviso d={d} />
         {aba !== "documentos" && <PedirDocumentos d={d} />}
+        {(aba === "visao" || aba === "documentos") && <PresenteCadastro d={d} />}
+        {aba === "visao" && campanhaLigada(camp.data) && <CampanhaResumo d={camp.data} />}
         {aba === "visao" && <Visao d={d} dias={dias} setDias={setDias} />}
+        {aba === "campanha" && camp.data && <CampanhaPainel d={camp.data} />}
         {aba === "documentos" && <DocumentosAfiliado {...d.documentos} bloqueado={d.afiliado.status === "bloqueado"} />}
         {aba === "cursos" && <Cursos d={d} />}
         {aba === "links" && <Links d={d} />}
@@ -366,6 +373,22 @@ function Suporte() {
         <Link href="/contact" className={BOTAO_CHEIO}>Falar com a equipe</Link>
         <Link href="/afiliados/termos" className={BOTAO_CLARO}>Ler os termos</Link>
       </div>
+    </div>
+  );
+}
+
+/** Presente de cadastro: liberado depois do envio dos documentos (server/cortesias.ts). */
+function PresenteCadastro({ d }: { d: Painel }) {
+  if (!d.brinde) return null;
+  const liberado = d.brinde.aulaId != null;
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#E8C98A] bg-white p-5">
+      <p className="max-w-lg text-sm text-[#24303A]">
+        {liberado
+          ? <>Seu presente está liberado: <span className="font-semibold">{d.brinde.nome}</span>. Ele fica na sua Minha Área, sem prazo para ouvir.</>
+          : <>Ao enviar seus documentos, você ganha <span className="font-semibold">{d.brinde.nome}</span>, liberado na sua Minha Área.</>}
+      </p>
+      {liberado && <Link href={`/lesson/${d.brinde.aulaId}`} className={BOTAO_VERDE}>{d.brinde.botao}</Link>}
     </div>
   );
 }

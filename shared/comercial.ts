@@ -14,7 +14,12 @@ export const MODELO_PADRAO: ModeloComercial = "assinatura";
 export type MetodoPagamento = "pix" | "cartao" | "boleto";
 export const METODOS: MetodoPagamento[] = ["pix", "cartao", "boleto"];
 export type MetodosAtivos = Record<MetodoPagamento, boolean>;
-export const METODOS_PADRAO: MetodosAtivos = { pix: true, cartao: true, boleto: false };
+/**
+ * Boleto ligado por padrão desde 15/12/2026: as páginas de venda prometem
+ * "Pix, boleto ou cartão" e o modal do curso completo não oferecia boleto.
+ * O admin ainda desliga qualquer forma em Comercial.
+ */
+export const METODOS_PADRAO: MetodosAtivos = { pix: true, cartao: true, boleto: true };
 
 export const NOME_METODO: Record<MetodoPagamento, string> = {
   pix: "Pix",
@@ -52,7 +57,7 @@ export type ErroPreco = string | null;
 /**
  * Preço de venda obrigatório para vender; o "de" (riscado) é opcional e,
  * quando existe, precisa ser maior que o preço de venda. Assim a tela nunca
- * mostra "de R$ 57 por R$ 197" nem um riscado igual ao preço.
+ * mostra "de R$ 99,90 por R$ 197" nem um riscado igual ao preço.
  */
 export function validarPrecos(precoCentavos: number | null, precoOriginalCentavos: number | null): ErroPreco {
   if (precoCentavos == null) return null; // sem preço = não vende avulso; não é erro

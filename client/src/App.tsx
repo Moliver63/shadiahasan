@@ -47,6 +47,7 @@ const AdminPerguntas = lazy(() => import("./pages/AdminPerguntas"));
 const AdminCampanhas = lazy(() => import("./pages/AdminCampanhas"));
 const Afiliados = lazy(() => import("./pages/Afiliados"));
 const AfiliadosTermos = lazy(() => import("./pages/AfiliadosTermos"));
+const AfiliadosCampanha = lazy(() => import("./pages/AfiliadosCampanha"));
 const AfiliadoPainel = lazy(() => import("./pages/AfiliadoPainel"));
 const AdminAfiliados = lazy(() => import("./pages/AdminAfiliados"));
 const CertificadoVerificar = lazy(() => import("./pages/CertificadoVerificar"));
@@ -134,6 +135,7 @@ function Router() {
       {/* Páginas do servidor: só caem aqui se um service worker antigo interceptar */}
       <Route path={"/diario"} component={PaginaDoServidor} />
       <Route path={"/cursos"} component={PaginaDoServidor} />
+      <Route path={"/neuroplasticidade"} component={PaginaDoServidor} />
       <Route path={"/presentes/diario"} component={PaginaDoServidor} />
       <Route path={"/avaliacao/:token"} component={PaginaDoServidor} />
       <Route path={"/courses"} component={Courses} />
@@ -195,6 +197,7 @@ function Router() {
       <Route path={"/reset-password"} component={ResetPassword} />
       <Route path={"/afiliados"} component={Afiliados} />
       <Route path={"/afiliados/termos"} component={AfiliadosTermos} />
+      <Route path={"/afiliados/campanha"} component={AfiliadosCampanha} />
       <Route path={"/afiliados/painel"} component={AfiliadoPainel} />
       <ProtectedRoute path={"/admin/afiliados"} component={AdminAfiliados} requireAdmin />
       <Route path={"/terms"} component={Terms} />

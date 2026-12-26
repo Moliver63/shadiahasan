@@ -45,9 +45,9 @@ describe("referência e formas de pagamento", () => {
     expect(lerRefPrograma("programa:12:9:x")).toBeNull();
   });
 
-  it("formas de pagamento: padrão Pix e cartão, ignora lixo", () => {
-    expect(metodosAtivos(undefined)).toEqual({ pix: true, cartao: true, boleto: false });
-    expect(metodosAtivos({ boleto: true, pix: "sim" })).toEqual({ pix: true, cartao: true, boleto: true });
+  it("formas de pagamento: padrão Pix, cartão e boleto, ignora lixo", () => {
+    expect(metodosAtivos(undefined)).toEqual({ pix: true, cartao: true, boleto: true });
+    expect(metodosAtivos({ boleto: false, pix: "sim" })).toEqual({ pix: true, cartao: true, boleto: false });
   });
 
   it("quebra textos do admin em linhas e parágrafos", () => {

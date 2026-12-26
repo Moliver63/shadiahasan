@@ -61,6 +61,7 @@ function Editor({ id, onClose }: { id: number | null; onClose: () => void }) {
   const utils = trpc.useUtils();
   const existente = trpc.marketing.campanha.useQuery({ id: id ?? 0 }, { enabled: !!id });
   const origens = trpc.marketing.origens.useQuery();
+  const interessados = trpc.marketing.interessados.useQuery();
 
   const [carregou, setCarregou] = useState(!id);
   const [idAtual, setIdAtual] = useState<number | null>(id);
@@ -71,16 +72,18 @@ function Editor({ id, onClose }: { id: number | null; onClose: () => void }) {
   const [botaoUrl, setBotaoUrl] = useState("");
   const [sel, setSel] = useState<Origem[]>([]);
   const [semAssinatura, setSemAssinatura] = useState(false);
+  const [programas, setProgramas] = useState<number[]>([]);
   const [confirmar, setConfirmar] = useState(false);
 
   useEffect(() => {
     const c = existente.data?.campanha;
     if (!id || !c || carregou) return;
     setNome(c.nome); setAssunto(c.assunto); setCorpo(c.corpo); setBotaoTexto(c.botaoTexto ?? ""); setBotaoUrl(c.botaoUrl ?? "");
-    setSel(c.origens as Origem[]); setSemAssinatura(c.semAssinatura); setCarregou(true);
+    setSel(c.origens as Origem[]); setSemAssinatura(c.semAssinatura); setProgramas(c.programas ?? []); setCarregou(true);
   }, [existente.data, id, carregou]);
 
-  const segmento = useMemo(() => ({ origens: sel, semAssinatura }), [sel, semAssinatura]);
+  const segmento = useMemo(() => ({ origens: sel, semAssinatura, programas }), [sel, semAssinatura, programas]);
+  const alternarPrograma = (pid: number) => setProgramas((p) => (p.includes(pid) ? p.filter((x) => x !== pid) : [...p, pid]));
   const contagem = trpc.marketing.contar.useQuery(segmento);
   const total = contagem.data?.total ?? 0;
 
@@ -163,6 +166,18 @@ function Editor({ id, onClose }: { id: number | null; onClose: () => void }) {
                     </label>
                   ))}
                 </div>
+                {(interessados.data ?? []).length > 0 && (
+                  <div className="space-y-2 border-t pt-3">
+                    <p className="text-sm">Somente quem pediu aviso destes cursos</p>
+                    <p className="text-xs text-muted-foreground">Sem nenhum marcado, o curso não filtra. Entre parênteses, quantos confirmaram.</p>
+                    {(interessados.data ?? []).map((p) => (
+                      <label key={p.programaId} className="flex cursor-pointer items-center gap-2.5 text-sm">
+                        <Checkbox checked={programas.includes(p.programaId)} onCheckedChange={() => alternarPrograma(p.programaId)} />
+                        {p.titulo} <span className="text-muted-foreground tabular-nums">({p.ativos})</span>
+                      </label>
+                    ))}
+                  </div>
+                )}
                 <label className="flex cursor-pointer items-center justify-between gap-3 border-t pt-3 text-sm">
                   <span>Somente quem ainda não assina nenhum plano</span>
                   <Switch checked={semAssinatura} onCheckedChange={setSemAssinatura} />
@@ -317,6 +332,7 @@ function Acompanhar({ id, onClose }: { id: number; onClose: () => void }) {
 
 export default function AdminCampanhas() {
   const resumo = trpc.marketing.resumo.useQuery();
+  const interessados = trpc.marketing.interessados.useQuery();
   const campanhas = trpc.marketing.campanhas.useQuery(undefined, { refetchInterval: (q) => (q.state.data?.some((c) => c.status === "enviando") ? 4000 : false) });
   const utils = trpc.useUtils();
   const [aba, setAba] = useState("campanhas");
@@ -355,6 +371,12 @@ export default function AdminCampanhas() {
         {r && r.ativos > 0 && (
           <p className="-mt-4 text-sm text-muted-foreground">
             De onde vieram: {r.porOrigem.map((o) => `${o.rotulo} (${o.ativos})`).join(", ")}.
+          </p>
+        )}
+        {(interessados.data ?? []).some((p) => p.ativos + p.pendentes > 0) && (
+          <p className="-mt-4 text-sm text-muted-foreground">
+            Pediram aviso de um curso:{" "}
+            {(interessados.data ?? []).filter((p) => p.ativos + p.pendentes > 0).map((p) => `${p.titulo} (${p.ativos} confirmados${p.pendentes ? `, ${p.pendentes} aguardando` : ""})`).join(", ")}.
           </p>
         )}
 

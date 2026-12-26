@@ -131,3 +131,22 @@ describe("painel do aluno", () => {
     expect(a.certificados[0]).toMatchObject({ tipo: "aula", titulo: "Aula 1", numero: "SH-2026-AAAAAAAA" });
   });
 });
+
+describe("presente (aula de cortesia)", () => {
+  it("fica ativo sem prazo, mostra o curso como presente e vence o teste pago da mesma aula", () => {
+    const d = base();
+    d.testes = [
+      { lessonId: 21, courseId: 2, status: "active", invoiceUrl: null, dueDate: null, paidAt: dia("2026-10-01"), expiresAt: dia("2026-10-08"), createdAt: dia("2026-10-01") },
+      { lessonId: 21, courseId: 2, status: "active", invoiceUrl: null, dueDate: null, paidAt: null, expiresAt: null, createdAt: dia("2026-09-01"), presente: true },
+    ];
+    const a = montarAreaAluno(d, agora);
+    expect(a.testes).toHaveLength(1);
+    expect(a.testes[0]).toMatchObject({ aulaId: 21, status: "ativo", presente: true, expiraEm: null, linkPagamento: null });
+    expect(a.cursos.find((c) => c.id === 2)).toMatchObject({ origem: "presente", proximaAulaId: 21 });
+    expect(a.compras).toHaveLength(0);
+  });
+  it("statusDoTeste trata o presente como ativo mesmo sem data", () => {
+    expect(statusDoTeste({ status: "active", expiresAt: null, dueDate: null, presente: true }, agora, "2026-10-30")).toBe("ativo");
+    expect(statusDoTeste({ status: "active", expiresAt: null, dueDate: null }, agora, "2026-10-30")).toBe("expirado");
+  });
+});

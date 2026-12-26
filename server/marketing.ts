@@ -27,7 +27,7 @@ import * as db from "./db";
 export const TEXTO_CONSENTIMENTO_VERSAO = "2026-10-31";
 export const TEXTO_CONSENTIMENTO = "Quero receber novidades, conteúdos e ofertas da Shadia Hasan por e-mail. Posso cancelar quando quiser.";
 
-export const ORIGENS = ["home", "cadastro", "compra-aula", "compra-programa", "diario-gratis", "super-avaliacao", "autoavaliacao"] as const;
+export const ORIGENS = ["home", "cadastro", "compra-aula", "compra-programa", "diario-gratis", "super-avaliacao", "autoavaliacao", "aviso-curso", "minha-area"] as const;
 export type Origem = (typeof ORIGENS)[number];
 export const ROTULO_ORIGEM: Record<Origem, string> = {
   home: "Formulário da home",
@@ -37,6 +37,8 @@ export const ROTULO_ORIGEM: Record<Origem, string> = {
   "diario-gratis": "Exercício grátis do Diário",
   "super-avaliacao": "Super Avaliação do Diário",
   autoavaliacao: "Autoavaliação (anúncios)",
+  "aviso-curso": "Pediu aviso de um curso",
+  "minha-area": "Minha Área do aluno",
 };
 
 /**
@@ -133,6 +135,21 @@ export function garantirTabelasMarketing(): Promise<boolean> {
           const [nome, tipo] = coluna.split(" ");
           await d.execute(sql.raw(`ALTER TABLE "marketingContatos" ADD COLUMN IF NOT EXISTS "${nome}" ${tipo}`));
         }
+        // Interesse por curso (15/12/2026): um contato pode se interessar por vários Programas.
+        // Só entra junto com uma autorização (registrarContato). Guarda a primeira e a última vez.
+        await d.execute(sql`
+          CREATE TABLE IF NOT EXISTS "marketingInteresses" (
+            "id" serial PRIMARY KEY,
+            "contatoId" integer NOT NULL,
+            "programaId" integer NOT NULL,
+            "origem" varchar(40) NOT NULL,
+            "utmSource" varchar(100),
+            "utmCampaign" varchar(150),
+            "criadoEm" timestamptz NOT NULL DEFAULT now(),
+            "atualizadoEm" timestamptz NOT NULL DEFAULT now(),
+            UNIQUE ("contatoId", "programaId")
+          )
+        `);
         await d.execute(sql`
           CREATE TABLE IF NOT EXISTS "marketingCampanhas" (
             "id" serial PRIMARY KEY,
@@ -163,6 +180,8 @@ export function garantirTabelasMarketing(): Promise<boolean> {
             PRIMARY KEY ("campanhaId", "contatoId")
           )
         `);
+        // Público por curso de interesse (lista de ids de Programa, separada por vírgula).
+        await d.execute(sql`ALTER TABLE "marketingCampanhas" ADD COLUMN IF NOT EXISTS "programas" varchar(200) NOT NULL DEFAULT ''`);
         return true;
       } catch (e) {
         console.warn("[Marketing] tabelas indisponíveis:", e instanceof Error ? e.message : e);
@@ -194,7 +213,22 @@ export type OrigemDoClique = { perfil?: string | null; utmSource?: string | null
 
 const limpar = (v: string | null | undefined, max: number) => (v ?? "").trim().slice(0, max) || null;
 
-export async function registrarContato(p: { email: string; nome?: string | null; origem: Origem; userId?: number | null } & OrigemDoClique): Promise<ResultadoRegistro> {
+/** Id de Programa aceitável (inteiro positivo) ou null. */
+export function programaIdValido(v: unknown): number | null {
+  const n = typeof v === "string" ? Number(v) : v;
+  return typeof n === "number" && Number.isInteger(n) && n > 0 && n < 2_147_483_647 ? n : null;
+}
+
+/** Grava (ou renova) o interesse do contato num Programa. A primeira origem fica; a data de atualização muda. */
+async function gravarInteresse(tx: any, contatoId: number, programaId: number, origem: Origem, utmSource: string | null, utmCampaign: string | null) {
+  await tx.execute(sql`
+    INSERT INTO "marketingInteresses" ("contatoId","programaId","origem","utmSource","utmCampaign")
+    VALUES (${contatoId}, ${programaId}, ${origem}, ${utmSource}, ${utmCampaign})
+    ON CONFLICT ("contatoId","programaId") DO UPDATE SET "atualizadoEm" = now()
+  `);
+}
+
+export async function registrarContato(p: { email: string; nome?: string | null; origem: Origem; userId?: number | null; programaId?: number | null } & OrigemDoClique): Promise<ResultadoRegistro> {
   const vazio: ResultadoRegistro = { enviarConfirmacao: false, jaAtivo: false, token: null };
   const email = normalizarEmail(p.email);
   if (!emailValido(email)) return vazio;
@@ -208,20 +242,24 @@ export async function registrarContato(p: { email: string; nome?: string | null;
   const utmSource = limpar(p.utmSource, 100);
   const utmCampaign = limpar(p.utmCampaign, 150);
   const utmTerm = limpar(p.utmTerm, 200);
+  const programaId = programaIdValido(p.programaId);
 
   return await d.transaction(async (tx) => {
     const atual = linhasDe(await tx.execute(sql`SELECT * FROM "marketingContatos" WHERE "email" = ${email} FOR UPDATE`))[0];
 
     if (!atual) {
       const token = novoToken();
-      await tx.execute(sql`
+      const novo = linhasDe(await tx.execute(sql`
         INSERT INTO "marketingContatos" ("email","nome","origem","token","userId","consentimentoTexto","confirmadoEm","confirmacaoEnviadaEm","perfil","utmSource","utmCampaign","utmTerm")
         VALUES (${email}, ${nome}, ${p.origem}, ${token}, ${p.userId ?? null}, ${TEXTO_CONSENTIMENTO_VERSAO},
                 ${dupla ? null : sql`now()`}, ${dupla ? sql`now()` : null}, ${perfil}, ${utmSource}, ${utmCampaign}, ${utmTerm})
-      `);
+        RETURNING "id"
+      `))[0];
+      if (programaId && novo) await gravarInteresse(tx, Number(novo.id), programaId, p.origem, utmSource, utmCampaign);
       return { enviarConfirmacao: dupla, jaAtivo: !dupla, token };
     }
 
+    if (programaId) await gravarInteresse(tx, Number(atual.id), programaId, p.origem, utmSource, utmCampaign);
     const ativo = contatoAtivo({ confirmadoEm: atual.confirmadoEm, descadastradoEm: atual.descadastradoEm });
     if (ativo) {
       // Já recebe: só completa nome e vínculo com a conta, se faltavam.
@@ -347,3 +385,76 @@ export async function marcarConfirmacao(token: string, enviada: boolean): Promis
   await d.execute(sql`UPDATE "marketingContatos" SET "confirmacaoEnviadaEm" = ${enviada ? sql`now()` : null} WHERE "token" = ${token}`);
 }
 
+
+// ─── Interesse por curso e Minha Área (15/12/2026) ───────────────────────────
+
+/** Programa ativo com esse id? Devolve o título (para o e-mail de confirmação) ou null. */
+export async function programaAtivo(programaId: number): Promise<{ id: number; titulo: string } | null> {
+  const d = await db.getDb();
+  if (!d) return null;
+  const r = linhasDe(await d.execute(sql`SELECT "id","title" FROM "contentCollections" WHERE "id" = ${programaId} AND "isActive" = 1`))[0];
+  return r ? { id: Number(r.id), titulo: String(r.title) } : null;
+}
+
+/** Programa da aula (para registrar o interesse de quem compra a aula experimental). */
+export async function programaDaAula(lessonId: number): Promise<number | null> {
+  try {
+    const d = await db.getDb();
+    if (!d) return null;
+    const r = linhasDe(await d.execute(sql`
+      SELECT i."collectionId" FROM "contentCollectionItems" i
+        JOIN "contentCollections" c ON c."id" = i."collectionId"
+       WHERE i."lessonId" = ${lessonId}
+       ORDER BY c."isActive" DESC, c."order" ASC, i."collectionId" ASC LIMIT 1
+    `))[0];
+    return r ? Number(r.collectionId) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Interessados ativos por Programa, para o painel e para escolher o público da campanha. */
+export async function interessadosPorPrograma(): Promise<{ programaId: number; titulo: string; ativos: number; pendentes: number }[]> {
+  if (!(await garantirTabelasMarketing())) return [];
+  const d = await db.getDb();
+  if (!d) return [];
+  const r = linhasDe(await d.execute(sql`
+    SELECT p."id" AS "programaId", p."title" AS titulo,
+      COUNT(c."id") FILTER (WHERE c."confirmadoEm" IS NOT NULL AND c."descadastradoEm" IS NULL)::int AS ativos,
+      COUNT(c."id") FILTER (WHERE c."confirmadoEm" IS NULL AND c."descadastradoEm" IS NULL)::int AS pendentes
+    FROM "contentCollections" p
+    LEFT JOIN "marketingInteresses" i ON i."programaId" = p."id"
+    LEFT JOIN "marketingContatos" c ON c."id" = i."contatoId"
+    WHERE p."isActive" = 1 OR i."id" IS NOT NULL
+    GROUP BY p."id", p."title", p."order"
+    ORDER BY p."order" ASC, p."id" ASC
+  `));
+  return r.map((x) => ({ programaId: Number(x.programaId), titulo: String(x.titulo), ativos: Number(x.ativos), pendentes: Number(x.pendentes) }));
+}
+
+export type SituacaoDaConta = "ativo" | "pendente" | "cancelado" | "nenhum";
+
+/** Situação do e-mail da conta na lista (Minha Área). */
+export async function situacaoDoEmail(email: string): Promise<SituacaoDaConta> {
+  const e = normalizarEmail(email);
+  if (!emailValido(e) || !(await garantirTabelasMarketing())) return "nenhum";
+  const d = await db.getDb();
+  if (!d) return "nenhum";
+  const c = linhasDe(await d.execute(sql`SELECT "confirmadoEm","descadastradoEm" FROM "marketingContatos" WHERE "email" = ${e}`))[0];
+  if (!c) return "nenhum";
+  if (c.descadastradoEm) return "cancelado";
+  return c.confirmadoEm ? "ativo" : "pendente";
+}
+
+/** Cancela pela conta logada (Minha Área). Idempotente. */
+export async function descadastrarPorEmail(email: string): Promise<boolean> {
+  const e = normalizarEmail(email);
+  if (!emailValido(e) || !(await garantirTabelasMarketing())) return false;
+  const d = await db.getDb();
+  if (!d) return false;
+  const r = linhasDe(await d.execute(sql`
+    UPDATE "marketingContatos" SET "descadastradoEm" = COALESCE("descadastradoEm", now())
+    WHERE "email" = ${e} RETURNING "id"
+  `));
+  return r.length > 0;
+}

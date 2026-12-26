@@ -24,7 +24,15 @@ const PROCESSANDO_EXPIRA_MIN = 5;
 
 // ─── Regras puras ───────────────────────────────────────────────────────────
 
-export type Segmento = { origens: Origem[]; semAssinatura: boolean };
+/** programas: ids de Programa; vazio = qualquer interesse (ou nenhum). */
+export type Segmento = { origens: Origem[]; semAssinatura: boolean; programas?: number[] };
+
+export function programasDeTexto(t: string | null | undefined): number[] {
+  return Array.from(new Set((t ?? "").split(",").map((s) => Number(s.trim())).filter((n) => Number.isInteger(n) && n > 0)));
+}
+export function programasParaTexto(p: number[] | null | undefined): string {
+  return Array.from(new Set((p ?? []).filter((n) => Number.isInteger(n) && n > 0))).slice(0, 20).join(",");
+}
 
 export function origensDeTexto(t: string | null | undefined): Origem[] {
   return (t ?? "").split(",").map((s) => s.trim()).filter((s): s is Origem => (ORIGENS as readonly string[]).includes(s));
@@ -62,7 +70,11 @@ export const temAssinatura = sql`
 function filtroSegmento(seg: Segmento) {
   const origens = seg.origens.length ? sql`AND c."origem" IN (${sql.join(seg.origens.map((o) => sql`${o}`), sql`, `)})` : sql``;
   const semAss = seg.semAssinatura ? sql`AND NOT ${temAssinatura}` : sql``;
-  return sql`c."confirmadoEm" IS NOT NULL AND c."descadastradoEm" IS NULL ${origens} ${semAss}`;
+  const progs = (seg.programas ?? []).filter((n) => Number.isInteger(n) && n > 0);
+  const interesse = progs.length
+    ? sql`AND EXISTS (SELECT 1 FROM "marketingInteresses" i WHERE i."contatoId" = c."id" AND i."programaId" IN (${sql.join(progs.map((n) => sql`${n}`), sql`, `)}))`
+    : sql``;
+  return sql`c."confirmadoEm" IS NOT NULL AND c."descadastradoEm" IS NULL ${origens} ${semAss} ${interesse}`;
 }
 
 export async function contarSegmento(seg: Segmento): Promise<number> {
@@ -77,13 +89,13 @@ export async function contarSegmento(seg: Segmento): Promise<number> {
 
 export type Campanha = {
   id: number; nome: string; assunto: string; corpo: string; botaoTexto: string | null; botaoUrl: string | null;
-  origens: Origem[]; semAssinatura: boolean; status: string; criadoEm: Date; iniciadoEm: Date | null; concluidoEm: Date | null;
+  origens: Origem[]; semAssinatura: boolean; programas: number[]; status: string; criadoEm: Date; iniciadoEm: Date | null; concluidoEm: Date | null;
 };
 
 function mapear(r: any): Campanha {
   return {
     id: Number(r.id), nome: r.nome, assunto: r.assunto, corpo: r.corpo, botaoTexto: r.botaoTexto, botaoUrl: r.botaoUrl,
-    origens: origensDeTexto(r.origens), semAssinatura: !!r.semAssinatura, status: r.status,
+    origens: origensDeTexto(r.origens), semAssinatura: !!r.semAssinatura, programas: programasDeTexto(r.programas), status: r.status,
     criadoEm: new Date(r.criadoEm), iniciadoEm: r.iniciadoEm ? new Date(r.iniciadoEm) : null, concluidoEm: r.concluidoEm ? new Date(r.concluidoEm) : null,
   };
 }
@@ -117,7 +129,7 @@ export async function listarCampanhas(): Promise<ResumoCampanha[]> {
 
 export async function salvarCampanha(p: {
   id?: number | null; nome: string; assunto: string; corpo: string; botaoTexto?: string | null; botaoUrl?: string | null;
-  origens: Origem[]; semAssinatura: boolean; criadoPor: number | null;
+  origens: Origem[]; semAssinatura: boolean; programas?: number[]; criadoPor: number | null;
 }): Promise<number> {
   const erro = validarConteudo(p);
   if (erro) throw new Error(erro);
@@ -127,19 +139,20 @@ export async function salvarCampanha(p: {
   const bt = (p.botaoTexto ?? "").trim() || null;
   const bu = (p.botaoUrl ?? "").trim() || null;
   const og = origensParaTexto(p.origens);
+  const pg = programasParaTexto(p.programas);
   if (p.id) {
     const r = linhasDe(await d.execute(sql`
       UPDATE "marketingCampanhas"
       SET "nome" = ${p.nome.trim()}, "assunto" = ${p.assunto.trim()}, "corpo" = ${p.corpo}, "botaoTexto" = ${bt}, "botaoUrl" = ${bu},
-          "origens" = ${og}, "semAssinatura" = ${p.semAssinatura}
+          "origens" = ${og}, "semAssinatura" = ${p.semAssinatura}, "programas" = ${pg}
       WHERE "id" = ${p.id} AND "status" = 'rascunho' RETURNING "id"
     `));
     if (!r.length) throw new Error("Só dá para editar campanhas em rascunho.");
     return p.id;
   }
   const r = linhasDe(await d.execute(sql`
-    INSERT INTO "marketingCampanhas" ("nome","assunto","corpo","botaoTexto","botaoUrl","origens","semAssinatura","criadoPor")
-    VALUES (${p.nome.trim()}, ${p.assunto.trim()}, ${p.corpo}, ${bt}, ${bu}, ${og}, ${p.semAssinatura}, ${p.criadoPor}) RETURNING "id"
+    INSERT INTO "marketingCampanhas" ("nome","assunto","corpo","botaoTexto","botaoUrl","origens","semAssinatura","programas","criadoPor")
+    VALUES (${p.nome.trim()}, ${p.assunto.trim()}, ${p.corpo}, ${bt}, ${bu}, ${og}, ${p.semAssinatura}, ${pg}, ${p.criadoPor}) RETURNING "id"
   `));
   return Number(r[0].id);
 }
@@ -208,7 +221,7 @@ async function montarFila(c: Campanha): Promise<number> {
   if (!d) return 0;
   const r = linhasDe(await d.execute(sql`
     INSERT INTO "marketingEnvios" ("campanhaId","contatoId","email")
-    SELECT ${c.id}, c."id", c."email" FROM "marketingContatos" c WHERE ${filtroSegmento({ origens: c.origens, semAssinatura: c.semAssinatura })}
+    SELECT ${c.id}, c."id", c."email" FROM "marketingContatos" c WHERE ${filtroSegmento({ origens: c.origens, semAssinatura: c.semAssinatura, programas: c.programas })}
     ON CONFLICT ("campanhaId","contatoId") DO NOTHING RETURNING "contatoId"
   `));
   return r.length;

@@ -176,7 +176,7 @@ export const comercialRouter = router({
           origin: urlCanonica(),
           atribuicao: atribuicaoDe(input.atribuicao, ctx.req),
         });
-        if (input.aceitaNovidades === true) void registrarAutorizacao({ email: input.email, nome: input.nome, origem: "compra-programa" });
+        if (input.aceitaNovidades === true) void registrarAutorizacao({ email: input.email, nome: input.nome, origem: "compra-programa", programaId: input.collectionId });
         return r;
       } catch (e) { erro(e); }
     }),

@@ -20,6 +20,7 @@ import { formatarReais, precoVendavel } from "@shared/comercial";
 import { textoSugeridoPara } from "@shared/catalogoSugerido";
 import VendaProgramaDialog from "@/components/programa/VendaProgramaDialog";
 import SuperAvaliacoesCard from "@/components/programa/SuperAvaliacoesCard";
+import FunilVendasCard from "@/components/programa/FunilVendasCard";
 
 const STATUS: Record<string, { rotulo: string; classe: string }> = {
   active: { rotulo: "Liberado", classe: "bg-emerald-100 text-emerald-800" },
@@ -159,6 +160,8 @@ export default function AdminComercial() {
             <p className="text-xs text-muted-foreground mt-3">Receita = compras liberadas via Asaas (sem cortesias). O extrato completo fica em Financeiro.</p>
           </CardContent>
         </Card>
+
+        <FunilVendasCard />
 
         <Card>
           <CardHeader className="flex flex-row items-center justify-between gap-3 space-y-0">

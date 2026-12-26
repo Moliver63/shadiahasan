@@ -111,3 +111,36 @@ describe("e-mails", () => {
     expect(h["List-Unsubscribe-Post"]).toBe("List-Unsubscribe=One-Click");
   });
 });
+
+describe("interessados por curso (15/12/2026)", () => {
+  it("aceita só ids de Programa inteiros e positivos", async () => {
+    const { programaIdValido } = await import("./marketing");
+    expect(programaIdValido(9)).toBe(9);
+    expect(programaIdValido("2")).toBe(2);
+    expect(programaIdValido(0)).toBeNull();
+    expect(programaIdValido(-1)).toBeNull();
+    expect(programaIdValido(1.5)).toBeNull();
+    expect(programaIdValido("abc")).toBeNull();
+    expect(programaIdValido(undefined)).toBeNull();
+  });
+
+  it("guarda e lê a lista de cursos da campanha sem repetir nem aceitar lixo", async () => {
+    const { programasDeTexto, programasParaTexto } = await import("./marketingEnvio");
+    expect(programasParaTexto([9, 1, 9, -3, 0])).toBe("9,1");
+    expect(programasParaTexto(undefined)).toBe("");
+    expect(programasDeTexto("9, 1,x,,1")).toEqual([9, 1]);
+    expect(programasDeTexto(null)).toEqual([]);
+  });
+
+  it("o e-mail de confirmação diz de qual curso a pessoa pediu aviso e escapa o título", () => {
+    const m = montarEmailConfirmacao({ email: "maria@exemplo.com", token: TOKEN, base, curso: "Código <Interno>" });
+    expect(m.html).toContain("Código &lt;Interno&gt;");
+    expect(m.html).not.toContain("<Interno>");
+  });
+
+  it("tem origens próprias para o aviso de curso e para a Minha Área", async () => {
+    const { ORIGENS } = await import("./marketing");
+    expect(ORIGENS).toContain("aviso-curso");
+    expect(ORIGENS).toContain("minha-area");
+  });
+});

@@ -17,6 +17,7 @@ import type { inferRouterOutputs } from "@trpc/server";
 import type { AppRouter } from "../../../server/routers";
 import { trpc } from "@/lib/trpc";
 import { ConferirDocumentos } from "@/components/afiliados/ConferirDocumentos";
+import { AdminCampanha } from "@/components/afiliados/AdminCampanha";
 import { ROTULO_ANALISE, type SituacaoAnalise } from "@shared/afiliadosDocumentos";
 import { dataBR, Selo } from "@/components/afiliados/marca";
 import { formatarReais, reaisParaCentavos } from "@shared/comercial";
@@ -64,11 +65,12 @@ export default function AdminAfiliados() {
         </div>
         <Tabs defaultValue="visao">
           <TabsList className="h-auto flex-wrap justify-start">
-            {[["visao", "Visão geral"], ["afiliados", "Afiliados"], ["saques", "Saques"], ["materiais", "Materiais"], ["regras", "Regras"], ["relatorios", "Relatórios"], ["auditoria", "Auditoria"]].map(([v, r]) => <TabsTrigger key={v} value={v}>{r}</TabsTrigger>)}
+            {[["visao", "Visão geral"], ["afiliados", "Afiliados"], ["saques", "Saques"], ["campanha", "Campanha"], ["materiais", "Materiais"], ["regras", "Regras"], ["relatorios", "Relatórios"], ["auditoria", "Auditoria"]].map(([v, r]) => <TabsTrigger key={v} value={v}>{r}</TabsTrigger>)}
           </TabsList>
           <TabsContent value="visao" className="mt-4"><Visao /></TabsContent>
           <TabsContent value="afiliados" className="mt-4"><Afiliados /></TabsContent>
           <TabsContent value="saques" className="mt-4"><Saques /></TabsContent>
+          <TabsContent value="campanha" className="mt-4"><AdminCampanha /></TabsContent>
           <TabsContent value="materiais" className="mt-4"><Materiais /></TabsContent>
           <TabsContent value="regras" className="mt-4"><Regras /></TabsContent>
           <TabsContent value="relatorios" className="mt-4"><Relatorios /></TabsContent>
@@ -165,7 +167,7 @@ function Afiliados() {
             <>
               <DialogHeader>
                 <DialogTitle>{atual.nome} ({atual.codigo})</DialogTitle>
-                <DialogDescription>{atual.email} · WhatsApp {atual.whatsapp} · documento final {atual.documentoFinal}{atual.redes ? ` · ${atual.redes}` : ""}</DialogDescription>
+                <DialogDescription>{atual.email} · WhatsApp {atual.whatsapp} · documento final {atual.documentoFinal}{atual.redes ? ` · ${atual.redes}` : ""}{atual.origem ? ` · origem: ${atual.origem}` : ""}</DialogDescription>
               </DialogHeader>
               <div className="space-y-3">
                 <p className="text-sm">Situação: <Selo status={atual.status} /> {atual.motivoStatus}</p>

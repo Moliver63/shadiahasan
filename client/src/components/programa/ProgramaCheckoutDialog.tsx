@@ -8,7 +8,7 @@ import { isValidCpfCnpj, onlyDigits } from "@shared/br-document";
 import { NOME_METODO, formatarReais, type MetodoPagamento } from "@shared/comercial";
 import { trpc } from "@/lib/trpc";
 import { toast } from "sonner";
-import { trackEvent, trackInitiateCheckout } from "@/components/Analytics";
+import { trackAddPaymentInfo, trackEvent, trackInitiateCheckout } from "@/components/Analytics";
 import { atribuicaoAtual } from "@/lib/metaAttribution";
 import { CHAVE_PROGRAMA, guardarCompra } from "@/lib/compraSemConta";
 import { AutorizacaoEmail } from "@/components/AutorizacaoEmail";
@@ -64,6 +64,12 @@ export default function ProgramaCheckoutDialog({ open, onOpenChange, collectionI
     if (!metodo || !metodos.includes(metodo)) setMetodo(metodos[0] ?? null);
   }, [metodos, metodo]);
 
+  // InitiateCheckout na abertura do pagamento: antes ele só saía depois do CPF,
+  // e quem travava no formulário não aparecia em lugar nenhum.
+  useEffect(() => {
+    if (open) trackInitiateCheckout({ contentId: `programa:${collectionId}`, contentName: titulo, value: priceCents / 100 });
+  }, [open, collectionId, titulo, priceCents]);
+
   const emailLimpo = email.trim().toLowerCase();
   const nomeOk = nome.trim().length >= 3 && nome.trim().split(/\s+/).length >= 2;
   const pronto = !!metodo && isValidCpfCnpj(onlyDigits(cpfCnpj)) && (logado || (nomeOk && emailOk(emailLimpo)));
@@ -73,7 +79,7 @@ export default function ProgramaCheckoutDialog({ open, onOpenChange, collectionI
     if (!logado && !nomeOk) return toast.error("Digite nome e sobrenome, como no seu documento.");
     if (!logado && !emailOk(emailLimpo)) return toast.error("Confira o e-mail digitado.");
     if (!isValidCpfCnpj(onlyDigits(cpfCnpj))) return toast.error("CPF ou CNPJ inválido. Confira os números.");
-    trackInitiateCheckout({ contentId: `programa:${collectionId}`, contentName: titulo, value: priceCents / 100 });
+    trackAddPaymentInfo({ contentId: `programa:${collectionId}`, contentName: titulo, value: priceCents / 100 });
 
     if (!logado) {
       // Sem conta: segue na mesma aba (no navegador do Facebook, aba nova se perde)
@@ -180,7 +186,7 @@ export default function ProgramaCheckoutDialog({ open, onOpenChange, collectionI
               value={cpfCnpj}
               onChange={(e) => setCpfCnpj(formatCpfCnpj(e.target.value))}
             />
-            <p className="text-xs text-muted-foreground">Exigido pelo Asaas para emitir a cobrança.</p>
+            <p className="text-xs text-muted-foreground">O Asaas, que emite a cobrança, só gera o pagamento com o documento de quem paga.</p>
           </div>
 
           {!logado && <AutorizacaoEmail id="progNovidades" marcada={aceitaNovidades} onChange={setAceitaNovidades} />}

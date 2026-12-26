@@ -13,6 +13,7 @@ import {
 } from "../../shared/afiliadosDocumentos";
 import { AfiliadoError, auditar, cifrar, cifrarArquivo, decifrar, decifrarArquivo, exigirSchema, garantirSchemaAfiliados, linhas, segredoConfigurado, transacao } from "./base";
 import { iaConfigurada, lerDocumentos, modeloIA, podeLer } from "./documentosIA";
+import { liberarBrindeAfiliado } from "../cortesias";
 
 const MAX_TENTATIVAS = 3;
 
@@ -79,6 +80,8 @@ export async function enviarDocumentos(userId: number, e: EnvioDocumentos): Prom
 
   void analisar(id);
   void avisarEquipe(nome);
+  // Presente de cadastro (shared/brindeAfiliado.ts): sai no envio, sem esperar a aprovação.
+  void liberarBrindeAfiliado(userId);
   return { verificacaoId: id };
 }
 

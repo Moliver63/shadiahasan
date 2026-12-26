@@ -1,4 +1,5 @@
 import { Link } from "wouter";
+import { DATA_TERMOS_ALUNO_EXTENSO } from "@shared/acessoCurso";
 import SiteLogo from "@/components/SiteLogo";
 import { SEOHead } from "@/components/SEOHead";
 import { getSEOMetaTags } from "@/lib/seo-meta-tags";
@@ -21,7 +22,7 @@ export default function Terms() {
       <div className="container mx-auto px-4 py-16">
         <div className="max-w-4xl mx-auto bg-white rounded-2xl shadow-xl p-8 md:p-12">
           <h1 className="text-4xl font-bold text-gray-900 mb-2">Termos de Uso</h1>
-          <p className="text-sm text-gray-600 mb-8">Última atualização: 18 de novembro de 2026</p>
+          <p className="text-sm text-gray-600 mb-8">Última atualização: {DATA_TERMOS_ALUNO_EXTENSO}</p>
 
           <div className="prose prose-lg max-w-none">
             <section className="mb-8">
@@ -69,7 +70,10 @@ export default function Terms() {
                 Não oferecemos reembolsos para períodos de assinatura já pagos, exceto conforme exigido por lei.
               </p>
               <p className="text-gray-700 leading-relaxed mb-4">
-                <strong>Compra individual de programas.</strong> Na compra individual, o pagamento é único (Pix, cartão de crédito ou boleto, conforme as formas disponíveis), sem mensalidade e sem renovação automática. O acesso ao programa comprado é liberado na sua conta assim que o pagamento é confirmado pelo parceiro de pagamento e é vitalício, enquanto a Plataforma estiver em funcionamento. A compra de um programa não dá acesso aos demais programas nem a benefícios de assinatura. Materiais de presente informados na página do programa fazem parte da compra.
+                <strong>Compra individual de programas.</strong> Na compra individual, o pagamento é único (Pix, cartão de crédito ou boleto, conforme as formas disponíveis), sem mensalidade e sem renovação automática. O acesso ao programa comprado é liberado na sua conta assim que o pagamento é confirmado pelo parceiro de pagamento e dura 12 (doze) meses, contados da data de confirmação do pagamento (veja "Prazo de acesso" abaixo). A compra de um programa não dá acesso aos demais programas nem a benefícios de assinatura. Materiais de presente informados na página do programa fazem parte da compra.
+              </p>
+              <p className="text-gray-700 leading-relaxed mb-4" id="prazo-de-acesso">
+                <strong>Prazo de acesso.</strong> O acesso a cada programa comprado a partir de {DATA_TERMOS_ALUNO_EXTENSO} dura 12 (doze) meses, contados da data de confirmação do pagamento. Ao final desse prazo, o acesso ao programa é encerrado, e você pode comprá-lo novamente se quiser voltar a assistir. A data de fim do acesso aparece na sua Minha Área e a informação de que o acesso é por 12 meses é exibida na página do programa e no checkout, antes do pagamento. Não há renovação automática nem cobrança adicional ao fim do prazo. As compras de programas feitas antes de {DATA_TERMOS_ALUNO_EXTENSO} não têm prazo de acesso e continuam como foram contratadas. A aula de entrada (teste de uma aula) mantém o seu prazo próprio, de 7 (sete) dias, informado antes do pagamento. O direito de arrependimento abaixo não muda.
               </p>
               <p className="text-gray-700 leading-relaxed mb-4">
                 <strong>Direito de arrependimento.</strong> Você pode desistir da compra de um programa em até 7 (sete) dias contados da confirmação do pagamento, com devolução integral do valor, conforme o artigo 49 do Código de Defesa do Consumidor. Basta escrever para contato@shadiahasan.com. Após o reembolso, o acesso ao programa é encerrado. Em caso de contestação do pagamento junto ao banco ou à operadora do cartão, o acesso fica suspenso até a conclusão da contestação.

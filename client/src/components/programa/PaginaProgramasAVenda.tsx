@@ -15,7 +15,7 @@ export default function PaginaProgramasAVenda() {
   const { isAuthenticated } = useAuth();
   const garantias = [
     { icone: CreditCard, titulo: "Pagamento único", texto: "Pix ou cartão. Sem mensalidade e sem renovação automática." },
-    { icone: InfinityIcon, titulo: "Acesso vitalício", texto: "O programa comprado fica na sua conta para assistir quando quiser." },
+    { icone: InfinityIcon, titulo: "Acesso por 12 meses", texto: "O programa comprado fica na sua conta por 12 meses, contados da confirmação do pagamento." },
     { icone: ShieldCheck, titulo: "7 dias de garantia", texto: "Se não fizer sentido para você, devolvemos o valor integral." },
   ];
   return (

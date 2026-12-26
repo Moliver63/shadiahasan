@@ -11,7 +11,7 @@ import { urlCanonica } from "../_core/seo";
 import {
   ProgramaError, comprasDoAluno, programasAVenda, reenviarAcessoCompra, conferirCobranca, criarCheckoutPrograma, definirMetodosPagamento,
   definirModeloComercial, historicoConfig, lerConfigComercial, liberarManual, listarComprasAdmin,
-  programasComprados, resumoPorPrograma, revogarCompra,
+  programasComprados, resumoPorPrograma, revogarCompra, situacaoTermosAluno, aceitarTermosAluno,
 } from "../programaVenda";
 import { METODOS, type MetodoPagamento } from "../../shared/comercial";
 import { COOKIE_NAME } from "@shared/const";
@@ -125,6 +125,10 @@ export const comercialRouter = router({
 
   /** Programas que o aluno logado já comprou (ids). */
   meusProgramas: protectedProcedure.query(async ({ ctx }) => programasComprados(ctx.user.id)),
+
+  /** Aviso de Termos de Uso novos (prazo de acesso de 12 meses) para quem já comprou. */
+  termosAluno: protectedProcedure.query(async ({ ctx }) => situacaoTermosAluno(ctx.user.id)),
+  aceitarTermosAluno: protectedProcedure.mutation(async ({ ctx }) => { await aceitarTermosAluno(ctx.user.id); return { ok: true }; }),
 
   /** Histórico de compras de Programas do aluno (Minha Área). */
   minhasCompras: protectedProcedure.query(async ({ ctx }) => comprasDoAluno(ctx.user.id)),

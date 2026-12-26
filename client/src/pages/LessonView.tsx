@@ -1,4 +1,5 @@
 import { useAuth } from "@/_core/hooks/useAuth";
+import { MENSAGEM_ACESSO_ENCERRADO } from "@shared/acessoCurso";
 import { getLoginUrl } from "@/const";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
 import PublicHeader from "@/components/PublicHeader";
@@ -530,6 +531,7 @@ export default function LessonView() {
   // Aula restrita por assinatura/compra ou bloqueada pela trilha pedagógica
   if (!hasAccess) {
     const isLearningPathLocked = accessData?.reason === "learning_path_locked";
+    const acessoEncerrado = accessData?.reason === "acesso_encerrado";
 
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
@@ -537,12 +539,14 @@ export default function LessonView() {
           <CardContent className="py-12 text-center max-w-md">
             <Lock className="h-10 w-10 mx-auto mb-4 text-muted-foreground" />
             <p className="text-lg mb-2 font-semibold">
-              {isLearningPathLocked ? "Aula ainda não liberada" : "Conteúdo exclusivo"}
+              {isLearningPathLocked ? "Aula ainda não liberada" : acessoEncerrado ? "Seu acesso terminou" : "Conteúdo exclusivo"}
             </p>
             <p className="text-muted-foreground mb-6">
               {isLearningPathLocked
                 ? accessData?.nextUnlockLabel ||
                   "Esta aula faz parte de uma etapa futura da sua trilha de aprendizado."
+                : acessoEncerrado
+                  ? MENSAGEM_ACESSO_ENCERRADO
                 : programaAVenda
                   ? `Esta aula faz parte do programa "${programaDaAula.titulo}". Compre o programa para assistir a todas as aulas, em pagamento único e sem mensalidade.`
                   : "Esta aula é exclusiva para assinantes ou para quem adquiriu este curso individualmente. Assine um plano ou compre o curso para continuar."}

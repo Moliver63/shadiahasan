@@ -1259,3 +1259,22 @@ Componente `SigaShadia` + `lib/redes.ts` (Instagram e LinkedIn, endereços de `s
 **Testes:** vitest sem banco: mesmas 5 falhas antigas (Google OAuth ×3, logout, criar curso). Com Postgres local (`TEST_DATABASE_URL`): integração de afiliados e de documentos passam; a integração da campanha falha em 13 testes também na `main` (anterior a esta mudança). `tsc` nos 56 erros antigos. Build ok.
 
 **Como reverter:** reverter o ramo. As colunas novas em `afiliadoDadosPagamento` podem ficar.
+
+## Prazo de acesso de 12 meses nas compras de curso (26/12/2026) — ramo `acesso12m-dez26`, NÃO publicado
+
+**Por quê:** pedido do Michel. Compra feita a partir da publicação: acesso por 12 meses, contados do pagamento confirmado. Compra anterior: sem prazo. A aula de entrada continua com 7 dias.
+
+**Como funciona:**
+- `programaCompras.acessoAte` (nova, vazia = sem prazo). Tabela `acessoPrazo` (linha única) guarda o instante em que a regra passou a valer (criada na primeira execução do código novo). Na confirmação do pagamento (webhook/conferência), se a compra foi CRIADA depois desse instante e ainda não tem data, `acessoAte = paidAt + 12 meses`. Compras criadas antes ficam vazias, mesmo se forem pagas depois.
+- Liberação manual do admin não ganha prazo. Reativação depois de estorno revertido mantém a data que já existia.
+- O bloqueio está nas consultas que liberam aula: `temCompraDaAula`, `cursosDosProgramasComprados`, `programasComprados` (todas com `acessoAte IS NULL OR acessoAte > now()`). A compra continua `active` no histórico (relatórios e comissões não mudam).
+- Mensagem ao expirar: `videos.hasAccess` devolve `reason: "acesso_encerrado"` e `videos.getPlaybackUrl` responde `FORBIDDEN` com `MENSAGEM_ACESSO_ENCERRADO`; `LessonView` mostra "Seu acesso terminou" com o botão de comprar de novo. Quem expirou pode comprar de novo (o checkout deixa de dizer "você já tem este programa").
+- Telas: `shared/acessoCurso.ts` (regra e textos), checkout (`ProgramaCheckoutDialog`), `/collections/:id` (rótulo e FAQ), `/pricing`, FAQ da home, `/faq` (`shared/faqSite.ts`), páginas `/cursos/<slug>` (`cursosSeo.ts`), Minha Área (até quando vai o acesso de cada programa).
+- Termos de Uso: versão `2026-12-26` (`VERSAO_TERMOS_ALUNO`). Quem já comprou vê um aviso na Minha Área e aceita pelo botão (`termosAlunoAceites`, rotas `comercial.termosAluno` e `comercial.aceitarTermosAluno`). O aviso não bloqueia nada. Texto antigo × novo: `docs/termos-aluno-antigo-novo.md`.
+- Não mexe em pagamento (valores, Asaas), login nem variáveis de ambiente.
+
+**Pontos para o Michel:** a assinatura (planos) não tem esse prazo; o legado `coursePurchases` (Stripe) não é usado por nenhum fluxo e não foi alterado.
+
+**Testes:** `server/acessoCurso.test.ts` (regra), `server/acessoAulaEntrada.test.ts` (7 dias), e 6 casos novos em `server/programaVenda.integracao.test.ts` (compra nova expira em 12 meses, um dia antes ainda vale, recompra, compra antiga não expira, liberação manual sem prazo, termos). vitest sem banco: mesmas 5 falhas antigas; tsc 56 (igual); build ok.
+
+**Como reverter:** reverter o ramo. A coluna e as tabelas novas podem ficar; sem o código novo, ninguém expira.

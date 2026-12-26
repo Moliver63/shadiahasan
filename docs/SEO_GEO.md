@@ -150,3 +150,14 @@ Não entrou: cabeçalho (não tem ícones sociais, nem de Instagram), rodapé da
 
 Pendência fora do escopo: a coluna "Sobre" do rodapé da home ainda diz "experiência educacional em VR".
 
+
+## Correção 2 (26/12/2026, ramo `correcao2-dez26`)
+
+- Páginas públicas pré-renderizadas (`server/paginasPublicas.ts`): `/`, `/about`, `/faq`, `/contact`, `/pricing`, `/courses`, `/ebooks`, `/autoavaliacao`, `/afiliados*`, `/terms`, `/privacy` saem com um H1, título, descrição e canonical próprios e texto no HTML. O React troca o conteúdo ao montar.
+- 404 real: rota fora da tabela (`ROTAS_DO_APP`) devolve 404 com noindex. Nova rota em `App.tsx` precisa entrar na tabela; o teste `paginasPublicas.test.ts` falha se faltar.
+- `/llms.txt` gerado em `server/_core/seo.ts` a partir de `shared/formacao.ts`, `shared/credenciais.ts` e dos cursos.
+- Sitemap: saem `/courses` e `/courses/<slug>` e `/collections/<id>`; ficam as páginas fixas, `/cursos` e `/cursos/<slug>`.
+- FAQPage nas páginas de curso (visível e JSON-LD) e em `/faq`. `/diario` ganhou meta description e canonical; telas do aluno e da avaliação saem noindex.
+- Cabeçalhos: nosniff, Referrer-Policy, X-Frame-Options SAMEORIGIN, frame-ancestors 'self', HSTS em produção. Sem CSP completa, para não quebrar pixels, pagamento e vídeo.
+- Pixel Meta: só dispara com consentimento de analytics (regra mantida). Com consentimento, 1 PageView por rota, inclusive na navegação interna.
+- Afiliados: aprovação sem documento permitida; auditoria registra "documentação PENDENTE". Comissão: fonte única em `shared/afiliados.ts`.

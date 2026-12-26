@@ -68,3 +68,21 @@ describe("regras de afiliados", () => {
     expect(proximoPagamento(10, new Date("2026-12-11T15:00:00Z"))).toBe("10/01/2027");
   });
 });
+
+describe("exemplo de ponta a ponta: venda → comissão → extrato", () => {
+  it("curso de R$ 197,00 vendido com 20% de desconto, comissão padrão de 20%", () => {
+    const pago = 15760, cobrado = 19700;
+    const base = baseDaComissao(pago, cobrado);
+    expect(base).toBe(15760);
+    const valor = valorDaComissao(base, 20);
+    expect(valor).toBe(3152); // R$ 31,52
+    // Antes do prazo de liberação: pendente, nada no extrato
+    const f = { desfeita: false, retida: false, recebida: true, paga: false, prazoVencido: false, jaCreditada: false, valorCents: valor } as FatosDaComissao;
+    expect(valorNoExtrato(situacaoDaComissao(f), valor)).toBe(0);
+    // Prazo vencido e dinheiro recebido: disponível, entra no extrato
+    expect(situacaoDaComissao({ ...f, prazoVencido: true })).toBe("disponivel");
+    expect(valorNoExtrato("disponivel", valor)).toBe(3152);
+    // Estorno parcial de R$ 57,60 depois: a base líquida cai e a comissão acompanha
+    expect(valorDaComissao(base, 20, 5760)).toBe(2000);
+  });
+});

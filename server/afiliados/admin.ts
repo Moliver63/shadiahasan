@@ -94,15 +94,16 @@ export async function mudarStatus(afiliadoId: number, status: StatusAfiliado, mo
   await exigirSchema();
   const texto = motivo?.trim().slice(0, 300) || null;
   if (status !== "ativo" && !texto) throw new AfiliadoError("Escreva o motivo.");
-  const { exigirDocumentos } = await lerConfig();
   const aprovado = await transacao(async (tx) => {
     const [a] = await linhas<{ status: string; email: string; nome: string; aprovadoEm: string | null }>(
       sql`SELECT "status", "email", "nome", "aprovadoEm"::text AS "aprovadoEm" FROM "afiliados" WHERE "id" = ${afiliadoId} FOR UPDATE`, tx);
     if (!a) throw new AfiliadoError("Afiliado não encontrado.", "NOT_FOUND");
-    // Primeira aprovação depende dos documentos aceitos pela equipe
-    if (status === "ativo" && !a.aprovadoEm && exigirDocumentos) {
+    // A equipe pode aprovar sem documento (decisão de 26/12/2026). A documentação fica PENDENTE
+    // e isso vai para a auditoria, junto com quem aprovou e quando.
+    let docPendente = false;
+    if (status === "ativo") {
       const [ok] = await linhas(sql`SELECT 1 AS "x" FROM "afiliadoVerificacoes" WHERE "afiliadoId" = ${afiliadoId} AND "decisao" = 'aceito' LIMIT 1`, tx);
-      if (!ok) throw new AfiliadoError("Antes de aprovar, confira e aceite os documentos deste cadastro.", "PRECONDITION_FAILED");
+      docPendente = !ok;
     }
     await linhas(sql`UPDATE "afiliados" SET "status" = ${status}, "motivoStatus" = ${texto},
       "aprovadoEm" = CASE WHEN ${status} = 'ativo' THEN COALESCE("aprovadoEm", now()) ELSE "aprovadoEm" END WHERE "id" = ${afiliadoId}`, tx);
@@ -112,7 +113,7 @@ export async function mudarStatus(afiliadoId: number, status: StatusAfiliado, mo
         WHERE "afiliadoId" = ${afiliadoId} AND "status" = 'solicitado' RETURNING "id"`, tx);
       for (const s of r) await linhas(sql`UPDATE "afiliadoComissoes" SET "saqueId" = NULL WHERE "saqueId" = ${s.id}`, tx);
     }
-    await auditar({ quem: adminId, acao: `afiliado_${status}`, alvoTipo: "afiliado", alvoId: afiliadoId, antes: a.status, depois: texto ?? status }, tx);
+    await auditar({ quem: adminId, acao: `afiliado_${status}`, alvoTipo: "afiliado", alvoId: afiliadoId, antes: a.status, depois: `${texto ?? status}${docPendente ? " | documentação PENDENTE" : ""}` }, tx);
     return status === "ativo" && !a.aprovadoEm ? a : null;
   });
   if (aprovado) {

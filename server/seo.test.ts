@@ -36,7 +36,8 @@ describe("montarSitemap", () => {
   });
   it("as páginas fixas não incluem telas de login/cadastro nem área logada", () => {
     const caminhos = PAGINAS_FIXAS.map((p) => p.path);
-    expect(caminhos).toContain("/courses");
+    expect(caminhos).not.toContain("/courses"); // tela do app, sem texto próprio
+    expect(caminhos).toContain("/cursos");
     expect(caminhos).toContain("/pricing");
     for (const c of caminhos) {
       expect(CAMINHOS_BLOQUEADOS.some((b) => c.startsWith(b))).toBe(false);

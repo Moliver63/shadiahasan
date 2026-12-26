@@ -60,7 +60,7 @@ export async function setupVite(app: Express, server: Server) {
   });
 }
 
-export function serveStatic(app: Express) {
+export async function serveStatic(app: Express) {
   // FIX: removida a condição errada que apontava para "dist/public" em dev.
   // Em produção, o path correto é sempre relativo ao build output.
   const distPath = path.resolve(import.meta.dirname, "public");
@@ -87,7 +87,8 @@ export function serveStatic(app: Express) {
     })
   );
 
-  app.use("*", (_req, res) => {
-    res.sendFile(path.resolve(distPath, "index.html"));
-  });
+  // Resto das rotas: páginas públicas com conteúdo no HTML (paginasPublicas.ts) e 404 de verdade
+  // para endereço que o app não conhece (antes: 200 com a casca vazia, "soft 404").
+  const { criarManipuladorSpa } = await import("../paginasPublicas");
+  app.use("*", criarManipuladorSpa(distPath));
 }

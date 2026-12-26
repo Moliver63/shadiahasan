@@ -13,8 +13,10 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { SEOHead } from "@/components/SEOHead";
 import { BOTAO_CHEIO, BOTAO_CLARO, BOTAO_VERDE, Cabecalho, CAMPO, Carregando, CARTAO, dataBR, Falha, Fonte, Selo, SERIF, Vazio } from "@/components/afiliados/marca";
 import { DocumentosAfiliado } from "@/components/afiliados/DocumentosAfiliado";
+import { AvisoPagamento, AvisoTermosNovos, StatusDosDocumentos } from "@/components/afiliados/PagamentoStatus";
 import { CampanhaPainel, CampanhaResumo, campanhaLigada } from "@/components/afiliados/CampanhaPainel";
 import { formatarReais } from "@shared/comercial";
+import { ROTULO_PIX } from "@shared/afiliadosPagamento";
 import { ROTULO_COMISSAO, ROTULO_MATERIAL, valorDaComissao, type StatusComissao, type TipoMaterial } from "@shared/afiliados";
 
 const ABAS = [
@@ -81,11 +83,13 @@ export default function AfiliadoPainel() {
           <Selo status={d.afiliado.status} rotulo={d.afiliado.status === "pendente" ? "Em análise" : undefined} />
         </div>
         <Aviso d={d} />
-        {aba !== "documentos" && <PedirDocumentos d={d} />}
+        <AvisoTermosNovos termos={d.termos} />
+        {aba !== "documentos" && <AvisoPagamento pagamento={d.pagamento} />}
         {(aba === "visao" || aba === "documentos") && <PresenteCadastro d={d} />}
         {aba === "visao" && campanhaLigada(camp.data) && <CampanhaResumo d={camp.data} />}
         {aba === "visao" && <Visao d={d} dias={dias} setDias={setDias} />}
         {aba === "campanha" && camp.data && <CampanhaPainel d={camp.data} />}
+        {aba === "documentos" && <section className={`${CARTAO} space-y-2`}><h2 className="font-semibold">Status dos documentos</h2><StatusDosDocumentos situacao={d.pagamento.documentos} /><p className="text-sm text-[#5B6770]">{d.pagamento.liberado ? "Tudo certo para receber." : "Enquanto faltar documento aprovado, o pagamento fica retido e o saldo segue guardado para o ciclo seguinte."}</p></section>}
         {aba === "documentos" && <DocumentosAfiliado {...d.documentos} bloqueado={d.afiliado.status === "bloqueado"} />}
         {aba === "cursos" && <Cursos d={d} />}
         {aba === "links" && <Links d={d} />}
@@ -114,24 +118,12 @@ export default function AfiliadoPainel() {
 
 function Aviso({ d }: { d: Painel }) {
   const s = d.afiliado.status;
-  const texto = s === "pendente" ? (d.documentos.obrigatorio && ["nao_enviado", "reenviar"].includes(d.documentos.situacao) ? null : "Seu cadastro está em análise. Os links aparecem depois da aprovação.")
+  const texto = s === "pendente" ? "Seu cadastro está em análise. Os links aparecem depois da aprovação. Você não precisa dos documentos para ser aprovado."
     : s !== "ativo" ? `Seu cadastro está ${s}. ${d.afiliado.motivoStatus ?? ""} Novas indicações e saques ficam parados.`
     : !d.programaLigado ? "O programa está pausado. Novas indicações não são registradas." : null;
   return texto ? <p role="status" className="rounded-xl bg-[#FBF3E4] p-4 text-sm font-medium text-[#8A5A12]">{texto}</p> : null;
 }
 
-/** Chamada para o envio quando falta documento para a aprovação ou a equipe pediu de novo. */
-function PedirDocumentos({ d }: { d: Painel }) {
-  const { situacao, obrigatorio } = d.documentos;
-  const falta = situacao === "reenviar" || (situacao === "nao_enviado" && obrigatorio && d.afiliado.status === "pendente");
-  if (!falta) return null;
-  return (
-    <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[#0B3354] p-5 text-white">
-      <p className="max-w-md font-medium">{situacao === "reenviar" ? "A equipe pediu um novo envio dos seus documentos." : "Falta enviar seus documentos para o cadastro ser aprovado."}</p>
-      <a href="#documentos" className={BOTAO_CLARO}>Enviar documentos</a>
-    </div>
-  );
-}
 
 function Numero({ rotulo, valor, destaque }: { rotulo: string; valor: string; destaque?: boolean }) {
   return (
@@ -320,14 +312,16 @@ function Pagamentos({ d }: { d: Painel }) {
         <h2 className="font-semibold">Saque</h2>
         <p className={`${SERIF} text-4xl font-bold text-[#0B3354]`}>{formatarReais(d.metricas.saldoCents)}</p>
         <p className="text-sm text-[#5B6770]">Mínimo de {formatarReais(d.regras.saqueMinimoCents)}. Pagamentos até o dia {d.regras.proximoPagamento} para pedidos já aprovados.{d.metricas.saldoCents < 0 ? " O saldo negativo será descontado das próximas comissões." : ""}</p>
-        <button type="button" className={BOTAO_VERDE} disabled={!ativo || aberto || falta > 0 || !d.pix || sacar.isPending} onClick={() => sacar.mutate()}>Solicitar saque</button>
-        <p className="text-sm text-[#8A5A12]">{aberto ? "Há um pedido em andamento." : !d.pix ? "Cadastre a chave Pix abaixo." : falta > 0 ? `Faltam ${formatarReais(falta)} para o mínimo.` : ""}</p>
+        <button type="button" className={BOTAO_VERDE} disabled={!ativo || aberto || falta > 0 || !d.pix || !d.pagamento.liberado || sacar.isPending} onClick={() => sacar.mutate()}>Solicitar saque</button>
+        <p className="text-sm text-[#8A5A12]">{aberto ? "Há um pedido em andamento." : !d.pagamento.liberado ? `Pagamento retido: ${d.pagamento.faltas.join(" ")} O saldo fica guardado para o ciclo seguinte.` : !d.pix ? "Cadastre a chave Pix abaixo." : falta > 0 ? `Faltam ${formatarReais(falta)} para o mínimo.` : ""}</p>
       </section>
       <section className={`${CARTAO} space-y-3`}>
         <h2 className="font-semibold">Chave Pix</h2>
+        <p className="text-sm text-[#5B6770]">A chave precisa ser do seu CPF. Se você usar e-mail, telefone ou chave aleatória, a equipe confirma que é sua antes de pagar.</p>
         {d.pix && !editando ? (
           <>
             <p className="text-sm">{d.pix.tipoChave.toUpperCase()} com final {d.pix.chaveFinal} · {d.pix.titular}</p>
+            <p className="text-sm font-semibold">{ROTULO_PIX[d.pagamento.pix]}</p>
             <button type="button" className={BOTAO_CLARO} disabled={!ativo || aberto} onClick={() => setEditando(true)}>Trocar chave</button>
           </>
         ) : !ativo ? <p className="text-sm text-[#5B6770]">Disponível depois da aprovação do cadastro.</p> : (

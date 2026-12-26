@@ -3,7 +3,7 @@
  * Usadas pelo servidor e pelas telas. Dinheiro sempre em centavos.
  */
 
-export const VERSAO_TERMOS_AFILIADOS = "2026-11-30";
+export const VERSAO_TERMOS_AFILIADOS = "2026-12-26";
 
 export type AprovacaoAfiliado = "manual" | "automatica";
 
@@ -16,8 +16,6 @@ export type ConfigAfiliados = {
   saqueMinimoCents: number;
   diaPagamento: number;
   aprovacao: AprovacaoAfiliado;
-  /** Só aprova cadastro novo depois que a equipe aceitar os documentos. */
-  exigirDocumentos: boolean;
   /** Programas (contentCollections) que geram comissão. */
   programas: number[];
 };
@@ -30,7 +28,6 @@ export const CONFIG_PADRAO: ConfigAfiliados = {
   saqueMinimoCents: 5000,
   diaPagamento: 10,
   aprovacao: "manual",
-  exigirDocumentos: true,
   programas: [1, 2, 8, 9],
 };
 
@@ -67,7 +64,6 @@ export function lerConfigGravada(bruto: string | null | undefined): ConfigAfilia
   try {
     const c = { ...CONFIG_PADRAO, ...(JSON.parse(bruto) as Partial<ConfigAfiliados>) };
     c.ativo = c.ativo === true;
-    c.exigirDocumentos = c.exigirDocumentos !== false;
     return validarConfig(c) ? { ...CONFIG_PADRAO } : c;
   } catch {
     return { ...CONFIG_PADRAO };

@@ -87,7 +87,7 @@ descrever("programa de afiliados (Postgres real)", () => {
     m = {
       db: await import("../db"), pv: await import("../programaVenda"), asaas: await import("../asaas"), drizzle: await import("drizzle-orm"),
       base: await import("./base"), atr: await import("./atribuicao"), com: await import("./comissoes"), contas: await import("./contas"),
-      saques: await import("./saques"), admin: await import("./admin"), link: await import("../routes/afiliadosLink"),
+      saques: await import("./saques"), pag: await import("./pagamento"), admin: await import("./admin"), link: await import("../routes/afiliadosLink"),
     };
     await exec(S()`DROP TABLE IF EXISTS "afiliados", "afiliadoDadosPagamento", "afiliadoCliques", "afiliadoAtribuicoes", "afiliadoComissoes", "afiliadoExtrato", "afiliadoSaques", "afiliadoMateriais", "afiliadoAuditoria"`);
     expect(await m.base.garantirSchemaAfiliados()).toBe(true);
@@ -110,10 +110,15 @@ descrever("programa de afiliados (Postgres real)", () => {
     await ligar();
     codigo = (await m.contas.cadastrar({ id: ids.afiliada, email: "ana.afiliada@gmail.com", emailVerified: 1 }, cadastro(), "10.0.0.1")).codigo;
     await m.admin.mudarStatus(await afiliadoId(), "ativo", null, ids.admin);
+    await aceitarDocumentos();
   });
 
+  /** Documentos aceitos pela equipe: com a chave no CPF, o pagamento fica liberado. */
+  const aceitarDocumentos = async () =>
+    exec(S()`INSERT INTO "afiliadoVerificacoes" ("afiliadoId", "tipoIdentidade", "consentimentoVersao", "decisao", "decididoEm") VALUES (${await afiliadoId()}, 'cnh', 'teste', 'aceito', now())`);
+
   const ligar = async (extra: Record<string, unknown> = {}) =>
-    m.base.gravarConfig({ ...(await m.base.lerConfig()), ativo: true, programas: [ids.p1, ids.p2], exigirDocumentos: false, ...extra } as any, ids.admin);
+    m.base.gravarConfig({ ...(await m.base.lerConfig()), ativo: true, programas: [ids.p1, ids.p2], ...extra } as any, ids.admin);
   const cadastro = (over: Record<string, unknown> = {}) => ({ nome: "Ana Afiliada", whatsapp: "(47) 99999-0000", documento: CPF_AFILIADA, aceitouTermos: true, ...over });
   const clicar = async (ip = "20.0.0.2", c = codigo) =>
     (await m.atr.registrarClique({ codigo: c, collectionId: ids.p1, ip, userAgent: UA }))!;
@@ -126,6 +131,13 @@ descrever("programa de afiliados (Postgres real)", () => {
     const { paymentId } = await comprar(await clicar());
     await evento(paymentId, "PAYMENT_RECEIVED", "RECEIVED");
     return paymentId;
+  }
+  /** Venda liberada (saldo disponível), sem Pix e sem pedido. */
+  async function saldoDisponivel() {
+    await ligar({ saqueMinimoCents: 1000 });
+    await venda();
+    await vencerPrazo();
+    await m.com.rotinaAfiliados();
   }
   /** Venda liberada, com Pix cadastrado e saque pedido. */
   async function ateOSaque() {
@@ -466,4 +478,55 @@ descrever("programa de afiliados (Postgres real)", () => {
     expect((await m.admin.listarAuditoria()).map((a) => a.acao)).toEqual(expect.arrayContaining(["cadastro", "afiliado_ativo", "relatorio_exportado"]));
     expect((await m.admin.visaoGeral()).receitaCents).toBe(19700);
   });
+
+  it("a conta é aprovada sem documentos e o link funciona; a comissão acumula", async () => {
+    await exec(S()`DELETE FROM "afiliadoVerificacoes"`);
+    await exec(S()`UPDATE afiliados SET status = 'pendente', "aprovadoEm" = NULL`);
+    await m.admin.mudarStatus(await afiliadoId(), "ativo", null, ids.admin);
+    const [a] = await exec(S()`SELECT status FROM afiliados WHERE codigo = ${codigo}`);
+    expect(a.status).toBe("ativo");
+    const aud = await exec(S()`SELECT depois FROM "afiliadoAuditoria" WHERE acao = 'afiliado_ativo' ORDER BY id DESC LIMIT 1`);
+    expect(String(aud[0].depois)).toMatch(/documentos pendentes/);
+    await saldoDisponivel();
+    expect(await saldo()).toBeGreaterThan(0); // acumulou
+  });
+
+  it("sem documento aceito o saque fica retido e o saldo continua guardado", async () => {
+    await saldoDisponivel();
+    await m.contas.salvarPix(ids.afiliada, "cpf", CPF_AFILIADA, "Ana Afiliada");
+    await exec(S()`DELETE FROM "afiliadoVerificacoes"`);
+    const antes = await saldo();
+    await expect(m.contas.pedirSaque(ids.afiliada)).rejects.toThrow(/Pagamento retido.*documentos/i);
+    expect(await saldo()).toBe(antes);
+    await aceitarDocumentos();
+    await expect(m.contas.pedirSaque(ids.afiliada)).resolves.toBeTruthy();
+  });
+
+  it("chave que não é o CPF só libera depois que a equipe confirma o titular; trocar a chave zera a confirmação", async () => {
+    await saldoDisponivel();
+    await m.contas.salvarPix(ids.afiliada, "email", "ana@pix.com", "Ana Afiliada");
+    await expect(m.contas.pedirSaque(ids.afiliada)).rejects.toThrow(/confirmar que a chave Pix é sua/);
+    await m.pag.confirmarTitular(await afiliadoId(), ids.admin);
+    const aud = await exec(S()`SELECT depois FROM "afiliadoAuditoria" WHERE acao = 'titular_pix_confirmado'`);
+    expect(aud).toHaveLength(1);
+    await m.contas.salvarPix(ids.afiliada, "telefone", "47999990000", "Ana Afiliada");
+    await expect(m.contas.pedirSaque(ids.afiliada)).rejects.toThrow(/confirmar que a chave Pix é sua/);
+    await m.pag.confirmarTitular(await afiliadoId(), ids.admin);
+    await expect(m.contas.pedirSaque(ids.afiliada)).resolves.toBeTruthy();
+  });
+
+  it("documentos revogados depois do pedido barram a aprovação e o registro do pagamento", async () => {
+    const { saqueId } = await ateOSaque();
+    await exec(S()`DELETE FROM "afiliadoVerificacoes"`);
+    await expect(m.saques.aprovarSaque(saqueId, ids.admin)).rejects.toThrow(/Pagamento retido/);
+  });
+
+  it("aceitar termos novos grava a versão e a auditoria", async () => {
+    await exec(S()`UPDATE afiliados SET "termosVersao" = '2026-11-30'`);
+    const p = await m.contas.painel(ids.afiliada, 30);
+    expect(p!.termos.precisaAceitar).toBe(true);
+    await m.contas.aceitarTermosNovos(ids.afiliada);
+    expect((await m.contas.painel(ids.afiliada, 30))!.termos.precisaAceitar).toBe(false);
+  });
+
 });

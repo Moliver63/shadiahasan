@@ -7,6 +7,7 @@
 import { sql } from "drizzle-orm";
 import { formatarReais } from "../../shared/comercial";
 import { AfiliadoError, auditar, linhas, transacao, type Executor } from "./base";
+import { exigirPagamentoLiberado } from "./pagamento";
 import { conferirComAsaas, sincronizarNaTransacao, travarAfiliado } from "./comissoes";
 
 export async function saldo(afiliadoId: number, tx?: Executor): Promise<number> {
@@ -21,6 +22,8 @@ export async function solicitarSaque(afiliadoId: number, minimoCents: number, us
     if (af?.status !== "ativo") throw new AfiliadoError("Saques ficam suspensos enquanto o cadastro não está ativo.", "FORBIDDEN");
     const [pix] = await linhas(sql`SELECT 1 AS "x" FROM "afiliadoDadosPagamento" WHERE "afiliadoId" = ${afiliadoId}`, tx);
     if (!pix) throw new AfiliadoError("Cadastre sua chave Pix antes de pedir o saque.", "PRECONDITION_FAILED");
+    // Documentos aceitos e Pix no seu CPF. Sem isso o saldo fica guardado para o ciclo seguinte.
+    await exigirPagamentoLiberado(afiliadoId, tx);
     const [aberto] = await linhas(sql`SELECT 1 AS "x" FROM "afiliadoSaques" WHERE "afiliadoId" = ${afiliadoId} AND "status" IN ('solicitado', 'aprovado')`, tx);
     if (aberto) throw new AfiliadoError("Você já tem um pedido de saque em andamento.", "CONFLICT");
     const valor = await saldo(afiliadoId, tx);
@@ -63,6 +66,7 @@ export async function aprovarSaque(saqueId: number, adminId: number): Promise<vo
     if (atual.status !== "solicitado") throw new AfiliadoError("Uma comissão mudou na conferência e o pedido foi recusado. Peça ao afiliado um novo saque.", "CONFLICT");
     const [af] = await linhas<{ status: string }>(sql`SELECT "status" FROM "afiliados" WHERE "id" = ${s.afiliadoId}`, tx);
     if (af?.status !== "ativo") throw new AfiliadoError("O afiliado não está ativo.", "CONFLICT");
+    await exigirPagamentoLiberado(s.afiliadoId, tx);
     if ((await saldo(s.afiliadoId, tx)) < atual.valorCents) throw new AfiliadoError("O saldo atual é menor que o pedido. Recuse e peça um novo saque.", "CONFLICT");
     await linhas(sql`UPDATE "afiliadoSaques" SET "status" = 'aprovado', "aprovadoPor" = ${adminId}, "aprovadoEm" = now() WHERE "id" = ${saqueId}`, tx);
     await auditar({ quem: adminId, acao: "saque_aprovado", alvoTipo: "saque", alvoId: saqueId, depois: atual.valorCents }, tx);
@@ -84,6 +88,8 @@ export async function registrarPagamento(saqueId: number, adminId: number, compr
     if (atual.status !== "aprovado") throw new AfiliadoError("Só dá para registrar pagamento de um pedido aprovado.", "CONFLICT");
     const [usado] = await linhas(sql`SELECT 1 AS "x" FROM "afiliadoSaques" WHERE "comprovante" = ${codigo}`, tx);
     if (usado) throw new AfiliadoError("Este comprovante já foi usado em outro saque.", "CONFLICT");
+    // Mesmo com confirmarDivergencia: sem documento aceito e Pix confirmado não se registra pagamento
+    await exigirPagamentoLiberado(s.afiliadoId, tx);
     const [af] = await linhas<{ status: string }>(sql`SELECT "status" FROM "afiliados" WHERE "id" = ${s.afiliadoId}`, tx);
     const disponivel = await saldo(s.afiliadoId, tx);
     const [{ n: mudaram }] = await linhas<{ n: number }>(sql`SELECT count(*)::int AS "n" FROM "afiliadoComissoes" WHERE "saqueId" = ${saqueId} AND "status" <> 'disponivel'`, tx);

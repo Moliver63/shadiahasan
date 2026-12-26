@@ -75,10 +75,10 @@ function Conteudo({ data }: { data: Publico }) {
   const pct = data.percentual;
   const minimo = formatarReais(data.saqueMinimoCents);
   const passos = [
-    { icone: UserRound, titulo: "Cadastro e aprovação", texto: data.aprovacao === "manual" ? "O cadastro é gratuito. A equipe confere seus dados e documentos e, se estiver tudo certo, libera o seu link." : "Faça o cadastro gratuito. Com o e-mail confirmado, o link é liberado na hora." },
+    { icone: UserRound, titulo: "Cadastro e aprovação", texto: data.aprovacao === "manual" ? "O cadastro é gratuito. A equipe confere seus dados e, se estiver tudo certo, libera o seu link. Você não precisa enviar documentos para ser aprovado." : "Faça o cadastro gratuito. Com o e-mail confirmado, o link é liberado na hora." },
     { icone: Link2, titulo: "Link individual", texto: "Você recebe um link só seu, que identifica as vendas indicadas por você." },
     { icone: Megaphone, titulo: "Divulgação", texto: "Indique os cursos para o seu público, com textos próprios, identificando o conteúdo como publicidade." },
-    { icone: Wallet, titulo: "Comissão por venda válida", texto: `Você recebe ${pct}% do valor pago em cada venda válida. A comissão é liberada ${data.diasLiberacao} dias após o pagamento e o saque sai por Pix a partir de ${minimo}.` },
+    { icone: Wallet, titulo: "Comissão por venda válida", texto: `Você recebe ${pct}% do valor pago em cada venda válida. A comissão é liberada ${data.diasLiberacao} dias após o pagamento e o saque sai por Pix a partir de ${minimo}. Para receber, envie CNH ou RG, CPF e comprovante de endereço e deixe a chave Pix no seu CPF. Sem isso o pagamento fica retido e o saldo segue guardado para o ciclo seguinte.` },
   ];
   // Exemplo com o curso de menor preço da lista, no preço e na comissão que o servidor já devolve
   const exemplo = data.cursos.reduce<Publico["cursos"][number] | undefined>((menor, c) => (!menor || c.priceCents < menor.priceCents ? c : menor), undefined);
@@ -86,7 +86,8 @@ function Conteudo({ data }: { data: Publico }) {
   const vendasParaSaque = exemplo && exemplo.comissaoCents > 0 ? Math.ceil(data.saqueMinimoCents / exemplo.comissaoCents) : 0;
   const beneficios = ["Cadastro gratuito", `Comissão de ${pct}% por venda`, "Links exclusivos e rastreáveis", "Acompanhamento de resultados", "Divulgação nas suas redes, com textos próprios", "Transparência nas comissões e pagamentos"];
   const duvidas: Array<[string, string]> = [
-    ["Como faço o cadastro?", `É gratuito. Entre com sua conta do site (ou crie uma), informe nome, WhatsApp e CPF ou CNPJ e aceite os termos. ${data.aprovacao === "manual" ? "Depois, envie pelo painel um documento com foto e um comprovante de endereço. A equipe analisa e avisa por e-mail quando o link for liberado." : "Com o e-mail confirmado, os links são liberados na hora."}`],
+    ["Como faço o cadastro?", `É gratuito. Entre com sua conta do site (ou crie uma), informe nome, WhatsApp e CPF ou CNPJ e aceite os termos. ${data.aprovacao === "manual" ? "A equipe analisa e avisa por e-mail quando o link for liberado. Os documentos não são necessários para a aprovação, mas são obrigatórios para receber a comissão." : "Com o e-mail confirmado, os links são liberados na hora."}`],
+    ["Como recebo a comissão?", `A comissão acumula desde a primeira venda válida, mas só é paga depois que você enviar CNH ou RG, CPF e comprovante de endereço e a equipe aprovar os documentos. A chave Pix precisa estar no seu CPF. Se for outra chave, a equipe confirma que ela é sua antes de pagar. Enquanto faltar algo, o pagamento fica retido e o saldo é mantido para o ciclo seguinte. Nada se perde. O painel mostra o status de cada documento.`],
     ["Como posso divulgar?", "Nas suas redes, com textos próprios. Identifique o conteúdo como publicidade. Não é permitido prometer resultado terapêutico, anunciar em busca usando o nome da Shadia ou enviar mensagens não solicitadas."],
     ["Quanto posso ganhar?", `Depende de quantas vendas válidas saírem do seu link. Você recebe ${pct}% do valor pago em cada uma e não há limite de comissão, então o total acompanha o número de vendas. Não garantimos ganhos. Descontos, cancelamentos e reembolsos alteram ou cancelam a comissão.`],
     ["Como a venda é identificada?", `Pelo seu link. Vale o último link de afiliado clicado nos ${data.janelaDias} dias anteriores à compra, no mesmo navegador. Se a pessoa não aceitar os cookies de análise, a indicação vale apenas durante a visita.`],
@@ -297,7 +298,7 @@ function Cadastro({ ligado }: { ligado: boolean }) {
       <div className="flex flex-[1_1_280px] flex-col gap-4">
         <img src="/logo-site-white.png" alt="" width={640} height={523} className="w-32 sm:w-40" />
         <h2 className={`${SERIF} text-3xl font-semibold leading-tight md:text-[40px]`}>Faça seu cadastro de afiliado</h2>
-        <p className="text-[#DCE6EE]">O cadastro usa a sua conta do site. Depois do cadastro, o painel pede um documento com foto e um comprovante de endereço. Os dados para pagamento só são pedidos no primeiro saque.</p>
+        <p className="text-[#DCE6EE]">O cadastro usa a sua conta do site. Para receber comissão, o painel pede depois CNH ou RG, CPF e comprovante de endereço, e a chave Pix no seu CPF. Eles não são necessários para a aprovação do cadastro.</p>
         <Presente />
       </div>
       {loading || (user && eu.isLoading) ? (
@@ -316,7 +317,7 @@ function Cadastro({ ligado }: { ligado: boolean }) {
       ) : eu.data ? (
         <div className={`${caixa} flex flex-col justify-center gap-4`} role="status">
           <p className="text-lg font-semibold">
-            {eu.data.status === "pendente" ? `Cadastro recebido. Se ainda não enviou seus documentos, envie pelo painel. Você será avisado por e-mail.${BRINDE_AFILIADO.ativo ? " Seu presente é liberado assim que os documentos chegam." : ""}` : eu.data.status === "ativo" ? "Seu cadastro está ativo." : "Seu cadastro não está ativo no momento."}
+            {eu.data.status === "pendente" ? `Cadastro recebido. Você será avisado por e-mail quando for aprovado. Para receber comissão, envie seus documentos pelo painel.${BRINDE_AFILIADO.ativo ? " Seu presente é liberado assim que os documentos chegam." : ""}` : eu.data.status === "ativo" ? "Seu cadastro está ativo." : "Seu cadastro não está ativo no momento."}
           </p>
           <div className="flex flex-wrap gap-3">
             {eu.data.status === "pendente" && <Link href="/afiliados/painel#documentos" className={BOTAO_VERDE}>Enviar documentos</Link>}

@@ -1,47 +1,31 @@
 /**
  * Perguntas frequentes do site (página /faq). Fonte única: a página React e o HTML entregue pelo
  * servidor (server/paginasPublicas.ts) leem daqui, para o robô ver o mesmo texto que a pessoa.
+ * Preços e condições seguem a página /cursos (pagamento único, sem mensalidade).
  */
 export const FAQS_SITE: { category: string; questions: { q: string; a: string }[] }[] = [
   {
-    category: "Planos e Pagamentos",
+    category: "Cursos e Pagamento",
     questions: [
       {
-        q: "Quais são os planos disponíveis?",
-        a: "Oferecemos 4 planos: Gratuito (acesso limitado), Básico (R$ 49,90/mês), Premium (R$ 99,90/mês - mais popular) e VIP (R$ 299,90/mês com mentoria individual). Cada plano oferece diferentes níveis de acesso aos programas e recursos exclusivos."
+        q: "Quais cursos existem e quanto custam?",
+        a: "São quatro cursos, todos com pagamento único e sem mensalidade: Pensamentos Automáticos (R$ 99,90), Jornada Permita-se SER LIVRE (R$ 197,00), Jornada do Código Interno (R$ 99,90) e A vida responde ao que você pensa (R$ 99,90). Os valores atuais estão sempre na página de cursos."
       },
       {
-        q: "Posso cancelar minha assinatura a qualquer momento?",
-        a: "Sim! Você pode cancelar sua assinatura a qualquer momento através da área 'Minha Conta'. O cancelamento é imediato e você manterá acesso até o final do período já pago."
+        q: "Preciso assinar ou pagar todo mês?",
+        a: "Não. Você paga uma vez só pelo curso que escolher. Não existe mensalidade nem renovação automática."
       },
       {
-        q: "Qual é a política de reembolso?",
-        a: "Oferecemos garantia de 7 dias. Se você não ficar satisfeito com o programa, pode solicitar reembolso total dentro deste período. Após 7 dias, não realizamos reembolsos, mas você pode cancelar a qualquer momento para evitar cobranças futuras."
+        q: "Dá para conhecer antes de comprar o curso completo?",
+        a: "Dá. Você pode fazer uma aula de entrada de qualquer curso por R$ 19,90, também em pagamento único. A aula abre assim que o pagamento é confirmado e fica disponível por 7 dias. Se gostar, leve o curso completo."
       },
       {
         q: "Quais formas de pagamento são aceitas?",
-        a: "Aceitamos cartões de crédito (Visa, Mastercard, American Express) e PIX através da plataforma Stripe. Os pagamentos são processados de forma segura e criptografada."
-      },
-    ]
-  },
-  {
-    category: "Realidade Virtual (VR)",
-    questions: [
-      {
-        q: "Preciso ter óculos de realidade virtual?",
-        a: "Não é obrigatório! Todos os programas podem ser acessados normalmente pelo computador ou celular. Os óculos VR (Meta Quest) são opcionais e proporcionam uma experiência imersiva adicional."
+        a: "Pix, boleto ou cartão. Os pagamentos são processados por plataformas de pagamento seguras, e a confirmação libera o seu acesso."
       },
       {
-        q: "Quais dispositivos VR são compatíveis?",
-        a: "Nossa plataforma é compatível com Meta Quest (Quest 2, Quest 3, Quest Pro) através do navegador nativo. Também funciona em qualquer dispositivo com suporte a WebXR."
-      },
-      {
-        q: "Como funciona a experiência em VR?",
-        a: "Ao acessar pelo Meta Quest, você entra em ambientes imersivos 360° onde pode visualizar os vídeos e conteúdos em um espaço tridimensional. É como estar fisicamente presente em um ambiente de aprendizado."
-      },
-      {
-        q: "A qualidade do vídeo em VR é boa?",
-        a: "Sim! Utilizamos streaming adaptativo de alta qualidade (HLS) que ajusta automaticamente a resolução baseado na sua conexão de internet, garantindo a melhor experiência possível."
+        q: "Qual é a política de reembolso?",
+        a: "Você tem 7 dias, contados da confirmação do pagamento, para desistir do curso completo e receber o valor de volta. Para pedir, escreva para contato@shadiahasan.com."
       },
     ]
   },
@@ -49,24 +33,24 @@ export const FAQS_SITE: { category: string; questions: { q: string; a: string }[
     category: "Cursos e Conteúdo",
     questions: [
       {
-        q: "Como funcionam os programas?",
-        a: "Cada programa é estruturado em módulos e aulas sequenciais. Você avança no seu próprio ritmo, com acesso a vídeos, ebooks, exercícios práticos e materiais complementares."
+        q: "Como funcionam os cursos?",
+        a: "Cada curso é feito de aulas em vídeo, organizadas em sequência. Você assiste no seu ritmo, pelo celular ou pelo computador, e volta às aulas quando quiser."
       },
       {
-        q: "Os programas têm certificado?",
-        a: "Sim! Ao concluir 100% de um programa, você recebe automaticamente um certificado digital de conclusão que pode ser baixado e compartilhado."
+        q: "Os cursos têm certificado?",
+        a: "Sim. Ao concluir 100% de um curso, você recebe um certificado digital de conclusão que pode ser baixado e compartilhado."
       },
       {
-        q: "Posso assistir as aulas quantas vezes quiser?",
-        a: "Sim! Enquanto sua assinatura estiver ativa, você tem acesso ilimitado a todos os programas do seu plano e pode revisitar as aulas sempre que desejar."
+        q: "Os cursos substituem terapia?",
+        a: "Não. Os cursos são conteúdo educativo e de desenvolvimento pessoal. Não substituem acompanhamento médico ou psicológico, e os resultados variam de pessoa para pessoa."
       },
       {
-        q: "Novos programas são adicionados?",
-        a: "Sim! Estamos constantemente criando novos programas e atualizando os existentes. Assinantes recebem acesso automático a todos os novos conteúdos sem custo adicional."
+        q: "Vão surgir novos cursos?",
+        a: "Estamos sempre preparando conteúdo novo. Cada curso é vendido separadamente, e você escolhe o que faz sentido para você agora."
       },
       {
         q: "Posso baixar as aulas para assistir offline?",
-        a: "Atualmente as aulas são apenas para visualização online (streaming). Porém, os ebooks e materiais complementares podem ser baixados em PDF."
+        a: "As aulas são para assistir online. Os materiais complementares, quando o curso tem, podem ser baixados em PDF."
       },
     ]
   },
@@ -75,15 +59,11 @@ export const FAQS_SITE: { category: string; questions: { q: string; a: string }[
     questions: [
       {
         q: "Como entro em contato com o suporte?",
-        a: "Você pode entrar em contato através do WhatsApp (+55 47 99142-6662), email (contato@shadiahasan.com) ou pelo formulário na página de Contato. Respondemos em até 24 horas úteis."
+        a: "Você pode entrar em contato pelo WhatsApp (+55 47 99166-5536), pelo e-mail contato@shadiahasan.com ou pelo formulário na página de Contato. Respondemos em até 24 horas úteis."
       },
       {
-        q: "Há alguma comunidade ou grupo de alunos?",
-        a: "Sim! Assinantes dos planos Premium e VIP têm acesso a uma comunidade exclusiva onde podem trocar experiências, fazer perguntas e receber suporte adicional."
-      },
-      {
-        q: "Posso sugerir temas para novos programas?",
-        a: "Com certeza! Adoramos ouvir nossos alunos. Envie suas sugestões através do WhatsApp ou email e elas serão consideradas para futuros programas."
+        q: "Posso sugerir temas para novos cursos?",
+        a: "Com certeza. Envie sua sugestão pelo WhatsApp ou por e-mail, e ela será considerada nos próximos cursos."
       },
     ]
   },
@@ -92,15 +72,15 @@ export const FAQS_SITE: { category: string; questions: { q: string; a: string }[
     questions: [
       {
         q: "Quais navegadores são compatíveis?",
-        a: "A plataforma funciona em todos os navegadores modernos: Chrome, Firefox, Safari, Edge. Para VR, recomendamos o navegador nativo do Meta Quest."
+        a: "A plataforma funciona nos navegadores modernos: Chrome, Firefox, Safari e Edge, no celular e no computador."
       },
       {
         q: "Qual velocidade de internet é necessária?",
-        a: "Recomendamos no mínimo 5 Mbps para streaming em qualidade padrão e 10 Mbps ou mais para HD. Para VR, idealmente 20 Mbps para melhor experiência."
+        a: "Recomendamos no mínimo 5 Mbps para assistir em qualidade padrão e 10 Mbps ou mais para HD."
       },
       {
         q: "Meus dados estão seguros?",
-        a: "Sim! Utilizamos criptografia SSL/TLS em todas as conexões, armazenamento seguro e cumprimos rigorosamente a LGPD (Lei Geral de Proteção de Dados)."
+        a: "Sim. Usamos criptografia em todas as conexões e tratamos seus dados conforme a LGPD (Lei Geral de Proteção de Dados). Detalhes na Política de Privacidade."
       },
     ]
   },

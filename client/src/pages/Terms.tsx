@@ -180,7 +180,7 @@ export default function Terms() {
                 <p className="text-gray-700 mb-2"><strong>Shadia Hasan</strong></p>
                 <p className="text-gray-700 mb-2">CRP: 12/27052</p>
                 <p className="text-gray-700 mb-2">E-mail: contato@shadiahasan.com</p>
-                <p className="text-gray-700">WhatsApp: +55 47 99142-6662</p>
+                <p className="text-gray-700">WhatsApp: +55 47 99166-5536</p>
               </div>
             </section>
           </div>

@@ -160,7 +160,7 @@ function corpoSobre(): string {
 function corpoFaq(): string {
   return [
     `<h1>Perguntas Frequentes</h1>`,
-    p("Encontre respostas para as dúvidas mais comuns sobre nossos programas, planos e tecnologia VR."),
+    p("Encontre respostas para as dúvidas mais comuns sobre os cursos, o pagamento e o suporte."),
     ...FAQS_SITE.map(
       (g) => `<h2>${escapar(g.category)}</h2>\n` + g.questions.map((q) => `<h3>${escapar(q.q)}</h3>\n<p>${escapar(q.a)}</p>`).join("\n"),
     ),

@@ -43,7 +43,7 @@ export default function Privacy() {
                 <p className="text-gray-700 mb-2"><strong>Shadia Hasan</strong></p>
                 <p className="text-gray-700 mb-2">CRP: 12/27052</p>
                 <p className="text-gray-700 mb-2">E-mail: contato@shadiahasan.com</p>
-                <p className="text-gray-700 mb-2">WhatsApp: +55 47 99142-6662</p>
+                <p className="text-gray-700 mb-2">WhatsApp: +55 47 99166-5536</p>
                 <p className="text-gray-700">Website: shadiahasan.com</p>
               </div>
               <p className="text-gray-700 leading-relaxed">
@@ -287,7 +287,7 @@ export default function Privacy() {
                 <p className="text-gray-700 mb-2">Encarregado de Proteção de Dados (DPO)</p>
                 <p className="text-gray-700 mb-2">CRP: 12/27052</p>
                 <p className="text-gray-700 mb-2">E-mail: contato@shadiahasan.com</p>
-                <p className="text-gray-700 mb-2">WhatsApp: +55 47 99142-6662</p>
+                <p className="text-gray-700 mb-2">WhatsApp: +55 47 99166-5536</p>
                 <p className="text-gray-700">Website: shadiahasan.com</p>
               </div>
             </section>

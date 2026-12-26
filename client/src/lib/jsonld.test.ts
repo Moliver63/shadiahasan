@@ -32,11 +32,12 @@ describe("schemas", () => {
       "Graduação em Educação Física (Desenvolvimento Global Humano)",
       "Graduação em Direito",
       "Pós-graduação em Psicologia Transpessoal",
+      "Pós-graduação em Neurociências (em andamento)",
     ]);
-    // Neurociências está em andamento: não é credencial obtida.
-    expect(JSON.stringify(p)).not.toMatch(/Neuroci[êe]ncias",?\s*"?(credential|Pós)/);
-    expect(nomes.join("|")).not.toContain("Neurociências");
-    expect(p.alumniOf).toEqual([{ "@type": "CollegeOrUniversity", name: "Univali" }]);
+    // Neurociências (PUCRS) entra marcada como em andamento, sem ano de conclusão.
+    expect(nomes).toContain("Pós-graduação em Neurociências (em andamento)");
+    expect(JSON.stringify(p.hasCredential)).not.toMatch(/20\d\d/);
+    expect(p.alumniOf).toEqual([{ "@type": "CollegeOrUniversity", name: "Univali" }, { "@type": "CollegeOrUniversity", name: "PUCRS" }]);
     expect(p.knowsAbout).toContain("neuroplasticidade");
     expect(JSON.stringify(p)).not.toMatch(/PNL|Reiki|ThetaHealing|realidade virtual/i);
   });

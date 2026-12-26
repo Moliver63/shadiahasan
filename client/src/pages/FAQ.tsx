@@ -40,7 +40,7 @@ export default function FAQ() {
           </div>
           <h1 className="text-3xl sm:text-4xl md:text-5xl font-bold mb-6">Perguntas Frequentes</h1>
           <p className="text-lg sm:text-xl text-muted-foreground max-w-2xl mx-auto">
-            Encontre respostas para as dúvidas mais comuns sobre nossos programas, planos e tecnologia VR.
+            Encontre respostas para as dúvidas mais comuns sobre os cursos, o pagamento e o suporte.
           </p>
         </div>
       </section>

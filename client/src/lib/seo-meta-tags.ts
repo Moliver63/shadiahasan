@@ -43,9 +43,9 @@ export const SEO_META_TAGS: Record<string, PageSEO> = {
   },
   
   '/pricing': {
-    title: 'Planos e Preços',
-    description: 'Compare os planos Gratuito, Básico, Premium e VIP e escolha como acessar os programas de psicologia e desenvolvimento humano de Shadia Hasan. Cancele quando quiser.',
-    keywords: 'planos, preços, assinatura, cursos de psicologia online, desenvolvimento humano',
+    title: 'Preços dos Cursos',
+    description: 'Escolha o curso de psicologia e autoconhecimento de Shadia Hasan e pague uma vez só, sem mensalidade. Pix, boleto ou cartão. Aula de entrada por R$ 19,90.',
+    keywords: 'preços, cursos de psicologia online, pagamento único, autoconhecimento, desenvolvimento humano',
   },
 
   '/terms': {

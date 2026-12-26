@@ -68,7 +68,7 @@ descrever("documentos de afiliado (Postgres real)", () => {
   beforeAll(async () => {
     m = {
       db: await import("../db"), drizzle: await import("drizzle-orm"), base: await import("./base"), contas: await import("./contas"),
-      admin: await import("./admin"), docs: await import("./documentos"),
+      admin: await import("./admin"), pag: await import("./pagamento"), docs: await import("./documentos"),
     };
     await exec(S()`DROP TABLE IF EXISTS "afiliados", "afiliadoDadosPagamento", "afiliadoCliques", "afiliadoAtribuicoes", "afiliadoComissoes", "afiliadoExtrato", "afiliadoSaques", "afiliadoMateriais", "afiliadoAuditoria", "afiliadoVerificacoes", "afiliadoDocumentos"`);
     expect(await m.base.garantirSchemaAfiliados()).toBe(true);
@@ -82,9 +82,9 @@ descrever("documentos de afiliado (Postgres real)", () => {
     await exec(S()`TRUNCATE "afiliados", "afiliadoAuditoria", "afiliadoVerificacoes", "afiliadoDocumentos", "siteSettings", "siteSettingsHistory", users RESTART IDENTITY CASCADE`);
     const u = await exec(S()`INSERT INTO users (email, name, "emailVerified") VALUES ('ana@teste.com', 'Ana Afiliada', 1), ('bia@teste.com', 'Bia', 1), ('admin@teste.com', 'Admin', 1) RETURNING id`);
     [ids.ana, ids.bia, ids.admin] = u.map((r) => r.id);
-    await m.base.gravarConfig({ ...(await m.base.lerConfig()), ativo: true, aprovacao: "automatica" }, ids.admin);
+    await m.base.gravarConfig({ ...(await m.base.lerConfig()), ativo: true, aprovacao: "manual" }, ids.admin);
     const r = await m.contas.cadastrar({ id: ids.ana, email: "ana@teste.com", emailVerified: 1 }, { nome: "Ana Afiliada", whatsapp: "47999990000", documento: CPF, aceitouTermos: true }, null);
-    expect(r.status).toBe("pendente"); // exigência de documentos vence a aprovação automática
+    expect(r.status).toBe("pendente"); // a aprovação é manual e não depende de documentos
     ana = Number((await m.contas.afiliadoDoUsuario(ids.ana))!.id);
   });
   afterAll(() => vi.unstubAllGlobals());
@@ -114,9 +114,11 @@ descrever("documentos de afiliado (Postgres real)", () => {
     expect(corpo).toMatchObject({ model: "qwen/qwen3.8-27b", reasoning_effort: "none", response_format: { type: "json_object" } });
     expect(pedidos[0].init.body.match(/data:image\/jpeg;base64/g)).toHaveLength(1);
     expect((await m.contas.afiliadoDoUsuario(ids.ana))!.status).toBe("pendente");
-    await expect(m.admin.mudarStatus(ana, "ativo", null, ids.admin)).rejects.toThrow(/documentos/);
-    await m.docs.decidir(verificacaoId, true, null, ids.admin);
+    // A conta pode ser aprovada sem documentos aceitos; o pagamento é que fica retido
     await m.admin.mudarStatus(ana, "ativo", null, ids.admin);
+    expect((await m.pag.estadoDoPagamento(ana)).documentosOk).toBe(false);
+    await m.docs.decidir(verificacaoId, true, null, ids.admin);
+    expect((await m.pag.estadoDoPagamento(ana)).documentosOk).toBe(true);
     expect((await m.contas.painel(ids.ana, 7))!.documentos.situacao).toBe("aceito");
     await expect(m.docs.enviarDocumentos(ids.ana, envio())).rejects.toThrow(/já foram aceitos/);
     await expect(m.docs.decidir(verificacaoId, false, "x", ids.admin)).rejects.toThrow(/já foi decidido/);

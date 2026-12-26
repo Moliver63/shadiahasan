@@ -21,6 +21,7 @@ import { AdminCampanha } from "@/components/afiliados/AdminCampanha";
 import { ROTULO_ANALISE, type SituacaoAnalise } from "@shared/afiliadosDocumentos";
 import { dataBR, Selo } from "@/components/afiliados/marca";
 import { formatarReais, reaisParaCentavos } from "@shared/comercial";
+import { ROTULO_PIX, type SituacaoPix } from "@shared/afiliadosPagamento";
 import { CONFIG_PADRAO, ROTULO_COMISSAO, ROTULO_MATERIAL, type ConfigAfiliados, type StatusComissao, type TipoMaterial } from "@shared/afiliados";
 
 type Saidas = inferRouterOutputs<AppRouter>["afiliados"]["admin"];
@@ -156,7 +157,7 @@ function Afiliados() {
           <tr key={a.id}>
             <td>{i + 1}</td>
             <td><strong>{a.nome}</strong><br /><span className="text-muted-foreground">{a.codigo} · {a.email}</span></td>
-            <td><Selo status={a.status} />{a.documentos && <><br /><span className="text-xs text-muted-foreground">Documentos: {a.documentos === "aceito" ? "aceitos" : a.documentos === "recusado" ? "novo envio pedido" : (ROTULO_ANALISE[a.documentos as SituacaoAnalise] ?? a.documentos).toLowerCase()}</span></>}</td><td>{a.cliques30d}</td><td>{a.vendas}</td><td>{formatarReais(a.receitaCents)}</td><td>{formatarReais(a.saldoCents)}</td>
+            <td><Selo status={a.status} /><br /><ResumoPagamento a={a} />{a.documentos && <><br /><span className="text-xs text-muted-foreground">Documentos: {a.documentos === "aceito" ? "aceitos" : a.documentos === "recusado" ? "novo envio pedido" : (ROTULO_ANALISE[a.documentos as SituacaoAnalise] ?? a.documentos).toLowerCase()}</span></>}</td><td>{a.cliques30d}</td><td>{a.vendas}</td><td>{formatarReais(a.receitaCents)}</td><td>{formatarReais(a.saldoCents)}</td>
             <td><Button size="sm" variant="outline" onClick={() => { setAberto(a); setMotivo(""); setPct(a.percentualProprio?.toString() ?? ""); }}>Abrir</Button></td>
           </tr>
         ))}
@@ -171,10 +172,11 @@ function Afiliados() {
               </DialogHeader>
               <div className="space-y-3">
                 <p className="text-sm">Situação: <Selo status={atual.status} /> {atual.motivoStatus}</p>
+                <PixDoAfiliado a={atual} />
                 <ConferirDocumentos key={atual.id} afiliadoId={atual.id} />
                 <div><Label htmlFor="motivo">Motivo (obrigatório para suspender ou bloquear)</Label><Input id="motivo" value={motivo} onChange={(e) => setMotivo(e.target.value)} maxLength={300} /></div>
                 <div className="flex flex-wrap gap-2">
-                  {atual.status !== "ativo" && <Button disabled={mudar.isPending} onClick={() => alterar("ativo")}>{atual.status === "pendente" ? "Aprovar" : "Reativar"}</Button>}
+                  {atual.status !== "ativo" && <Button disabled={mudar.isPending} onClick={() => alterar("ativo")}>{atual.status === "pendente" ? "Aprovar (sem exigir documentos)" : "Reativar"}</Button>}
                   {atual.status !== "suspenso" && <Button variant="outline" disabled={mudar.isPending || !motivo.trim()} onClick={() => alterar("suspenso")}>Suspender</Button>}
                   {atual.status !== "bloqueado" && <Button variant="destructive" disabled={mudar.isPending || !motivo.trim()} onClick={() => alterar("bloqueado")}>Bloquear</Button>}
                 </div>
@@ -194,6 +196,38 @@ function Afiliados() {
         </DialogContent>
       </Dialog>
     </Estado>
+  );
+}
+
+/** Resumo na lista: documentos ok/pendentes e Pix ok/pendente. */
+function ResumoPagamento({ a }: { a: Afiliado }) {
+  const pixOk = a.pixSituacao === "confere" || a.pixSituacao === "confirmado";
+  return (
+    <span className="text-xs">
+      <span className={a.documentosAceitos ? "text-green-700" : "text-amber-700"}>Documentos: {a.documentosAceitos ? "ok" : "pendentes"}</span>
+      {" · "}
+      <span className={pixOk ? "text-green-700" : "text-amber-700"}>Pix: {pixOk ? "ok" : a.pixSituacao === "a_confirmar" ? "confirmar titular" : "pendente"}</span>
+    </span>
+  );
+}
+
+/** Chave Pix do afiliado. Chave que não é o CPF do cadastro exige a minha confirmação do titular antes do pagamento. */
+function PixDoAfiliado({ a }: { a: Afiliado }) {
+  const aviso = useAviso();
+  const confirmar = trpc.afiliados.admin.confirmarTitular.useMutation(aviso("Titular confirmado."));
+  if (!a.pixSituacao) return <p className="rounded-lg border p-3 text-sm">Chave Pix: <strong>pendente</strong> (o afiliado ainda não cadastrou).</p>;
+  return (
+    <div className="space-y-2 rounded-lg border p-3 text-sm">
+      <p>Chave Pix: <strong>{a.pixTipo} com final {a.pixFinal}</strong> · {ROTULO_PIX[a.pixSituacao as SituacaoPix]}</p>
+      {a.pixSituacao === "a_confirmar" && (
+        <>
+          <p role="alert" className="rounded-md bg-amber-100 p-2 text-amber-900">
+            Esta chave não é o CPF do cadastro. Antes de pagar, confira no seu banco, ao digitar a chave, se o nome e o CPF do recebedor são do afiliado. Só então confirme.
+          </p>
+          <Button size="sm" disabled={confirmar.isPending} onClick={() => confirmar.mutate({ afiliadoId: a.id })}>Confirmei que o titular é o afiliado</Button>
+        </>
+      )}
+    </div>
   );
 }
 
@@ -224,7 +258,7 @@ function Saques() {
             <td>{dataBR(s.pedidoEm)}</td>
             <td>{s.nome}<br /><span className="text-muted-foreground">{s.codigo} · saldo {formatarReais(s.saldoCents)}</span></td>
             <td>{formatarReais(s.valorCents)}<br /><span className="text-muted-foreground">{s.itens} comissão(ões)</span></td>
-            <td>{s.tipoChave} final {s.chaveFinal}<br /><span className="text-muted-foreground">{s.titular}</span></td>
+            <td>{s.tipoChave} final {s.chaveFinal}<br /><span className="text-muted-foreground">{s.titular}</span><br /><span className={s.pixSituacao === "a_confirmar" ? "text-xs font-semibold text-amber-700" : "text-xs text-muted-foreground"}>{s.pixSituacao ? ROTULO_PIX[s.pixSituacao as SituacaoPix] : "Sem chave"}</span>{!s.documentosAceitos && <><br /><span className="text-xs font-semibold text-red-700">Documentos pendentes: pagamento bloqueado</span></>}</td>
             <td><Selo status={s.status} />{s.comprovante && <><br />{s.comprovante}</>}{s.motivo && <><br /><span className="text-muted-foreground">{s.motivo}</span></>}</td>
             <td>
               <div className="flex flex-wrap gap-2">
@@ -344,7 +378,6 @@ function Regras() {
             <span>Confirmo que recebi o parecer sobre o Código de Ética do Psicólogo (CRP-12 ou advogado) e a orientação do contador sobre os pagamentos, e que os termos do programa foram revisados.</span>
           </label>
         )}
-        <label className="flex items-start gap-3 text-sm"><input type="checkbox" className="mt-0.5 h-5 w-5" checked={f.exigirDocumentos} onChange={(e) => setF({ ...f, exigirDocumentos: e.target.checked })} /><span>Exigir documentos aceitos para aprovar cadastro novo<br /><span className="text-muted-foreground">Com a exigência ligada, não há aprovação automática.</span></span></label>
         <div className="grid gap-4 sm:grid-cols-2 [&>div]:space-y-1.5">
           {numero("Comissão (%)", "percentual")}
           {numero("Janela de atribuição (dias)", "janelaDias")}

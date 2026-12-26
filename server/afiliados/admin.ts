@@ -114,7 +114,7 @@ export async function mudarStatus(afiliadoId: number, status: StatusAfiliado, mo
       for (const s of r) await linhas(sql`UPDATE "afiliadoComissoes" SET "saqueId" = NULL WHERE "saqueId" = ${s.id}`, tx);
     }
     await auditar({ quem: adminId, acao: `afiliado_${status}`, alvoTipo: "afiliado", alvoId: afiliadoId, antes: a.status, depois: `${texto ?? status}${docs && !docs.documentosOk ? " | documentos pendentes (pagamento retido até a aprovação)" : ""}` }, tx);
-    return status === "ativo" && !a.aprovadoEm ? a : null;
+    return status === "ativo" && !a.aprovadoEm ? { ...a, docsOk: docs?.documentosOk === true } : null;
   });
   if (aprovado) {
     try {
@@ -124,7 +124,7 @@ export async function mudarStatus(afiliadoId: number, status: StatusAfiliado, mo
         departamento: "atendimento", para: aprovado.email, assunto: "Seu cadastro de afiliado foi aprovado",
         html: L.layoutEmail({
           departamento: "atendimento", preheader: "Seus links já estão disponíveis", titulo: "Cadastro aprovado",
-          corpo: L.p(L.saudacao(aprovado.nome)) + L.p("Seu cadastro no programa de afiliados foi aprovado. Os links e materiais estão no seu painel.") + L.p("Para receber as comissões, é preciso enviar seus documentos (CNH ou RG, CPF e comprovante de endereço) e ter sua chave Pix no seu CPF. Enquanto isso, as comissões continuam acumulando.") + L.botao("Abrir meu painel", `${L.siteUrl()}/afiliados/painel`),
+          corpo: L.p(L.saudacao(aprovado.nome)) + L.p("Seu cadastro no programa de afiliados foi aprovado. Os links e materiais estão no seu painel.") + (aprovado.docsOk ? "" : L.p("Para receber comissão, envie seus documentos pelo painel (CNH ou RG, CPF e comprovante de endereço) e cadastre sua chave Pix no seu próprio CPF. Enquanto isso, as comissões continuam acumulando.")) + L.botao("Abrir meu painel", `${L.siteUrl()}/afiliados/painel`),
           motivo: "Você recebeu este e-mail porque se cadastrou no programa de afiliados.",
         }),
       });

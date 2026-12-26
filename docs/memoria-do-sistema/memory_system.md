@@ -1240,3 +1240,22 @@ Página Sobre ganhou "Formação" e "Criações"; home, uma linha de credencial 
 ### 26/12/2026: cartão "Siga a Shadia" (ramo `redes-home-dez26`)
 Componente `SigaShadia` + `lib/redes.ts` (Instagram e LinkedIn, endereços de `site.ts`) no rodapé da home. Detalhes em `docs/SEO_GEO.md`.
 
+
+## Afiliados: documentos e Pix só para receber (26/12/2026) — ramo `afiliados-docs-dez26`, NÃO publicado
+
+**Por quê:** pedido do Michel (26/12). A conta de afiliado é aprovada sem documentos (aprovação continua manual) e o link funciona. A comissão acumula. O PAGAMENTO só sai com CNH ou RG, CPF e comprovante de endereço aprovados pela equipe e com a chave Pix no CPF do afiliado.
+
+**Onde está:**
+- Regra pura: `shared/afiliadosPagamento.ts` (`avaliarPagamento`, `situacaoDoPix`, rótulos e aviso de retenção). Servidor: `server/afiliados/pagamento.ts` (`estadoDoPagamento`, `exigirPagamentoLiberado`, `confirmarTitular`).
+- Bloqueio no servidor em três pontos de `saques.ts`: pedir saque, aprovar saque e registrar pagamento (este vale mesmo com "confirmar divergência"). Saldo e comissões não mudam: o valor segue guardado para o ciclo seguinte.
+- Pix: `afiliadoDadosPagamento` ganhou `confereDocumento` (chave CPF/CNPJ igual ao cadastro, comparada ao salvar), `titularConfirmadoEm` e `titularConfirmadoPor`. Trocar a chave zera a confirmação. Chave de outro tipo (e-mail, telefone, aleatória) fica "a confirmar" até o admin confirmar o titular (auditoria `titular_pix_confirmado`).
+- `mudarStatus` não exige mais documentos. A auditoria registra "documentos pendentes". O e-mail de aprovação ganha uma linha sobre documentos e Pix, só quando os documentos ainda não estão aprovados.
+- Config: o campo `exigirDocumentos` saiu de `ConfigAfiliados`, da tela Regras e do router. Configuração antiga gravada com o campo continua válida (ignorado). Em produção a aprovação está em "manual" (conferido em 26/12, só leitura).
+- Telas: painel do afiliado (`AvisoPagamento` "Envie seus documentos para receber", status de cada documento, status do Pix, saque desabilitado com o motivo, `AvisoTermosNovos`); `/afiliados` (regra no passo da comissão, no cadastro e em nova pergunta "Como recebo a comissão?"); admin (por afiliado: documentos ok/pendentes e Pix ok/pendente/confirmar titular, botão "Confirmar titular", aviso no pedido de saque).
+- Termos: versão `2026-12-26` (`VERSAO_TERMOS_AFILIADOS`). Quem aceitou a antiga vê o aviso no painel e aceita pelo botão (mutation `afiliados.aceitarTermos`, auditoria `termos_aceitos`). O aviso não bloqueia nada. Regulamento da campanha: `2026-12-26-rascunho`; quem escolher prêmio com a versão antiga recebe "as regras foram atualizadas". Textos antigo × novo: `docs/afiliados-termos-antigo-novo.md`.
+
+**Titular da chave Pix pelo Asaas:** existe a consulta `GET /v3/pix/addressKeys/external` (nome e CPF mascarado), mas a documentação do Asaas restringe o uso a quem vai iniciar um Pix pelo próprio Asaas e proíbe usá-la para confirmar titularidade/KYC sem pagamento. Como o Pix de afiliados é feito no banco do Michel, não foi implementada. A conferência é manual: o banco mostra nome e CPF mascarado do recebedor ao digitar a chave.
+
+**Testes:** vitest sem banco: mesmas 5 falhas antigas (Google OAuth ×3, logout, criar curso). Com Postgres local (`TEST_DATABASE_URL`): integração de afiliados e de documentos passam; a integração da campanha falha em 13 testes também na `main` (anterior a esta mudança). `tsc` nos 56 erros antigos. Build ok.
+
+**Como reverter:** reverter o ramo. As colunas novas em `afiliadoDadosPagamento` podem ficar.
